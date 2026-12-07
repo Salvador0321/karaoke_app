@@ -1,4 +1,4 @@
-import { catalog } from '@/catalog';
+import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 import { recommend } from '@/recommend/recommend';
 import { cosineSimilarity, indexCatalog, isRangeEstimated, scoreTrack } from '@/recommend/score';
 import { WEIGHTS } from '@/recommend/weights';
@@ -133,7 +133,7 @@ describe('recommend', () => {
     expect(discovery.rangeEstimated).toBe(true);
   });
 
-  test('同梱カタログでも、3曲が別々で、本命と予備1のアーティストが違う', () => {
+  test('固定カタログでも、3曲が別々で、本命と予備1のアーティストが違う', () => {
     const real = indexCatalog(catalog);
     const recs = recommend(
       real,

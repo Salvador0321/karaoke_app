@@ -1,0 +1,1105 @@
+{
+  "artists": [
+    {
+      "id": "a01",
+      "name": "星野ミライ",
+      "normalized_name": "星野ミライ",
+      "country": "JP",
+      "debut_year": 2015
+    },
+    {
+      "id": "a02",
+      "name": "ブルーサイダー",
+      "normalized_name": "ブルーサイダー",
+      "country": "JP",
+      "debut_year": 2010
+    },
+    {
+      "id": "a03",
+      "name": "Kaito Rain",
+      "normalized_name": "kaitorain",
+      "country": "JP",
+      "debut_year": 2018
+    },
+    {
+      "id": "a04",
+      "name": "月島ハルカ",
+      "normalized_name": "月島ハルカ",
+      "country": "JP",
+      "debut_year": 2005
+    },
+    {
+      "id": "a05",
+      "name": "ネオンパレード",
+      "normalized_name": "ネオンパレード",
+      "country": "JP",
+      "debut_year": 2019
+    },
+    {
+      "id": "a06",
+      "name": "Lumen",
+      "normalized_name": "lumen",
+      "country": "JP",
+      "debut_year": 2020
+    },
+    {
+      "id": "a07",
+      "name": "灰色ロケット",
+      "normalized_name": "灰色ロケット",
+      "country": "JP",
+      "debut_year": 1998
+    },
+    {
+      "id": "a08",
+      "name": "Mina Park",
+      "normalized_name": "minapark",
+      "country": "KR",
+      "debut_year": 2017
+    }
+  ],
+  "tracks": [
+    {
+      "id": "t001",
+      "title": "ミライシグナル",
+      "normalized_title": "ミライシグナル",
+      "release_year": 2016,
+      "artist_ids": [
+        "a01"
+      ],
+      "popularity": 0.85
+    },
+    {
+      "id": "t002",
+      "title": "夜明けのサイダー",
+      "normalized_title": "夜明けのサイダー",
+      "release_year": 2011,
+      "artist_ids": [
+        "a02"
+      ],
+      "popularity": 0.9
+    },
+    {
+      "id": "t003",
+      "title": "雨音メモリー",
+      "normalized_title": "雨音メモリー",
+      "release_year": 2019,
+      "artist_ids": [
+        "a03"
+      ],
+      "popularity": 0.6
+    },
+    {
+      "id": "t004",
+      "title": "ガラスの階段",
+      "normalized_title": "ガラスの階段",
+      "release_year": 2007,
+      "artist_ids": [
+        "a04"
+      ],
+      "popularity": 0.75
+    },
+    {
+      "id": "t005",
+      "title": "パレード・ナイト",
+      "normalized_title": "パレードナイト",
+      "release_year": 2020,
+      "artist_ids": [
+        "a05"
+      ],
+      "popularity": 0.7
+    },
+    {
+      "id": "t006",
+      "title": "ひかりの粒",
+      "normalized_title": "ひかりの粒",
+      "release_year": 2021,
+      "artist_ids": [
+        "a06"
+      ],
+      "popularity": 0.5
+    },
+    {
+      "id": "t007",
+      "title": "錆びた滑走路",
+      "normalized_title": "錆びた滑走路",
+      "release_year": 1999,
+      "artist_ids": [
+        "a07"
+      ],
+      "popularity": 0.8
+    },
+    {
+      "id": "t008",
+      "title": "Starlight Avenue",
+      "normalized_title": "starlightavenue",
+      "release_year": 2018,
+      "artist_ids": [
+        "a08"
+      ],
+      "popularity": 0.65
+    },
+    {
+      "id": "t009",
+      "title": "ふたりの帰り道",
+      "normalized_title": "ふたりの帰り道",
+      "release_year": 2022,
+      "artist_ids": [
+        "a01",
+        "a03"
+      ],
+      "popularity": 0.7
+    },
+    {
+      "id": "t010",
+      "title": "青い炭酸",
+      "normalized_title": "青い炭酸",
+      "release_year": 2014,
+      "artist_ids": [
+        "a02"
+      ],
+      "popularity": 0.8
+    },
+    {
+      "id": "t011",
+      "title": "冬のプラネタリウム",
+      "normalized_title": "冬のプラネタリウム",
+      "release_year": 2010,
+      "artist_ids": [
+        "a04"
+      ],
+      "popularity": 0.7
+    },
+    {
+      "id": "t012",
+      "title": "ネオンの海",
+      "normalized_title": "ネオンの海",
+      "release_year": 2021,
+      "artist_ids": [
+        "a05"
+      ],
+      "popularity": 0.55
+    },
+    {
+      "id": "t013",
+      "title": "深夜二時のノート",
+      "normalized_title": "深夜二時のノート",
+      "release_year": 2022,
+      "artist_ids": [
+        "a06"
+      ],
+      "popularity": 0.45
+    },
+    {
+      "id": "t014",
+      "title": "ロケット・ブルース",
+      "normalized_title": "ロケットブルース",
+      "release_year": 2003,
+      "artist_ids": [
+        "a07"
+      ],
+      "popularity": 0.6
+    },
+    {
+      "id": "t015",
+      "title": "Cherry Blossom Rain",
+      "normalized_title": "cherryblossomrain",
+      "release_year": 2020,
+      "artist_ids": [
+        "a08"
+      ],
+      "popularity": 0.5
+    },
+    {
+      "id": "t016",
+      "title": "はじまりの合図",
+      "normalized_title": "はじまりの合図",
+      "release_year": 2018,
+      "artist_ids": [
+        "a01"
+      ],
+      "popularity": 0.75
+    },
+    {
+      "id": "t017",
+      "title": "遠雷",
+      "normalized_title": "遠雷",
+      "release_year": 2021,
+      "artist_ids": [
+        "a03"
+      ],
+      "popularity": 0.4
+    },
+    {
+      "id": "t018",
+      "title": "月の裏側",
+      "normalized_title": "月の裏側",
+      "release_year": 2015,
+      "artist_ids": [
+        "a04"
+      ],
+      "popularity": 0.55
+    },
+    {
+      "id": "t019",
+      "title": "さよならオーケストラ",
+      "normalized_title": "さよならオーケストラ",
+      "release_year": 2018,
+      "artist_ids": [
+        "a02"
+      ],
+      "popularity": 0.65
+    },
+    {
+      "id": "t020",
+      "title": "カラフル・デイズ",
+      "normalized_title": "カラフルデイズ",
+      "release_year": 2023,
+      "artist_ids": [
+        "a05"
+      ],
+      "popularity": 0.6
+    }
+  ],
+  "tags": [
+    {
+      "id": "genre:J-POP",
+      "name": "J-POP",
+      "kind": "genre"
+    },
+    {
+      "id": "genre:アニソン",
+      "name": "アニソン",
+      "kind": "genre"
+    },
+    {
+      "id": "mood:明るい",
+      "name": "明るい",
+      "kind": "mood"
+    },
+    {
+      "id": "mood:盛り上がる",
+      "name": "盛り上がる",
+      "kind": "mood"
+    },
+    {
+      "id": "scene:友達",
+      "name": "友達",
+      "kind": "scene"
+    },
+    {
+      "id": "scene:職場",
+      "name": "職場",
+      "kind": "scene"
+    },
+    {
+      "id": "genre:ロック",
+      "name": "ロック",
+      "kind": "genre"
+    },
+    {
+      "id": "genre:バラード",
+      "name": "バラード",
+      "kind": "genre"
+    },
+    {
+      "id": "mood:切ない",
+      "name": "切ない",
+      "kind": "mood"
+    },
+    {
+      "id": "mood:しっとり",
+      "name": "しっとり",
+      "kind": "mood"
+    },
+    {
+      "id": "scene:一人",
+      "name": "一人",
+      "kind": "scene"
+    },
+    {
+      "id": "scene:デート",
+      "name": "デート",
+      "kind": "scene"
+    },
+    {
+      "id": "genre:ダンス",
+      "name": "ダンス",
+      "kind": "genre"
+    },
+    {
+      "id": "genre:ボカロ",
+      "name": "ボカロ",
+      "kind": "genre"
+    },
+    {
+      "id": "genre:K-POP",
+      "name": "K-POP",
+      "kind": "genre"
+    }
+  ],
+  "track_tags": [
+    {
+      "track_id": "t001",
+      "tag_id": "genre:J-POP",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t001",
+      "tag_id": "genre:アニソン",
+      "weight": 0.4
+    },
+    {
+      "track_id": "t001",
+      "tag_id": "mood:明るい",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t001",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t001",
+      "tag_id": "scene:友達",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t001",
+      "tag_id": "scene:職場",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t002",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t002",
+      "tag_id": "genre:J-POP",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t002",
+      "tag_id": "mood:盛り上がる",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t002",
+      "tag_id": "scene:友達",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t002",
+      "tag_id": "scene:職場",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "genre:J-POP",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "genre:バラード",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "mood:切ない",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "mood:しっとり",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "scene:一人",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t003",
+      "tag_id": "scene:デート",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "genre:バラード",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "genre:J-POP",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "mood:切ない",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "mood:しっとり",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "scene:一人",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t004",
+      "tag_id": "scene:デート",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t005",
+      "tag_id": "genre:J-POP",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t005",
+      "tag_id": "genre:ダンス",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t005",
+      "tag_id": "mood:盛り上がる",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t005",
+      "tag_id": "mood:明るい",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t005",
+      "tag_id": "scene:友達",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "genre:ボカロ",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "mood:明るい",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "mood:切ない",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "scene:一人",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t006",
+      "tag_id": "scene:友達",
+      "weight": 0.4
+    },
+    {
+      "track_id": "t007",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t007",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t007",
+      "tag_id": "mood:切ない",
+      "weight": 0.4
+    },
+    {
+      "track_id": "t007",
+      "tag_id": "scene:友達",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t007",
+      "tag_id": "scene:職場",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t008",
+      "tag_id": "genre:K-POP",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t008",
+      "tag_id": "genre:ダンス",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t008",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t008",
+      "tag_id": "mood:明るい",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t008",
+      "tag_id": "scene:友達",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "genre:J-POP",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "genre:バラード",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "mood:しっとり",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "mood:明るい",
+      "weight": 0.4
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "scene:デート",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t009",
+      "tag_id": "scene:友達",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "genre:ロック",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "genre:J-POP",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "mood:明るい",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "scene:友達",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t010",
+      "tag_id": "scene:職場",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t011",
+      "tag_id": "genre:バラード",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t011",
+      "tag_id": "mood:しっとり",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t011",
+      "tag_id": "mood:切ない",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t011",
+      "tag_id": "scene:一人",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t011",
+      "tag_id": "scene:デート",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t012",
+      "tag_id": "genre:ダンス",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t012",
+      "tag_id": "genre:J-POP",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t012",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t012",
+      "tag_id": "scene:友達",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t013",
+      "tag_id": "genre:ボカロ",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t013",
+      "tag_id": "mood:切ない",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t013",
+      "tag_id": "scene:一人",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t014",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t014",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t014",
+      "tag_id": "scene:職場",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t014",
+      "tag_id": "scene:友達",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "genre:K-POP",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "genre:バラード",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "mood:切ない",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "mood:しっとり",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "scene:一人",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t015",
+      "tag_id": "scene:デート",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "genre:J-POP",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "genre:アニソン",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "mood:明るい",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "scene:友達",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t016",
+      "tag_id": "scene:職場",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t017",
+      "tag_id": "genre:J-POP",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t017",
+      "tag_id": "genre:ロック",
+      "weight": 0.5
+    },
+    {
+      "track_id": "t017",
+      "tag_id": "mood:切ない",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t017",
+      "tag_id": "scene:一人",
+      "weight": 0.9
+    },
+    {
+      "track_id": "t018",
+      "tag_id": "genre:J-POP",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t018",
+      "tag_id": "genre:バラード",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t018",
+      "tag_id": "mood:しっとり",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t018",
+      "tag_id": "scene:一人",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t018",
+      "tag_id": "scene:デート",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t019",
+      "tag_id": "genre:ロック",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t019",
+      "tag_id": "genre:バラード",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t019",
+      "tag_id": "mood:切ない",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t019",
+      "tag_id": "scene:友達",
+      "weight": 0.7
+    },
+    {
+      "track_id": "t019",
+      "tag_id": "scene:一人",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "genre:J-POP",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "genre:アニソン",
+      "weight": 0.6
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "mood:明るい",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "mood:盛り上がる",
+      "weight": 0.8
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "scene:友達",
+      "weight": 1.0
+    },
+    {
+      "track_id": "t020",
+      "tag_id": "scene:職場",
+      "weight": 0.8
+    }
+  ],
+  "track_features": [
+    {
+      "track_id": "t001",
+      "low_midi": 57,
+      "high_midi": 76,
+      "tessitura_low_midi": 60,
+      "tessitura_high_midi": 72,
+      "difficulty": 0.55,
+      "energy": 0.8,
+      "recognition": 0.8,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t002",
+      "low_midi": 48,
+      "high_midi": 69,
+      "tessitura_low_midi": 52,
+      "tessitura_high_midi": 65,
+      "difficulty": 0.6,
+      "energy": 0.95,
+      "recognition": 0.9,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t003",
+      "low_midi": 47,
+      "high_midi": 67,
+      "tessitura_low_midi": 50,
+      "tessitura_high_midi": 64,
+      "difficulty": 0.4,
+      "energy": 0.3,
+      "recognition": 0.5,
+      "source": "manual",
+      "confidence": 0.8
+    },
+    {
+      "track_id": "t004",
+      "low_midi": 55,
+      "high_midi": 74,
+      "tessitura_low_midi": 59,
+      "tessitura_high_midi": 71,
+      "difficulty": 0.7,
+      "energy": 0.25,
+      "recognition": 0.7,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t005",
+      "low_midi": 48,
+      "high_midi": 71,
+      "tessitura_low_midi": 53,
+      "tessitura_high_midi": 67,
+      "difficulty": 0.75,
+      "energy": 1.0,
+      "recognition": 0.6,
+      "source": "manual",
+      "confidence": 0.8
+    },
+    {
+      "track_id": "t006",
+      "low_midi": 57,
+      "high_midi": 79,
+      "tessitura_low_midi": 62,
+      "tessitura_high_midi": 74,
+      "difficulty": 0.9,
+      "energy": 0.7,
+      "recognition": 0.35,
+      "source": "estimate",
+      "confidence": 0.4
+    },
+    {
+      "track_id": "t007",
+      "low_midi": 45,
+      "high_midi": 66,
+      "tessitura_low_midi": 48,
+      "tessitura_high_midi": 62,
+      "difficulty": 0.45,
+      "energy": 0.75,
+      "recognition": 0.85,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t008",
+      "low_midi": 55,
+      "high_midi": 76,
+      "tessitura_low_midi": 60,
+      "tessitura_high_midi": 72,
+      "difficulty": 0.8,
+      "energy": 0.9,
+      "recognition": 0.55,
+      "source": "manual",
+      "confidence": 0.7
+    },
+    {
+      "track_id": "t009",
+      "low_midi": 48,
+      "high_midi": 72,
+      "tessitura_low_midi": 55,
+      "tessitura_high_midi": 67,
+      "difficulty": 0.5,
+      "energy": 0.4,
+      "recognition": 0.6,
+      "source": "manual",
+      "confidence": 0.8
+    },
+    {
+      "track_id": "t010",
+      "low_midi": 50,
+      "high_midi": 67,
+      "tessitura_low_midi": 53,
+      "tessitura_high_midi": 64,
+      "difficulty": 0.4,
+      "energy": 0.85,
+      "recognition": 0.85,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t011",
+      "low_midi": 57,
+      "high_midi": 72,
+      "tessitura_low_midi": 60,
+      "tessitura_high_midi": 69,
+      "difficulty": 0.45,
+      "energy": 0.2,
+      "recognition": 0.75,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t012",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.7,
+      "energy": 0.95,
+      "recognition": 0.4,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "t013",
+      "low_midi": 59,
+      "high_midi": 81,
+      "tessitura_low_midi": 64,
+      "tessitura_high_midi": 76,
+      "difficulty": 0.95,
+      "energy": 0.6,
+      "recognition": 0.3,
+      "source": "estimate",
+      "confidence": 0.3
+    },
+    {
+      "track_id": "t014",
+      "low_midi": 43,
+      "high_midi": 64,
+      "tessitura_low_midi": 47,
+      "tessitura_high_midi": 60,
+      "difficulty": 0.35,
+      "energy": 0.7,
+      "recognition": 0.65,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t015",
+      "low_midi": 57,
+      "high_midi": 74,
+      "tessitura_low_midi": 60,
+      "tessitura_high_midi": 71,
+      "difficulty": 0.6,
+      "energy": 0.35,
+      "recognition": 0.4,
+      "source": "feedback",
+      "confidence": 0.6
+    },
+    {
+      "track_id": "t016",
+      "low_midi": 59,
+      "high_midi": 77,
+      "tessitura_low_midi": 62,
+      "tessitura_high_midi": 74,
+      "difficulty": 0.65,
+      "energy": 0.9,
+      "recognition": 0.75,
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "track_id": "t017",
+      "low_midi": 48,
+      "high_midi": 69,
+      "tessitura_low_midi": 52,
+      "tessitura_high_midi": 65,
+      "difficulty": 0.55,
+      "energy": 0.55,
+      "recognition": 0.3,
+      "source": "manual",
+      "confidence": 0.7
+    },
+    {
+      "track_id": "t018",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.3,
+      "recognition": 0.5,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "t019",
+      "low_midi": 47,
+      "high_midi": 69,
+      "tessitura_low_midi": 52,
+      "tessitura_high_midi": 66,
+      "difficulty": 0.65,
+      "energy": 0.6,
+      "recognition": 0.6,
+      "source": "manual",
+      "confidence": 0.8
+    },
+    {
+      "track_id": "t020",
+      "low_midi": 50,
+      "high_midi": 74,
+      "tessitura_low_midi": 55,
+      "tessitura_high_midi": 69,
+      "difficulty": 0.6,
+      "energy": 0.85,
+      "recognition": 0.55,
+      "source": "manual",
+      "confidence": 0.8
+    }
+  ],
+  "external_ids": []
+}

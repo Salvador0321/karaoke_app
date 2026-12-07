@@ -1,6 +1,8 @@
-import { catalog, genreNamesOf } from '@/catalog';
+import { catalog as bundled, genreNamesOf } from '@/catalog';
 import { pickCardTracks } from '@/catalog/pickCardTracks';
 import type { Track, TrackTag } from '@/types/catalog';
+
+import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 
 const track = (id: string, artist: string, popularity: number): Track => ({
   id,
@@ -40,13 +42,21 @@ describe('pickCardTracks', () => {
     expect(tracks.map((t) => t.id)).toEqual(before);
   });
 
-  test('同梱カタログから10曲選べる', () => {
+  test('固定カタログから10曲選べる', () => {
     expect(pickCardTracks(catalog, ['a01'], ['genre:ロック'])).toHaveLength(10);
   });
 });
 
 describe('genreNamesOf', () => {
-  test('ジャンルだけを重みの大きい順に返す', () => {
-    expect(genreNamesOf('t001')).toEqual(['J-POP', 'アニソン']); // t001 の mood・scene タグは含まない
+  // genreNamesOf は同梱カタログを読むので、中身に頼らない形で確かめる
+  test('同梱カタログのどの曲でも、ジャンルだけを重みの大きい順に返す', () => {
+    const genreNames = new Set(bundled.tags.filter((t) => t.kind === 'genre').map((t) => t.name));
+    const tagWeight = new Map(bundled.track_tags.map((tt) => [`${tt.track_id}|${tt.tag_id}`, tt.weight]));
+    for (const t of bundled.tracks) {
+      const names = genreNamesOf(t.id);
+      expect(names.every((n) => genreNames.has(n))).toBe(true);
+      const weights = names.map((n) => tagWeight.get(`${t.id}|genre:${n}`) ?? 0);
+      expect(weights).toEqual([...weights].sort((a, b) => b - a));
+    }
   });
 });

@@ -43,3 +43,6 @@ Thumbs.db
 .kotlin/
 *.orig.*
 .metro-health-check*
+
+# MusicBrainz / ListenBrainz の取得キャッシュ
+tools/.cache/

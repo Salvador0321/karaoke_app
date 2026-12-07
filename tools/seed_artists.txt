@@ -1,0 +1,53 @@
+# MusicBrainz から集めるアーティスト（1行に1組）。# から始まる行は無視する。
+# 足したら `python tools/fetch_musicbrainz.py` → `python tools/build_catalog.py` の順に実行する。
+YOASOBI
+Ado
+米津玄師
+Official髭男dism
+King Gnu
+Mrs. GREEN APPLE
+back number
+あいみょん
+Vaundy
+LiSA
+優里
+Aimer
+RADWIMPS
+BUMP OF CHICKEN
+スピッツ
+Mr.Children
+サザンオールスターズ
+宇多田ヒカル
+椎名林檎
+aiko
+いきものがかり
+西野カナ
+星野源
+Superfly
+ONE OK ROCK
+SEKAI NO OWARI
+ゆず
+コブクロ
+嵐
+B'z
+GReeeeN
+緑黄色社会
+ずっと真夜中でいいのに。
+ヨルシカ
+Creepy Nuts
+藤井風
+sumika
+マカロニえんぴつ
+Saucy Dog
+乃木坂46
+秦基博
+平井堅
+MISIA
+中島みゆき
+松任谷由実
+DREAMS COME TRUE
+Perfume
+東京事変
+UVERworld
+ポルノグラフィティ
+ASIAN KUNG-FU GENERATION

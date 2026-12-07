@@ -1,0 +1,105 @@
+"""実行:  python -m unittest discover -s tools   （通信はしない）"""
+import unittest
+
+import build_catalog as bc
+import fetch_musicbrainz as fm
+
+
+def mb_artist(id_, name, score=100, country="JP", aliases=()):
+    return {"id": id_, "name": name, "sort-name": name, "score": score, "country": country,
+            "aliases": [{"name": a} for a in aliases]}
+
+
+def rec(mbid, title, count):
+    return {"recording_mbid": mbid, "recording_name": title, "total_listen_count": count}
+
+
+class TestFetchMusicBrainz(unittest.TestCase):
+    def test_parse_seeds(self):
+        self.assertEqual(fm.parse_seeds("# コメント\nYOASOBI\n\n  Ado  \n"), ["YOASOBI", "Ado"])
+
+    def test_choose_artist_prefers_exact_name_and_japan(self):
+        res = {"artists": [
+            mb_artist("x", "Ado Kids", score=100),
+            mb_artist("us", "Ado", score=98, country="US"),
+            mb_artist("jp", "Ado", score=97),
+        ]}
+        self.assertEqual(fm.choose_artist(res, "Ado")["id"], "jp")
+
+    def test_choose_artist_matches_alias(self):
+        res = {"artists": [mb_artist("k", "Kenshi Yonezu", score=90, aliases=["米津玄師"])]}
+        self.assertEqual(fm.choose_artist(res, "米津玄師")["id"], "k")
+
+    def test_choose_artist_rejects_weak_match(self):
+        self.assertIsNone(fm.choose_artist({"artists": [mb_artist("z", "全然違う人", score=60)]}, "YOASOBI"))
+        self.assertIsNone(fm.choose_artist({"artists": []}, "YOASOBI"))
+
+    def test_map_genres(self):
+        genres = [{"name": "J-Pop", "count": 4}, {"name": "rock", "count": 2}, {"name": "pop rock", "count": 2},
+                  {"name": "shoegaze", "count": 9}]  # 対応表にないジャンルは使わない
+        self.assertEqual(fm.map_genres(genres), [("J-POP", 1.0), ("ロック", 1.0)])  # rock と pop rock はまとめる
+        self.assertEqual(fm.map_genres(None), [])
+
+    def test_map_genres_falls_back_to_jpop_for_japanese_artists(self):
+        self.assertEqual(fm.map_genres([{"name": "shoegaze", "count": 3}], "JP"), [("J-POP", 0.5)])
+        self.assertEqual(fm.map_genres([], "US"), [])
+
+    def test_clean_title(self):
+        self.assertEqual(fm.clean_title("空も飛べるはず (Album Version)"), "空も飛べるはず")
+        self.assertEqual(fm.clean_title("空と君のあいだに（シングル・バージョン）"), "空と君のあいだに")
+        self.assertEqual(fm.clean_title("First Love (2014 Remastered)"), "First Love")
+        self.assertEqual(fm.clean_title("Prisoner Of Love"), "Prisoner Of Love")  # 括弧がなければそのまま
+
+    def test_select_recordings_merges_versions_but_drops_live(self):
+        recs = [
+            rec("1", "青い車", 100),
+            rec("2", "青い車 (Album Version)", 300),   # 版違いはまとめ、再生数の多いほうを残す
+            rec("3", "チェリー (Live Version)", 900),  # ライブ版は版の表記を外す前に除外
+        ]
+        picked = fm.select_recordings(recs)
+        self.assertEqual([(r["recording_mbid"], r["recording_name"]) for r in picked], [("2", "青い車")])
+
+    def test_select_recordings(self):
+        recs = [
+            rec("1", "夜に駆ける", 900),
+            rec("2", "夜に駆ける", 100),               # 同じ曲名の別録音
+            rec("3", "群青 (Instrumental)", 500),     # 歌わない版
+            rec("4", "アイドル (Live)", 400),
+            rec("5", "群青", 300),
+            rec("", "IDなし", 999),
+        ]
+        picked = fm.select_recordings(recs, limit=10)
+        self.assertEqual([r["recording_mbid"] for r in picked], ["1", "5"])
+        self.assertEqual(len(fm.select_recordings(recs, limit=1)), 1)
+
+    def test_popularity_is_log_scaled(self):
+        self.assertEqual(fm.popularity(1000, 1000), 1.0)
+        self.assertEqual(fm.popularity(0, 1000), 0.0)
+        self.assertGreater(fm.popularity(10, 1000), 0.3)  # 対数なので 1/100 でも 0 近くにはならない
+
+    def test_build_rows_and_merge_ranges(self):
+        artists = [{
+            "artist": {"id": "art", "name": "テスト", "country": "JP", "life-span": {"begin": "2019-10-01"}},
+            "genres": [("J-POP", 1.0)],
+            "recordings": [rec("r1", "曲1", 1000), rec("r2", "曲2", 10)],
+        }]
+        ranges = {"r1": {"track_id": "r1", "low_note": "mid1G", "high_note": "hiA", "tessitura_low": "",
+                         "tessitura_high": "", "difficulty": "", "confidence": ""}}
+        artist_rows, track_rows = fm.build_rows(artists, ranges)
+
+        self.assertEqual(artist_rows, [{"id": "art", "name": "テスト", "country": "JP", "debut_year": "2019"}])
+        r1, r2 = track_rows
+        # 音域を調べた曲：よくいる音域が空なら最低〜最高音で代用し、確からしさ 0.6
+        self.assertEqual((r1["low_note"], r1["tessitura_high"], r1["source"], r1["confidence"]),
+                         ("mid1G", "hiA", "manual", "0.6"))
+        # 調べていない曲：音域なし
+        self.assertEqual((r2["low_note"], r2["source"], r2["confidence"]), ("", "estimate", "0"))
+
+        # build_catalog でそのまま変換できる
+        catalog = bc.build(artist_rows, [{k: str(v) for k, v in r.items()} for r in track_rows])
+        self.assertEqual(catalog["track_features"][0]["low_midi"], 55)  # mid1G = G3
+        self.assertIsNone(catalog["track_features"][1]["low_midi"])
+
+
+if __name__ == "__main__":
+    unittest.main()

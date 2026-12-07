@@ -1,4 +1,4 @@
-import { catalog } from '@/catalog';
+import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 import { saveArtistSelection, saveTrackAnswer } from '@/db/preferences';
 import { loadUserSignals } from '@/db/recommendInputs';
 import { listRepertoire, recordSung } from '@/db/sungLog';

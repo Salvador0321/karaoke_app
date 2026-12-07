@@ -1,4 +1,4 @@
-import { catalog } from '@/catalog';
+import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 import { filterArtists, normalizeForSearch, rankArtistsByGenres } from '@/catalog/artistSearch';
 
 describe('normalizeForSearch', () => {
@@ -6,6 +6,7 @@ describe('normalizeForSearch', () => {
     expect(normalizeForSearch('Ｋａｉｔｏ Rain')).toBe('kaitorain');
     expect(normalizeForSearch('ぶるーさいだー')).toBe(normalizeForSearch('ブルーサイダー'));
     expect(normalizeForSearch('パレード・ナイト')).toBe('パレードナイト');
+    expect(normalizeForSearch('B’z')).toBe(normalizeForSearch("B'z"));
   });
 });
 
@@ -29,7 +30,7 @@ describe('filterArtists', () => {
 
 describe('rankArtistsByGenres', () => {
   test('選んだジャンルの曲が多いアーティストが先頭', () => {
-    // 同梱カタログのロックは a02（ブルーサイダー）が3曲、a07（灰色ロケット）が2曲、a03 が1曲
+    // 固定カタログのロックは a02（ブルーサイダー）が3曲、a07（灰色ロケット）が2曲、a03 が1曲
     const ids = rankArtistsByGenres(catalog, ['genre:ロック']).map((a) => a.id);
     expect(ids.slice(0, 3)).toEqual(['a02', 'a07', 'a03']);
     expect(ids).toHaveLength(catalog.artists.length); // 合わない人も消さずに後ろに並べる
