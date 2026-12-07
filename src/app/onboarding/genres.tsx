@@ -14,6 +14,7 @@ export default function GenresStep() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
+  // やり直しのときは前回の選択を表示する
   useEffect(() => {
     loadGenreSelection(db).then((ids) => setSelected(new Set(ids)));
   }, [db]);
@@ -22,7 +23,7 @@ export default function GenresStep() {
     setSaving(true);
     try {
       await saveGenreSelection(db, [...selected]);
-      router.push('/onboarding/cards');
+      router.push('/onboarding/artists');
     } finally {
       setSaving(false);
     }
@@ -30,7 +31,7 @@ export default function GenresStep() {
 
   return (
     <>
-      <Stack.Screen options={{ title: '2/3 ジャンル' }} />
+      <Stack.Screen options={{ title: '1/3 ジャンル' }} />
       <SelectionScreen
         heading="好きなジャンルは？"
         options={OPTIONS}
