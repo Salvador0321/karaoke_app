@@ -1,17 +1,8 @@
-// Node 標準の SQLite（node:sqlite）で本物の SQL を流してテストする。端末やエミュレーターは要らない。
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
-import { LATEST_VERSION, migrate, type MigratableDb } from '@/db/migrations';
+import { LATEST_VERSION, MIGRATIONS, migrate } from '@/db/migrations';
 
-/** node:sqlite を expo-sqlite と同じ形（execAsync / getFirstAsync）に見せかける */
-function openTestDb() {
-  const raw = new DatabaseSync(':memory:');
-  const db: MigratableDb = {
-    execAsync: async (sql: string) => raw.exec(sql),
-    getFirstAsync: (async (sql: string) => raw.prepare(sql).get() ?? null) as MigratableDb['getFirstAsync'],
-  };
-  return { raw, db };
-}
+import { openTestDb } from '../helpers/testDb';
 
 const version = (raw: DatabaseSync) => (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 
@@ -45,6 +36,16 @@ describe('migrate', () => {
     raw.exec("INSERT INTO sung_log (track_id, key_shift) VALUES ('t001', -2)");
     await migrate(db);
     expect(raw.prepare('SELECT COUNT(*) AS n FROM sung_log').get()).toEqual({ n: 1 });
+  });
+
+  test('v1 の DB を最新に上げても既存データが残る', async () => {
+    const { raw, db } = openTestDb();
+    raw.exec(`${MIGRATIONS[0]} PRAGMA user_version = 1;`); // v1 時点のアプリで作られた DB を再現
+    raw.exec("INSERT INTO user_track_states (track_id, familiarity) VALUES ('t001', 1)");
+    await migrate(db);
+    expect(version(raw)).toBe(LATEST_VERSION);
+    expect(raw.prepare('SELECT onboarded_at FROM profile').get()).toEqual({ onboarded_at: null });
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM user_track_states').get()).toEqual({ n: 1 });
   });
 
   test('profile は1行だけ', async () => {
