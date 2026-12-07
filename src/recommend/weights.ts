@@ -29,5 +29,11 @@ export const LOW_CONFIDENCE = 0.5;
 /** singability = max(0, 1 − key_cost / これ)。例：中心が3半音ずれる → 0.8、4半音はみ出す → ほぼ 0 */
 export const SINGABILITY_COST_SCALE = 15;
 
+/** 歌った後の手応えを feedback_score（0〜1）に換算する値 */
+export const RESULT_SCORE = { great: 1, ok: 0.6, hard: 0.2 } as const;
+
+/** feedback_score を更新するとき、今回の結果をどれだけ重く見るか（残りは前回までの値） */
+export const FEEDBACK_SMOOTHING = 0.5;
+
 /** 理由文に出す最低の寄与点（重み × 要素） */
 export const REASON_MIN_CONTRIBUTION = 3;

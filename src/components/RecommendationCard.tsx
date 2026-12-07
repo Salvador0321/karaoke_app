@@ -1,9 +1,12 @@
+import { useRouter } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lyricsSearchUrl } from '@/adapters/lyricsSearch';
 import { artistNames } from '@/catalog';
 import type { Recommendation, Role } from '@/types/recommend';
 import { formatKeyShift } from '@/vocal/notes';
+
+import { PrimaryButton } from './PrimaryButton';
 
 // Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
 const ROLE_LABEL: Record<Role, string> = {
@@ -13,6 +16,7 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 export function RecommendationCard({ rec }: { rec: Recommendation }) {
+  const router = useRouter();
   const artist = artistNames(rec.track.artist_ids);
   const isMain = rec.role === 'main';
 
@@ -37,14 +41,22 @@ export function RecommendationCard({ rec }: { rec: Recommendation }) {
         {rec.rangeEstimated && <Text style={styles.estimated}>音域は推定</Text>}
       </View>
 
-      <Pressable
-        accessibilityRole="link"
-        accessibilityHint="ブラウザで歌詞の検索結果を開きます"
-        onPress={() => Linking.openURL(lyricsSearchUrl(rec.track.title, artist))}
-        style={styles.link}
-      >
-        <Text style={styles.linkText}>歌詞を検索 ↗</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityHint="ブラウザで歌詞の検索結果を開きます"
+          onPress={() => Linking.openURL(lyricsSearchUrl(rec.track.title, artist))}
+          style={styles.link}
+        >
+          <Text style={styles.linkText}>歌詞を検索 ↗</Text>
+        </Pressable>
+        <PrimaryButton
+          label="歌った！"
+          onPress={() =>
+            router.push({ pathname: '/sung/[trackId]', params: { trackId: rec.track.id, shift: String(rec.key?.shift ?? 0) } })
+          }
+        />
+      </View>
     </View>
   );
 }
@@ -61,6 +73,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   reason: { fontSize: 13, color: '#2B2A99', backgroundColor: '#ECECFC', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   estimated: { fontSize: 13, color: '#7A4B00', backgroundColor: '#FFF1D6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontSize: 15, color: '#3D3AD8', textDecorationLine: 'underline' },
 });

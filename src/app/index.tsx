@@ -54,6 +54,7 @@ export default function Home() {
       ) : (
         state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} />)
       )}
+      <PrimaryButton label="十八番リスト" variant="secondary" onPress={() => router.push('/repertoire')} />
       {state.hasVocal && <PrimaryButton label="音域を変更する" variant="secondary" onPress={() => router.push('/vocal')} />}
       <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/artists')} />
     </ScrollView>

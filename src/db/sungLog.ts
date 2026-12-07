@@ -1,0 +1,70 @@
+import { isSungResult, nextFamiliarity, nextFeedbackScore, type SungResult } from '@/recommend/feedback';
+import { MAX_SHIFT } from '@/vocal/keySuggestion';
+
+import type { Db } from './types';
+
+export interface SungEntry {
+  trackId: string;
+  keyShift: number;
+  result: SungResult;
+  now: Date;
+}
+
+/** 歌った記録を sung_log に足し、その曲の状態（最後に歌った日時・評価・知っている度）を更新する */
+export async function recordSung(db: Db, entry: SungEntry): Promise<void> {
+  if (!isSungResult(entry.result)) throw new Error(`結果が不正です: ${entry.result}`);
+  if (!Number.isInteger(entry.keyShift) || Math.abs(entry.keyShift) > MAX_SHIFT) {
+    throw new Error(`キーが不正です: ${entry.keyShift}`);
+  }
+  const at = entry.now.toISOString();
+
+  await db.withTransactionAsync(async () => {
+    const prev = await db.getFirstAsync<{ familiarity: number; feedback_score: number | null }>(
+      'SELECT familiarity, feedback_score FROM user_track_states WHERE track_id = ?',
+      entry.trackId,
+    );
+    await db.runAsync(
+      'INSERT INTO sung_log (track_id, key_shift, result, created_at) VALUES (?, ?, ?, ?)',
+      entry.trackId,
+      entry.keyShift,
+      entry.result,
+      at,
+    );
+    await db.runAsync(
+      `INSERT INTO user_track_states (track_id, familiarity, last_sung_at, feedback_score) VALUES (?, ?, ?, ?)
+       ON CONFLICT (track_id) DO UPDATE SET
+         familiarity = excluded.familiarity, last_sung_at = excluded.last_sung_at, feedback_score = excluded.feedback_score`,
+      entry.trackId,
+      nextFamiliarity(prev?.familiarity ?? null, entry.result),
+      at,
+      nextFeedbackScore(prev?.feedback_score ?? null, entry.result),
+    );
+  });
+}
+
+export interface RepertoireItem {
+  trackId: string;
+  timesSung: number;
+  greatCount: number;
+  lastSungAt: string;
+  usualKey: number; // うまく歌えた中で一番新しいキー。なければ最後に歌ったキー
+  feedbackScore: number;
+}
+
+/** 十八番リスト：一度でも歌った曲を、評価の高い順（同じなら歌った回数の多い順）に返す */
+export async function listRepertoire(db: Db): Promise<RepertoireItem[]> {
+  return db.getAllAsync<RepertoireItem>(
+    `SELECT
+       s.track_id AS trackId,
+       COUNT(*) AS timesSung,
+       SUM(s.result = 'great') AS greatCount,
+       MAX(s.created_at) AS lastSungAt,
+       (SELECT k.key_shift FROM sung_log k WHERE k.track_id = s.track_id
+         ORDER BY (k.result = 'great') DESC, k.created_at DESC, k.id DESC LIMIT 1) AS usualKey,
+       COALESCE(u.feedback_score, 0) AS feedbackScore
+     FROM sung_log s
+     LEFT JOIN user_track_states u ON u.track_id = s.track_id
+     GROUP BY s.track_id
+     ORDER BY feedbackScore DESC, timesSung DESC, lastSungAt DESC`,
+  );
+}

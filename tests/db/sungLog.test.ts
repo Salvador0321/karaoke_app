@@ -1,0 +1,81 @@
+import { catalog } from '@/catalog';
+import { saveArtistSelection, saveTrackAnswer } from '@/db/preferences';
+import { loadUserSignals } from '@/db/recommendInputs';
+import { listRepertoire, recordSung } from '@/db/sungLog';
+import type { SungResult } from '@/recommend/feedback';
+import { recommend } from '@/recommend/recommend';
+import { indexCatalog } from '@/recommend/score';
+
+import { openMigratedDb } from '../helpers/testDb';
+
+const day = (d: number) => new Date(`2026-12-${String(d).padStart(2, '0')}T12:00:00.000Z`);
+
+describe('recordSung', () => {
+  test('sung_log に記録し、曲の状態を更新する', async () => {
+    const { raw, db } = await openMigratedDb();
+    await saveTrackAnswer(db, 't001', 'unknown');
+    await recordSung(db, { trackId: 't001', keyShift: -2, result: 'great', now: day(1) });
+
+    expect(raw.prepare('SELECT track_id, key_shift, result, created_at FROM sung_log').all()).toEqual([
+      { track_id: 't001', key_shift: -2, result: 'great', created_at: '2026-12-01T12:00:00.000Z' },
+    ]);
+    expect(raw.prepare('SELECT familiarity, last_sung_at, feedback_score FROM user_track_states').get()).toEqual({
+      familiarity: 1,
+      last_sung_at: '2026-12-01T12:00:00.000Z',
+      feedback_score: 1,
+    });
+  });
+
+  test('2回目は feedback_score を前回と混ぜる', async () => {
+    const { raw, db } = await openMigratedDb();
+    await recordSung(db, { trackId: 't001', keyShift: 0, result: 'great', now: day(1) });
+    await recordSung(db, { trackId: 't001', keyShift: 0, result: 'hard', now: day(2) });
+    const row = raw.prepare('SELECT feedback_score FROM user_track_states').get() as { feedback_score: number };
+    expect(row.feedback_score).toBeCloseTo(0.6);
+  });
+
+  test('不正なキー・結果は何も書き込まずにエラー', async () => {
+    const { raw, db } = await openMigratedDb();
+    await expect(recordSung(db, { trackId: 't001', keyShift: 7, result: 'great', now: day(1) })).rejects.toThrow();
+    await expect(recordSung(db, { trackId: 't001', keyShift: 0, result: 'perfect' as SungResult, now: day(1) })).rejects.toThrow();
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM sung_log').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('listRepertoire', () => {
+  test('記録がなければ空', async () => {
+    const { db } = await openMigratedDb();
+    expect(await listRepertoire(db)).toEqual([]);
+  });
+
+  test('評価の高い順に並び、いつものキーは「うまく歌えた中で一番新しいキー」', async () => {
+    const { db } = await openMigratedDb();
+    await recordSung(db, { trackId: 't001', keyShift: -2, result: 'great', now: day(1) });
+    await recordSung(db, { trackId: 't001', keyShift: -3, result: 'hard', now: day(3) }); // 最後はうまくいかなかった
+    await recordSung(db, { trackId: 't002', keyShift: 1, result: 'great', now: day(2) });
+
+    const list = await listRepertoire(db);
+    expect(list.map((r) => r.trackId)).toEqual(['t002', 't001']); // t002 は 1.0、t001 は 0.6
+    expect(list[1]).toMatchObject({ timesSung: 2, greatCount: 1, usualKey: -2, lastSungAt: '2026-12-03T12:00:00.000Z' });
+  });
+
+  test('うまく歌えたことがなければ、最後に歌ったキー', async () => {
+    const { db } = await openMigratedDb();
+    await recordSung(db, { trackId: 't001', keyShift: 1, result: 'ok', now: day(1) });
+    await recordSung(db, { trackId: 't001', keyShift: 2, result: 'hard', now: day(2) });
+    expect((await listRepertoire(db))[0].usualKey).toBe(2);
+  });
+});
+
+test('歌った直後は、その曲が本命から外れる（記録が推薦に反映される）', async () => {
+  const { db } = await openMigratedDb();
+  await saveArtistSelection(db, ['a02']);
+  for (const id of ['t002', 't010', 't019']) await saveTrackAnswer(db, id, 'canSing');
+  const index = indexCatalog(catalog);
+
+  const before = recommend(index, await loadUserSignals(db), { sceneTagId: null, now: day(5) })[0].track.id;
+  await recordSung(db, { trackId: before, keyShift: 0, result: 'great', now: day(5) });
+  const after = recommend(index, await loadUserSignals(db), { sceneTagId: null, now: day(5) })[0].track.id;
+
+  expect(after).not.toBe(before);
+});
