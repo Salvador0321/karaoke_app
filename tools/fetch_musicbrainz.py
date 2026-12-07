@@ -1,8 +1,10 @@
 """MusicBrainz / ListenBrainz から実在のアーティストと曲を集め、tools/artists.csv と tools/catalog.csv を作る。
 
-使い方:
-    MB_CONTACT=<連絡先URLかメール> python tools/fetch_musicbrainz.py
-    python tools/build_catalog.py        # CSV → assets/catalog/catalog.json
+使い方（PowerShell）:
+    $env:MB_CONTACT = "<連絡先URLかメール>"
+    $env:LB_TOKEN = "<ListenBrainz のトークン>"   # https://listenbrainz.org/settings/ で確認できる
+    python tools/fetch_musicbrainz.py
+    python tools/build_catalog.py                 # CSV → assets/catalog/catalog.json
 
 - 集めるアーティストは tools/seed_artists.txt、手で調べた音域は tools/ranges.csv に書く
 - artists.csv / catalog.csv はこのスクリプトが毎回作り直すので、手で編集しない
@@ -194,19 +196,24 @@ def build_rows(artists, ranges_by_track):
 # ---------- 通信 ----------
 
 class Client:
-    def __init__(self, contact):
+    def __init__(self, contact, lb_token):
         self.user_agent = f"{APP} ( {contact} )"
+        self.lb_token = lb_token
         self.last_request = 0.0
         CACHE_DIR.mkdir(exist_ok=True)
 
     def get_json(self, url):
+        # キャッシュのファイル名は URL だけから作る（トークンは含めない）
         cache = CACHE_DIR / (hashlib.sha1(url.encode()).hexdigest() + ".json")
         if cache.exists():
             return json.loads(cache.read_text(encoding="utf-8"))
         wait = MIN_INTERVAL_SEC - (time.monotonic() - self.last_request)
         if wait > 0:
             time.sleep(wait)
-        req = urllib.request.Request(url, headers={"User-Agent": self.user_agent, "Accept": "application/json"})
+        headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
+        if url.startswith(LB_API):
+            headers["Authorization"] = f"Token {self.lb_token}"  # ListenBrainz の人気曲 API は認証が必須
+        req = urllib.request.Request(url, headers=headers)
         for attempt in range(3):
             try:
                 with urllib.request.urlopen(req, timeout=30) as res:
@@ -216,6 +223,8 @@ class Client:
                 if e.code == 503 and attempt < 2:  # 混雑・速すぎ：少し待ってやり直す
                     time.sleep(5 * (attempt + 1))
                     continue
+                if e.code == 401 and url.startswith(LB_API):
+                    sys.exit("ListenBrainz に認証で断られました。LB_TOKEN が正しいか確かめてください。")
                 raise
             finally:
                 self.last_request = time.monotonic()
@@ -245,7 +254,13 @@ def main():
     contact = os.environ.get("MB_CONTACT", "").strip()
     if not contact:
         sys.exit("環境変数 MB_CONTACT に連絡先（URL かメールアドレス）を設定してください。MusicBrainz の利用規則で必要です。")
-    client = Client(contact)
+    lb_token = os.environ.get("LB_TOKEN", "").strip()
+    if not lb_token:
+        sys.exit(
+            "環境変数 LB_TOKEN に ListenBrainz のトークンを設定してください。\n"
+            "https://listenbrainz.org/settings/ にログインすると表示されます（無料）。"
+        )
+    client = Client(contact, lb_token)
 
     with open(RANGES_CSV, encoding="utf-8-sig", newline="") as f:
         ranges = {r["track_id"].strip(): r for r in csv.DictReader(f) if r["track_id"].strip()}
