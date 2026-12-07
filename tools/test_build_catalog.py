@@ -27,6 +27,18 @@ class TestBuildCatalog(unittest.TestCase):
         with self.assertRaises(bc.CatalogError):
             bc.note_to_midi("H4")
 
+    def test_karaoke_notation(self):
+        # 帯は A から始まる：mid2 = A3〜G#4、hi = A4〜G#5
+        self.assertEqual(bc.note_to_midi("hiA"), 69)
+        self.assertEqual(bc.note_to_midi("mid2G"), 67)
+        self.assertEqual(bc.note_to_midi("mid2A"), 57)
+        self.assertEqual(bc.note_to_midi("mid1A"), 45)
+        self.assertEqual(bc.note_to_midi("hihiC"), 84)
+        self.assertEqual(bc.note_to_midi("hiG#"), 80)
+        self.assertEqual(bc.note_to_midi("lowG"), 43)
+        with self.assertRaises(bc.CatalogError):
+            bc.note_to_midi("midA")
+
     def test_normalize(self):
         self.assertEqual(bc.normalize("Ｂｌｕｅ Cider!"), "bluecider")
         self.assertEqual(bc.normalize("パレード・ナイト"), "パレードナイト")
@@ -56,9 +68,17 @@ class TestBuildCatalog(unittest.TestCase):
         with self.assertRaises(bc.CatalogError):
             bc.build([ARTIST], [track(), track()])        # id の重複
 
-    def test_bundled_csv_builds(self):
-        c = bc.build(bc._read_csv(bc.ARTISTS_CSV), bc._read_csv(bc.TRACKS_CSV))
+    def test_fixture_csv_builds(self):
+        fixtures = bc.ROOT / "tools" / "fixtures"
+        c = bc.build(bc._read_csv(fixtures / "artists.csv"), bc._read_csv(fixtures / "catalog.csv"))
         self.assertEqual(len(c["tracks"]), 20)
+
+    def test_generated_csv_builds(self):
+        """fetch_musicbrainz.py が作った CSV があれば、変換できることを確かめる"""
+        if not bc.TRACKS_CSV.exists():
+            self.skipTest("tools/catalog.csv がまだない（fetch_musicbrainz.py を実行すると作られる）")
+        c = bc.build(bc._read_csv(bc.ARTISTS_CSV), bc._read_csv(bc.TRACKS_CSV))
+        self.assertGreater(len(c["tracks"]), 0)
 
 
 if __name__ == "__main__":

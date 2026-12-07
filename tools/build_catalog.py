@@ -31,14 +31,25 @@ def normalize(text):
     return re.sub(r"[\W_]+", "", text)
 
 
+# カラオケ表記の帯。どの帯も A から始まる（mid2 = A3〜G#4、hi = A4〜G#5）。長い名前を先に試す
+KARAOKE_RE = re.compile(r"^(lowlow|low|mid1|mid2|hihi|hi)([A-G])([#b]?)$")
+KARAOKE_BAND_OCTAVE = {"lowlow": 0, "low": 1, "mid1": 2, "mid2": 3, "hi": 4, "hihi": 5}
+ACCIDENTAL = {"#": 1, "b": -1, "": 0}
+
+
 def note_to_midi(note):
-    """'A4' → 69, 'C#4' / 'Db4' → 61。"""
-    m = NOTE_RE.match(note.strip())
+    """'A4' → 69, 'C#4' / 'Db4' → 61。カラオケ表記も読む：'hiA' → 69, 'mid2G' → 67。"""
+    note = note.strip()
+    m = KARAOKE_RE.match(note)
+    if m:
+        band, letter, accidental = m.groups()
+        a_of_band = 12 * (KARAOKE_BAND_OCTAVE[band] + 1) + 9
+        return a_of_band + (PITCH_CLASS[letter] + ACCIDENTAL[accidental] - 9) % 12
+    m = NOTE_RE.match(note)
     if not m:
-        raise CatalogError(f"音名が読めません: {note!r}（例: A4, C#4, Db4）")
+        raise CatalogError(f"音名が読めません: {note!r}（例: A4, C#4, Db4, mid2G, hiA）")
     letter, accidental, octave = m.groups()
-    shift = {"#": 1, "b": -1, "": 0}[accidental]
-    return 12 * (int(octave) + 1) + PITCH_CLASS[letter] + shift
+    return 12 * (int(octave) + 1) + PITCH_CLASS[letter] + ACCIDENTAL[accidental]
 
 
 def _unit(value, field):

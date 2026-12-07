@@ -1,0 +1,273 @@
+"""MusicBrainz / ListenBrainz から実在のアーティストと曲を集め、tools/artists.csv と tools/catalog.csv を作る。
+
+使い方:
+    MB_CONTACT=<連絡先URLかメール> python tools/fetch_musicbrainz.py
+    python tools/build_catalog.py        # CSV → assets/catalog/catalog.json
+
+- 集めるアーティストは tools/seed_artists.txt、手で調べた音域は tools/ranges.csv に書く
+- artists.csv / catalog.csv はこのスクリプトが毎回作り直すので、手で編集しない
+- 取得結果は tools/.cache/ に保存し、2回目からは通信しない（消すと取り直す）
+- MusicBrainz の決まり（1秒に1回まで、連絡先入りの User-Agent）を守る
+標準ライブラリだけで動く。
+"""
+import csv
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from build_catalog import normalize
+
+TOOLS = Path(__file__).resolve().parent
+SEEDS_TXT = TOOLS / "seed_artists.txt"
+RANGES_CSV = TOOLS / "ranges.csv"
+ARTISTS_CSV = TOOLS / "artists.csv"
+TRACKS_CSV = TOOLS / "catalog.csv"
+CACHE_DIR = TOOLS / ".cache"
+
+APP = "KaraokeApp/0.1"
+MB_API = "https://musicbrainz.org/ws/2"
+LB_API = "https://api.listenbrainz.org/1"
+MIN_INTERVAL_SEC = 1.1  # MusicBrainz は平均1秒に1回まで。少し余裕を持たせる
+TRACKS_PER_ARTIST = 15
+GENRES_PER_ARTIST = 3
+
+# MusicBrainz のジャンル名 → アプリで出すジャンル名。ここにないジャンルは使わない
+GENRE_MAP = {
+    "j-pop": "J-POP",
+    "pop": "ポップ",
+    "pop rock": "ロック",
+    "rock": "ロック",
+    "j-rock": "ロック",
+    "alternative rock": "ロック",
+    "indie rock": "ロック",
+    "pop punk": "パンク",
+    "punk rock": "パンク",
+    "heavy metal": "メタル",
+    "metal": "メタル",
+    "visual kei": "ヴィジュアル系",
+    "anison": "アニソン",
+    "anime": "アニソン",
+    "vocaloid": "ボカロ",
+    "hip hop": "ヒップホップ",
+    "j-rap": "ヒップホップ",
+    "k-pop": "K-POP",
+    "dance-pop": "ダンス",
+    "electropop": "ダンス",
+    "electronic": "ダンス",
+    "synth-pop": "ダンス",
+    "contemporary r&b": "R&B",
+    "r&b": "R&B",
+    "soul": "R&B",
+    "city pop": "シティポップ",
+    "folk": "フォーク",
+    "folk pop": "フォーク",
+    "kayōkyoku": "歌謡曲",
+    "enka": "演歌",
+    "jazz": "ジャズ",
+    "ballad": "バラード",
+    "idol": "アイドル",
+    "j-idol": "アイドル",
+}
+
+# カラオケで歌わない版（インスト・カラオケ・ライブ・リミックスなど）は除く
+EXCLUDE_TITLE = re.compile(
+    r"instrumental|off[ -]?vocal|karaoke|カラオケ|インスト|remix|live|ライブ|tv\s*size|short\s*ver|acoustic",
+    re.IGNORECASE,
+)
+
+
+# ---------- レスポンス → 行（通信しない純粋な関数。テストはここを見る） ----------
+
+def parse_seeds(text):
+    return [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+
+
+def choose_artist(search_json, query):
+    """検索結果から本人らしい1組を選ぶ。名前か別名が完全に一致する人を優先し、同じなら日本の人・検索スコアの高い人"""
+    q = normalize(query)
+    candidates = search_json.get("artists", [])
+
+    def exact(a):
+        names = [a.get("name", ""), a.get("sort-name", "")] + [al.get("name", "") for al in a.get("aliases") or []]
+        return any(normalize(n) == q for n in names)
+
+    exact_hits = [a for a in candidates if exact(a)]
+    if exact_hits:
+        return max(exact_hits, key=lambda a: (a.get("country") == "JP", a.get("score", 0)))
+    top = max(candidates, key=lambda a: a.get("score", 0), default=None)
+    return top if top and top.get("score", 0) >= 95 else None
+
+
+def map_genres(genres):
+    """MusicBrainz のジャンル（投票数つき）をアプリのジャンル名にし、投票の多い順に最大3つ・重みは最多を1とする"""
+    merged = {}
+    for g in genres or []:
+        name = GENRE_MAP.get(g.get("name", "").lower())
+        if name:
+            merged[name] = merged.get(name, 0) + g.get("count", 1)
+    top = sorted(merged.items(), key=lambda kv: -kv[1])[:GENRES_PER_ARTIST]
+    if not top:
+        return []
+    best = top[0][1]
+    return [(name, round(count / best, 2)) for name, count in top]
+
+
+def select_recordings(top_recordings, limit=TRACKS_PER_ARTIST):
+    """ListenBrainz の人気曲から、歌わない版を除き、同じ曲名の重複は再生数の多いほうだけ残して上位を返す"""
+    best = {}
+    for r in top_recordings:
+        title = r.get("recording_name") or ""
+        if not title or not r.get("recording_mbid") or EXCLUDE_TITLE.search(title):
+            continue
+        key = normalize(title)
+        if key not in best or (r.get("total_listen_count") or 0) > (best[key].get("total_listen_count") or 0):
+            best[key] = r
+    return sorted(best.values(), key=lambda r: -(r.get("total_listen_count") or 0))[:limit]
+
+
+def popularity(listen_count, max_count):
+    """再生数を 0〜1 に。差が大きいので対数で縮める"""
+    if not listen_count or not max_count:
+        return 0.0
+    return round(math.log1p(listen_count) / math.log1p(max_count), 3)
+
+
+def _range_columns(row):
+    """ranges.csv の1行 → catalog.csv の音域列。tessitura（よくいる音域）が空なら最低〜最高音で代用し、確からしさを下げる"""
+    low, high = row["low_note"].strip(), row["high_note"].strip()
+    t_low, t_high = row["tessitura_low"].strip() or low, row["tessitura_high"].strip() or high
+    has_tessitura = bool(row["tessitura_low"].strip() and row["tessitura_high"].strip())
+    return {
+        "low_note": low,
+        "high_note": high,
+        "tessitura_low": t_low,
+        "tessitura_high": t_high,
+        "difficulty": row["difficulty"].strip() or "0.5",
+        "source": "manual",
+        "confidence": row["confidence"].strip() or ("0.8" if has_tessitura else "0.6"),
+    }
+
+
+def build_rows(artists, ranges_by_track):
+    """取得したアーティスト（とその曲・ジャンル）から artists.csv / catalog.csv の行を作る"""
+    max_count = max((r.get("total_listen_count") or 0 for a in artists for r in a["recordings"]), default=0)
+    artist_rows, track_rows = [], []
+    for a in artists:
+        mb = a["artist"]
+        begin = (mb.get("life-span") or {}).get("begin") or ""
+        artist_rows.append({"id": mb["id"], "name": mb["name"], "country": mb.get("country") or "", "debut_year": begin[:4]})
+        genres = "|".join(f"{name}:{weight}" for name, weight in a["genres"])
+        for r in a["recordings"]:
+            pop = popularity(r.get("total_listen_count"), max_count)
+            row = {
+                "id": r["recording_mbid"],
+                "title": r["recording_name"],
+                "artists": mb["id"],
+                "release_year": "",
+                "popularity": pop,
+                "genres": genres,
+                "moods": "",
+                "scenes": "",
+                # 音域が未調査なら空欄（アプリでは「音域は推定」になる）
+                "low_note": "", "high_note": "", "tessitura_low": "", "tessitura_high": "",
+                "difficulty": "0.5",
+                "energy": "0.5",
+                "recognition": pop,
+                "source": "estimate",
+                "confidence": "0",
+                "musicbrainz_id": r["recording_mbid"],
+            }
+            if r["recording_mbid"] in ranges_by_track:
+                row.update(_range_columns(ranges_by_track[r["recording_mbid"]]))
+            track_rows.append(row)
+    return artist_rows, track_rows
+
+
+# ---------- 通信 ----------
+
+class Client:
+    def __init__(self, contact):
+        self.user_agent = f"{APP} ( {contact} )"
+        self.last_request = 0.0
+        CACHE_DIR.mkdir(exist_ok=True)
+
+    def get_json(self, url):
+        cache = CACHE_DIR / (hashlib.sha1(url.encode()).hexdigest() + ".json")
+        if cache.exists():
+            return json.loads(cache.read_text(encoding="utf-8"))
+        wait = MIN_INTERVAL_SEC - (time.monotonic() - self.last_request)
+        if wait > 0:
+            time.sleep(wait)
+        req = urllib.request.Request(url, headers={"User-Agent": self.user_agent, "Accept": "application/json"})
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as res:
+                    data = json.loads(res.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 503 and attempt < 2:  # 混雑・速すぎ：少し待ってやり直す
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                raise
+            finally:
+                self.last_request = time.monotonic()
+        cache.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return data
+
+
+def fetch_artist(client, name):
+    query = urllib.parse.urlencode({"query": f'artist:"{name}" OR alias:"{name}"', "limit": 10, "fmt": "json"})
+    chosen = choose_artist(client.get_json(f"{MB_API}/artist/?{query}"), name)
+    if not chosen:
+        return None
+    mbid = chosen["id"]
+    detail = client.get_json(f"{MB_API}/artist/{mbid}?inc=genres&fmt=json")
+    top = client.get_json(f"{LB_API}/popularity/top-recordings-for-artist/{mbid}")
+    return {"artist": detail, "genres": map_genres(detail.get("genres")), "recordings": select_recordings(top)}
+
+
+def _write_csv(path, rows, fieldnames):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def main():
+    contact = os.environ.get("MB_CONTACT", "").strip()
+    if not contact:
+        sys.exit("環境変数 MB_CONTACT に連絡先（URL かメールアドレス）を設定してください。MusicBrainz の利用規則で必要です。")
+    client = Client(contact)
+
+    with open(RANGES_CSV, encoding="utf-8-sig", newline="") as f:
+        ranges = {r["track_id"].strip(): r for r in csv.DictReader(f) if r["track_id"].strip()}
+
+    fetched, missing, seen = [], [], set()
+    seeds = parse_seeds(SEEDS_TXT.read_text(encoding="utf-8"))
+    for i, name in enumerate(seeds, start=1):
+        print(f"[{i}/{len(seeds)}] {name}", flush=True)
+        a = fetch_artist(client, name)
+        if not a or not a["recordings"]:
+            missing.append(name)
+        elif a["artist"]["id"] not in seen:  # 別名で同じ人を2回書いた場合
+            seen.add(a["artist"]["id"])
+            fetched.append(a)
+
+    artist_rows, track_rows = build_rows(fetched, ranges)
+    _write_csv(ARTISTS_CSV, artist_rows, ["id", "name", "country", "debut_year"])
+    _write_csv(TRACKS_CSV, track_rows, list(track_rows[0].keys()) if track_rows else [])
+    print(f"アーティスト {len(artist_rows)}、曲 {len(track_rows)} を書き出しました。")
+    if missing:
+        print("見つからなかった（または曲がなかった）:", "、".join(missing))
+
+
+if __name__ == "__main__":
+    main()
