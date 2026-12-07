@@ -8,11 +8,12 @@ type Props = {
   min: number;
   max: number;
   onChange: (value: number) => void;
+  format?: (value: number) => string; // 表示の書式。省略すると音名（A4 など）
 };
 
-/** 音名を半音ずつ上げ下げする入力欄。読み上げ機能では「調整可能」として上下にスワイプで操作できる */
-export function NoteStepper({ label, value, min, max, onChange }: Props) {
-  const name = midiToNoteName(value);
+/** 値を半音ずつ上げ下げする入力欄。読み上げ機能では「調整可能」として上下にスワイプで操作できる */
+export function NoteStepper({ label, value, min, max, onChange, format = midiToNoteName }: Props) {
+  const name = format(value);
   return (
     <View
       style={styles.row}
