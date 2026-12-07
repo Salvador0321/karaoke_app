@@ -1,0 +1,40 @@
+# Claude
+CLAUDE.md
+.claude/settings.local.json
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Expo のネイティブビルド（prebuild で再生成できる）
+/ios
+/android
+
+# 署名・秘密情報
+.env
+.env*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Python（tools/）
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ログ
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
