@@ -1,47 +1,57 @@
 import { Redirect, Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { catalog } from '@/catalog';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { countAnswers, isOnboarded } from '@/db/preferences';
+import { RecommendationCard } from '@/components/RecommendationCard';
+import { isOnboarded } from '@/db/preferences';
+import { loadUserSignals } from '@/db/recommendInputs';
+import { recommend } from '@/recommend/recommend';
+import { indexCatalog } from '@/recommend/score';
+import type { Recommendation } from '@/types/recommend';
 
-type HomeState = { onboarded: boolean; canSing: number; know: number };
+const INDEX = indexCatalog(catalog); // カタログは変わらないので起動時に1回だけ作る
 
-// shortcut: 推薦結果はまだ出さない仮のホーム。ステップ4で結果画面に置き換える
+// 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
+type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'ready'; recs: Recommendation[] };
+
 export default function Home() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const [state, setState] = useState<HomeState | null>(null);
+  const [state, setState] = useState<State>({ kind: 'loading' });
 
-  // 設定画面から戻ってきたときにも読み直す
+  // 設定画面から戻ってきたときにも計算し直す
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const [onboarded, counts] = await Promise.all([isOnboarded(db), countAnswers(db)]);
-        setState({ onboarded, ...counts }); // ...counts は counts のキーをここに展開する
+        if (!(await isOnboarded(db))) return setState({ kind: 'notOnboarded' });
+        const user = await loadUserSignals(db);
+        setState({ kind: 'ready', recs: recommend(INDEX, user, { sceneTagId: null, now: new Date() }) });
       })();
     }, [db]),
   );
 
-  if (state === null) return <ActivityIndicator style={styles.container} size="large" />;
-  if (!state.onboarded) return <Redirect href="/onboarding/artists" />;
+  if (state.kind === 'loading') return <ActivityIndicator style={styles.loading} size="large" />;
+  if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/artists" />;
 
   return (
-    <View style={styles.container}>
-      <Stack.Screen options={{ title: 'カラオケおすすめ' }} />
-      <Text style={styles.heading}>設定が完了しました</Text>
-      <Text style={styles.body}>歌える曲：{state.canSing}曲</Text>
-      <Text style={styles.body}>知ってる曲：{state.know}曲</Text>
-      <Text style={styles.note}>おすすめの表示は次のステップで作ります。</Text>
+    <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+      <Stack.Screen options={{ title: '今日の1曲' }} />
+      {state.recs.length === 0 ? (
+        <Text style={styles.empty}>おすすめできる曲が見つかりませんでした。</Text>
+      ) : (
+        state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} />)
+      )}
       <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/artists')} />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 8, backgroundColor: '#F6F6F9' },
-  heading: { fontSize: 22, fontWeight: 'bold', color: '#222222', marginBottom: 8 },
-  body: { fontSize: 16, color: '#333333' },
-  note: { fontSize: 14, color: '#666666', marginVertical: 16 },
+  loading: { flex: 1 },
+  screen: { backgroundColor: '#F6F6F9' },
+  content: { padding: 16, gap: 12 },
+  empty: { fontSize: 16, color: '#333333', textAlign: 'center', marginVertical: 24 },
 });

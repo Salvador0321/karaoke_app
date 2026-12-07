@@ -1,6 +1,5 @@
 import {
   completeOnboarding,
-  countAnswers,
   isOnboarded,
   loadArtistSelection,
   loadGenreSelection,
@@ -38,12 +37,6 @@ describe('preferences', () => {
       { track_id: 't002', familiarity: 0.75 },
       { track_id: 't003', familiarity: 0.75 },
     ]);
-    expect(await countAnswers(db)).toEqual({ canSing: 1, know: 2 });
-  });
-
-  test('回答がなければ件数は0', async () => {
-    const { db } = await openMigratedDb();
-    expect(await countAnswers(db)).toEqual({ canSing: 0, know: 0 });
   });
 
   test('completeOnboarding で設定完了になる', async () => {

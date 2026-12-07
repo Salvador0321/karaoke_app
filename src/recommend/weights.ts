@@ -1,0 +1,30 @@
+// 推薦の重みと閾値。調整するときはここだけを触る。
+
+/** score = Σ 重み × 要素(0〜1) − repeat_penalty */
+export const WEIGHTS = {
+  familiarity: 28,
+  taste: 24,
+  singability: 24,
+  scene: 12,
+  recognition: 7,
+  feedback: 5,
+} as const;
+
+/** taste の内訳：アーティストの一致とタグのコサイン類似度をこの割合で混ぜる */
+export const TASTE_MIX = { artist: 0.5, tags: 0.5 } as const;
+
+/** 最近歌った曲の減点：歌った直後が最大で、WINDOW_DAYS 日かけて 0 に戻る */
+// max は「昨日歌った歌える曲」が、ほかの知っている曲より下がる程度の大きさにしてある
+export const REPEAT_PENALTY = { max: 30, windowDays: 14 } as const;
+
+/** すでに選んだ曲と同じアーティストの曲を次の枠で選ぶときの減点 */
+export const SAME_ARTIST_PENALTY = 10;
+
+/** familiarity がこれ以上なら「知っている曲」（知ってる = 0.75） */
+export const KNOWN_THRESHOLD = 0.75;
+
+/** 音域の confidence がこれ未満なら「音域は推定」と表示する */
+export const LOW_CONFIDENCE = 0.5;
+
+/** 理由文に出す最低の寄与点（重み × 要素） */
+export const REASON_MIN_CONTRIBUTION = 3;
