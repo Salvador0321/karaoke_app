@@ -26,5 +26,8 @@ export const KNOWN_THRESHOLD = 0.75;
 /** 音域の confidence がこれ未満なら「音域は推定」と表示する */
 export const LOW_CONFIDENCE = 0.5;
 
+/** singability = max(0, 1 − key_cost / これ)。例：中心が3半音ずれる → 0.8、4半音はみ出す → ほぼ 0 */
+export const SINGABILITY_COST_SCALE = 15;
+
 /** 理由文に出す最低の寄与点（重み × 要素） */
 export const REASON_MIN_CONTRIBUTION = 3;
