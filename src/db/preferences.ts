@@ -50,13 +50,3 @@ export async function isOnboarded(db: Db): Promise<boolean> {
   const row = await db.getFirstAsync<{ onboarded_at: string | null }>('SELECT onboarded_at FROM profile WHERE id = 1');
   return row?.onboarded_at != null; // != null は null と undefined の両方を弾く
 }
-
-/** familiarity ごとの曲数（ホーム画面の表示用） */
-export async function countAnswers(db: Db): Promise<{ canSing: number; know: number }> {
-  const row = await db.getFirstAsync<{ canSing: number; know: number }>(
-    `SELECT COALESCE(SUM(familiarity = ?), 0) AS canSing, COALESCE(SUM(familiarity = ?), 0) AS know FROM user_track_states`,
-    FAMILIARITY.canSing,
-    FAMILIARITY.know,
-  );
-  return row ?? { canSing: 0, know: 0 };
-}
