@@ -69,6 +69,7 @@ export function user(overrides: Partial<UserSignals> = {}): UserSignals {
     ]),
     feedback: new Map(),
     lastSungAt: new Map(),
+    vocal: null,
     ...overrides,
   };
 }

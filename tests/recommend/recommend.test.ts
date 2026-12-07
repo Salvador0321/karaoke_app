@@ -62,6 +62,39 @@ describe('scoreTrack', () => {
   });
 });
 
+describe('音域を使った歌いやすさ', () => {
+  // フィクスチャの曲は C3〜A4、よくいる音域 E3〜F4（中心 58.5）
+  test('音域が合えば原キーで singability が高く、理由に「原キーで音域内」が出る', () => {
+    // 好みの寄与を消して、理由の2つ目に歌いやすさが入るようにする。本人の中心 58.5 は曲と同じ
+    const u = user({ vocal: { low: 46, high: 71 }, artistWeights: new Map(), tagWeights: new Map() });
+    const s = scoreTrack(index, track('k1'), u, opts);
+    expect(s.key).toMatchObject({ shift: 0, outOfRange: 0 });
+    expect(s.breakdown.singability).toBe(1);
+    expect(s.reasons).toContain('原キーで音域内');
+  });
+
+  test('本人の音域が2半音低ければ キー−2 を提案する', () => {
+    const s = scoreTrack(index, track('k1'), user({ vocal: { low: 44, high: 69 } }), opts);
+    expect(s.key).toMatchObject({ shift: -2, outOfRange: 0 });
+    expect(s.breakdown.singability).toBeGreaterThan(0.9);
+  });
+
+  test('音域が大きく合わないと singability が下がる', () => {
+    const narrowHigh = scoreTrack(index, track('k1'), user({ vocal: { low: 66, high: 76 } }), opts);
+    expect(narrowHigh.breakdown.singability).toBeLessThan(0.3);
+  });
+
+  test('音域が未入力なら key は null で、難易度で代用する', () => {
+    const s = scoreTrack(index, track('k1'), user(), opts);
+    expect(s.key).toBeNull();
+    expect(s.breakdown.singability).toBe(0.5);
+  });
+
+  test('曲に音域データがなければ、音域を入力していても key は null', () => {
+    expect(scoreTrack(index, track('u2'), user({ vocal: { low: 48, high: 67 } }), opts).key).toBeNull();
+  });
+});
+
 describe('isRangeEstimated', () => {
   test('音域がない・confidence が低い・特徴量がない なら推定', () => {
     const f = CATALOG.track_features;

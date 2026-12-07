@@ -1,5 +1,7 @@
 import type { Track } from '@/types/catalog';
 import type { ScoreBreakdown, UserSignals } from '@/types/recommend';
+import type { KeySuggestion } from '@/vocal/keySuggestion';
+import { formatKeyShift } from '@/vocal/notes';
 
 import type { CatalogIndex } from './score';
 import { REASON_MIN_CONTRIBUTION, WEIGHTS } from './weights';
@@ -14,6 +16,7 @@ function reasonText(
   b: ScoreBreakdown,
   user: UserSignals,
   sceneTagId: string | null,
+  key: KeySuggestion | null,
 ): string {
   switch (factor) {
     case 'familiarity':
@@ -27,7 +30,8 @@ function reasonText(
       return genre ? `好きな${index.tagsById.get(genre[0])?.name}の曲` : '好みに近い';
     }
     case 'singability':
-      return '難易度が低めで歌いやすい';
+      if (!key) return '難易度が低めで歌いやすい';
+      return key.outOfRange === 0 ? `${formatKeyShift(key.shift)}で音域内` : `${formatKeyShift(key.shift)}なら歌いやすい`;
     case 'scene':
       return `${sceneTagId ? index.tagsById.get(sceneTagId)?.name : ''}向けの定番`;
     case 'recognition':
@@ -44,6 +48,7 @@ export function buildReasons(
   b: ScoreBreakdown,
   user: UserSignals,
   sceneTagId: string | null,
+  key: KeySuggestion | null,
 ): string[] {
   const ranked = (Object.keys(WEIGHTS) as Factor[])
     .map((factor) => ({ factor, contribution: WEIGHTS[factor] * b[factor] }))
@@ -52,5 +57,5 @@ export function buildReasons(
 
   const strong = ranked.filter((x) => x.contribution >= REASON_MIN_CONTRIBUTION).slice(0, 2);
   const chosen = strong.length > 0 ? strong : ranked.slice(0, 1);
-  return chosen.map((x) => reasonText(x.factor, index, track, b, user, sceneTagId));
+  return chosen.map((x) => reasonText(x.factor, index, track, b, user, sceneTagId, key));
 }
