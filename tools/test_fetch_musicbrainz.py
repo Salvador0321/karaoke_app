@@ -49,6 +49,8 @@ class TestFetchMusicBrainz(unittest.TestCase):
         self.assertEqual(fm.clean_title("空と君のあいだに（シングル・バージョン）"), "空と君のあいだに")
         self.assertEqual(fm.clean_title("First Love (2014 Remastered)"), "First Love")
         self.assertEqual(fm.clean_title("Prisoner Of Love"), "Prisoner Of Love")  # 括弧がなければそのまま
+        self.assertEqual(fm.clean_title("Love (Forever)"), "Love (Forever)")  # ver を含むだけの語は版の表記ではない
+        self.assertEqual(fm.clean_title("夏祭り (Ver. 2)"), "夏祭り")
 
     def test_select_recordings_merges_versions_but_drops_live(self):
         recs = [
@@ -67,9 +69,10 @@ class TestFetchMusicBrainz(unittest.TestCase):
             rec("4", "アイドル (Live)", 400),
             rec("5", "群青", 300),
             rec("", "IDなし", 999),
+            rec("6", "ALIVE", 200),                   # live を含むだけの曲名は残す
         ]
         picked = fm.select_recordings(recs, limit=10)
-        self.assertEqual([r["recording_mbid"] for r in picked], ["1", "5"])
+        self.assertEqual([r["recording_mbid"] for r in picked], ["1", "5", "6"])
         self.assertEqual(len(fm.select_recordings(recs, limit=1)), 1)
 
     def test_popularity_is_log_scaled(self):
@@ -99,6 +102,16 @@ class TestFetchMusicBrainz(unittest.TestCase):
         catalog = bc.build(artist_rows, [{k: str(v) for k, v in r.items()} for r in track_rows])
         self.assertEqual(catalog["track_features"][0]["low_midi"], 55)  # mid1G = G3
         self.assertIsNone(catalog["track_features"][1]["low_midi"])
+
+
+    def test_build_rows_skips_shared_recordings(self):
+        # 共演曲が2組の人気曲に入っていても1行だけにする
+        artists = [
+            {"artist": {"id": f"a{i}", "name": f"A{i}"}, "genres": [], "recordings": [rec("shared", "共演曲", 100)]}
+            for i in (1, 2)
+        ]
+        _, track_rows = fm.build_rows(artists, {})
+        self.assertEqual([(r["id"], r["artists"]) for r in track_rows], [("shared", "a1")])
 
 
 if __name__ == "__main__":

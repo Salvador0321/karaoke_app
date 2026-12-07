@@ -80,9 +80,10 @@ GENRE_MAP = {
     "j-idol": "アイドル",
 }
 
-# カラオケで歌わない版（インスト・カラオケ・ライブ・リミックスなど）は除く
+# カラオケで歌わない版（インスト・カラオケ・ライブ・リミックスなど）は除く。
+# live は前後に英字がないときだけ（「ALIVE」「Oliver」を消さない）
 EXCLUDE_TITLE = re.compile(
-    r"instrumental|off[ -]?vocal|karaoke|カラオケ|インスト|remix|live|ライブ|tv\s*size|short\s*ver|acoustic",
+    r"instrumental|off[ -]?vocal|karaoke|カラオケ|インスト|remix|(?<![a-z])live(?![a-z])|ライブ|tv\s*size|short\s*ver|acoustic",
     re.IGNORECASE,
 )
 
@@ -125,7 +126,11 @@ def map_genres(genres, country=None):
 
 
 # 曲名の末尾の版の表記：「(Album Version)」「（シングル・バージョン）」「(2019 Remaster)」など
-VERSION_SUFFIX = re.compile(r"\s*[(（][^()（）]*(version|ver\.?|バージョン|remaster|mix|edit)[^()（）]*[)）]\s*$", re.IGNORECASE)
+# 英語の語は前後に英字がないときだけ（「(Forever)」の ver を版の表記と見なさない）
+VERSION_SUFFIX = re.compile(
+    r"\s*[(（][^()（）]*(?:(?<![a-z])(?:version|ver|remaster(?:ed)?|mix|edit)(?![a-z])|バージョン)[^()（）]*[)）]\s*$",
+    re.IGNORECASE,
+)
 
 
 def clean_title(title):
@@ -174,13 +179,16 @@ def _range_columns(row):
 def build_rows(artists, ranges_by_track):
     """取得したアーティスト（とその曲・ジャンル）から artists.csv / catalog.csv の行を作る"""
     max_count = max((r.get("total_listen_count") or 0 for a in artists for r in a["recordings"]), default=0)
-    artist_rows, track_rows = [], []
+    artist_rows, track_rows, seen = [], [], set()
     for a in artists:
         mb = a["artist"]
         begin = (mb.get("life-span") or {}).get("begin") or ""
         artist_rows.append({"id": mb["id"], "name": mb["name"], "country": mb.get("country") or "", "debut_year": begin[:4]})
         genres = "|".join(f"{name}:{weight}" for name, weight in a["genres"])
         for r in a["recordings"]:
+            if r["recording_mbid"] in seen:  # 共演曲は先に出たアーティストの行だけ残す（重複すると build_catalog が止まる）
+                continue
+            seen.add(r["recording_mbid"])
             pop = popularity(r.get("total_listen_count"), max_count)
             row = {
                 "id": r["recording_mbid"],
