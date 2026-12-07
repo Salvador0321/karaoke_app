@@ -1,0 +1,68 @@
+// ListenBrainz の公開統計（ユーザー名だけで読める。ログイン不要）。
+// ListenBrainz 側で Spotify などをつないでおくと、聴いた曲をずっと記録してくれる。
+import { HISTORY } from '@/recommend/weights';
+import { type Evidence, playScore } from '@/import/history';
+
+const API = 'https://api.listenbrainz.org/1';
+const PAGE = 100;
+const ALL_TIME_PAGES = 5; // shortcut: 全期間は上位500曲まで。カタログが大きくなって取りこぼしが目立ったら増やす
+
+type Fetch = typeof fetch;
+
+interface LbRecording {
+  artist_name: string;
+  track_name: string;
+  listen_count: number;
+  recording_mbid?: string;
+  artist_mbids?: string[];
+}
+interface LbArtist {
+  artist_name: string;
+  artist_mbid?: string;
+  listen_count: number;
+}
+
+async function getPayload<T>(f: Fetch, path: string): Promise<T | null> {
+  const res = await f(`${API}${path}`);
+  if (res.status === 204) return null; // まだ集計されていない（つないだ直後など）
+  if (res.status === 404) throw new Error('ListenBrainz にそのユーザー名が見つかりません');
+  if (!res.ok) throw new Error(`ListenBrainz ${path}: ${res.status}`);
+  return ((await res.json()) as { payload: T }).payload;
+}
+
+/** 全期間と先月の再生回数ランキング（曲）と、全期間のアーティストランキングを証拠にする */
+export async function fetchListenBrainz(user: string, now: Date, f: Fetch = fetch): Promise<Evidence[]> {
+  const u = encodeURIComponent(user.trim());
+  const recordings = (range: string, offset: number) =>
+    getPayload<{ recordings: LbRecording[] }>(f, `/stats/user/${u}/recordings?range=${range}&count=${PAGE}&offset=${offset}`).then(
+      (p) => p?.recordings ?? [],
+    );
+  const [allTimePages, month, artists] = await Promise.all([
+    Promise.all(Array.from({ length: ALL_TIME_PAGES }, (_, i) => recordings('all_time', i * PAGE))),
+    recordings('month', 0),
+    getPayload<{ artists: LbArtist[] }>(f, `/stats/user/${u}/artists?range=all_time&count=${PAGE}`).then((p) => p?.artists ?? []),
+  ]);
+  const allTime = allTimePages.flat();
+
+  const max = (xs: { listen_count: number }[]) => Math.max(0, ...xs.map((x) => x.listen_count));
+  const track = (r: LbRecording, score: number): Evidence => ({
+    kind: 'track',
+    artistName: r.artist_name,
+    title: r.track_name,
+    artistMbid: r.artist_mbids?.[0] ?? null,
+    recordingMbid: r.recording_mbid ?? null,
+    score,
+  });
+  return [
+    ...allTime.map((r) => track(r, playScore(r.listen_count, max(allTime), null, now) * HISTORY.allTimeFactor)),
+    ...month.map((r) => track(r, playScore(r.listen_count, max(month), null, now))), // 先月聴いた曲は減衰なし
+    ...artists.map((a) => ({
+      kind: 'artist' as const, // as const で 'artist' という文字列そのものの型にする
+      artistName: a.artist_name,
+      title: '',
+      artistMbid: a.artist_mbid ?? null,
+      recordingMbid: null,
+      score: playScore(a.listen_count, max(artists), null, now) * HISTORY.allTimeFactor,
+    })),
+  ];
+}
