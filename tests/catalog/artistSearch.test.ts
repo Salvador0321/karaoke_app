@@ -6,6 +6,7 @@ describe('normalizeForSearch', () => {
     expect(normalizeForSearch('Ｋａｉｔｏ Rain')).toBe('kaitorain');
     expect(normalizeForSearch('ぶるーさいだー')).toBe(normalizeForSearch('ブルーサイダー'));
     expect(normalizeForSearch('パレード・ナイト')).toBe('パレードナイト');
+    expect(normalizeForSearch('B’z')).toBe(normalizeForSearch("B'z"));
   });
 });
 

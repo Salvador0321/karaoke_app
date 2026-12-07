@@ -9,7 +9,7 @@ export function normalizeForSearch(text: string): string {
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)) // ひらがなをカタカナに
-    .replace(/[\s・･\-_.,!?'"&()（）「」『』【】]/g, '');
+    .replace(/[\s・･\-_.,!?'"‘’“”&()（）「」『』【】]/g, ''); // ‘’ は「B’z」のような表記用
 }
 
 /** 名前に検索語を含むアーティストだけ返す。検索語が空なら全員 */

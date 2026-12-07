@@ -109,8 +109,9 @@ def choose_artist(search_json, query):
     return top if top and top.get("score", 0) >= 95 else None
 
 
-def map_genres(genres):
-    """MusicBrainz のジャンル（投票数つき）をアプリのジャンル名にし、投票の多い順に最大3つ・重みは最多を1とする"""
+def map_genres(genres, country=None):
+    """MusicBrainz のジャンル（投票数つき）をアプリのジャンル名にし、投票の多い順に最大3つ・重みは最多を1とする。
+    1つも対応しない日本のアーティストは、選択画面で埋もれないよう J-POP を弱めに付ける"""
     merged = {}
     for g in genres or []:
         name = GENRE_MAP.get(g.get("name", "").lower())
@@ -118,18 +119,29 @@ def map_genres(genres):
             merged[name] = merged.get(name, 0) + g.get("count", 1)
     top = sorted(merged.items(), key=lambda kv: -kv[1])[:GENRES_PER_ARTIST]
     if not top:
-        return []
+        return [("J-POP", 0.5)] if country == "JP" else []
     best = top[0][1]
     return [(name, round(count / best, 2)) for name, count in top]
 
 
+# 曲名の末尾の版の表記：「(Album Version)」「（シングル・バージョン）」「(2019 Remaster)」など
+VERSION_SUFFIX = re.compile(r"\s*[(（][^()（）]*(version|ver\.?|バージョン|remaster|mix|edit)[^()（）]*[)）]\s*$", re.IGNORECASE)
+
+
+def clean_title(title):
+    return VERSION_SUFFIX.sub("", title).strip()
+
+
 def select_recordings(top_recordings, limit=TRACKS_PER_ARTIST):
-    """ListenBrainz の人気曲から、歌わない版を除き、同じ曲名の重複は再生数の多いほうだけ残して上位を返す"""
+    """ListenBrainz の人気曲から、歌わない版を除き、版の表記を外した同じ曲名は再生数の多いほうだけ残して上位を返す"""
     best = {}
     for r in top_recordings:
-        title = r.get("recording_name") or ""
-        if not title or not r.get("recording_mbid") or EXCLUDE_TITLE.search(title):
+        raw = r.get("recording_name") or ""
+        # 除外は版の表記を外す前に見る（「(Live Version)」を外してから見ると通常の曲に見えてしまう）
+        if not raw or not r.get("recording_mbid") or EXCLUDE_TITLE.search(raw):
             continue
+        title = clean_title(raw)
+        r = {**r, "recording_name": title}
         key = normalize(title)
         if key not in best or (r.get("total_listen_count") or 0) > (best[key].get("total_listen_count") or 0):
             best[key] = r
@@ -198,7 +210,7 @@ def build_rows(artists, ranges_by_track):
 
 class Client:
     def __init__(self, contact, lb_token):
-        self.user_agent = f"{APP} ( {contact} )"
+        self.contact = contact
         self.lb_token = lb_token
         self.last_request = 0.0
         CACHE_DIR.mkdir(exist_ok=True)
@@ -208,10 +220,18 @@ class Client:
         cache = CACHE_DIR / (hashlib.sha1(url.encode()).hexdigest() + ".json")
         if cache.exists():
             return json.loads(cache.read_text(encoding="utf-8"))
+        # 連絡先とトークンは実際に通信するときだけ要る（キャッシュだけで作り直すときは不要）
+        if not self.contact:
+            sys.exit("環境変数 MB_CONTACT に連絡先（URL かメールアドレス）を設定してください。MusicBrainz の利用規則で必要です。")
+        if url.startswith(LB_API) and not self.lb_token:
+            sys.exit(
+                "環境変数 LB_TOKEN に ListenBrainz のトークンを設定してください。\n"
+                "https://listenbrainz.org/settings/ にログインすると表示されます（無料）。"
+            )
         wait = MIN_INTERVAL_SEC - (time.monotonic() - self.last_request)
         if wait > 0:
             time.sleep(wait)
-        headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
+        headers = {"User-Agent": f"{APP} ( {self.contact} )", "Accept": "application/json"}
         if url.startswith(LB_API):
             headers["Authorization"] = f"Token {self.lb_token}"  # ListenBrainz の人気曲 API は認証が必須
         req = urllib.request.Request(url, headers=headers)
@@ -244,7 +264,11 @@ def fetch_artist(client, name):
     mbid = chosen["id"]
     detail = client.get_json(f"{MB_API}/artist/{mbid}?inc=genres&fmt=json")
     top = client.get_json(f"{LB_API}/popularity/top-recordings-for-artist/{mbid}")
-    return {"artist": detail, "genres": map_genres(detail.get("genres")), "recordings": select_recordings(top)}
+    return {
+        "artist": detail,
+        "genres": map_genres(detail.get("genres"), detail.get("country")),
+        "recordings": select_recordings(top),
+    }
 
 
 def _write_csv(path, rows, fieldnames):
@@ -255,16 +279,7 @@ def _write_csv(path, rows, fieldnames):
 
 
 def main():
-    contact = os.environ.get("MB_CONTACT", "").strip()
-    if not contact:
-        sys.exit("環境変数 MB_CONTACT に連絡先（URL かメールアドレス）を設定してください。MusicBrainz の利用規則で必要です。")
-    lb_token = os.environ.get("LB_TOKEN", "").strip()
-    if not lb_token:
-        sys.exit(
-            "環境変数 LB_TOKEN に ListenBrainz のトークンを設定してください。\n"
-            "https://listenbrainz.org/settings/ にログインすると表示されます（無料）。"
-        )
-    client = Client(contact, lb_token)
+    client = Client(os.environ.get("MB_CONTACT", "").strip(), os.environ.get("LB_TOKEN", "").strip())
 
     with open(RANGES_CSV, encoding="utf-8-sig", newline="") as f:
         ranges = {r["track_id"].strip(): r for r in csv.DictReader(f) if r["track_id"].strip()}

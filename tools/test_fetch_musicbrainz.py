@@ -40,6 +40,25 @@ class TestFetchMusicBrainz(unittest.TestCase):
         self.assertEqual(fm.map_genres(genres), [("J-POP", 1.0), ("ロック", 1.0)])  # rock と pop rock はまとめる
         self.assertEqual(fm.map_genres(None), [])
 
+    def test_map_genres_falls_back_to_jpop_for_japanese_artists(self):
+        self.assertEqual(fm.map_genres([{"name": "shoegaze", "count": 3}], "JP"), [("J-POP", 0.5)])
+        self.assertEqual(fm.map_genres([], "US"), [])
+
+    def test_clean_title(self):
+        self.assertEqual(fm.clean_title("空も飛べるはず (Album Version)"), "空も飛べるはず")
+        self.assertEqual(fm.clean_title("空と君のあいだに（シングル・バージョン）"), "空と君のあいだに")
+        self.assertEqual(fm.clean_title("First Love (2014 Remastered)"), "First Love")
+        self.assertEqual(fm.clean_title("Prisoner Of Love"), "Prisoner Of Love")  # 括弧がなければそのまま
+
+    def test_select_recordings_merges_versions_but_drops_live(self):
+        recs = [
+            rec("1", "青い車", 100),
+            rec("2", "青い車 (Album Version)", 300),   # 版違いはまとめ、再生数の多いほうを残す
+            rec("3", "チェリー (Live Version)", 900),  # ライブ版は版の表記を外す前に除外
+        ]
+        picked = fm.select_recordings(recs)
+        self.assertEqual([(r["recording_mbid"], r["recording_name"]) for r in picked], [("2", "青い車")])
+
     def test_select_recordings(self):
         recs = [
             rec("1", "夜に駆ける", 900),
