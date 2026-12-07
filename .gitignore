@@ -38,3 +38,8 @@ yarn-error.*
 # OS / エディタ
 .DS_Store
 Thumbs.db
+
+# Expo テンプレート由来
+.kotlin/
+*.orig.*
+.metro-health-check*

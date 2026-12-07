@@ -1,0 +1,73 @@
+// Node 標準の SQLite（node:sqlite）で本物の SQL を流してテストする。端末やエミュレーターは要らない。
+import { DatabaseSync } from 'node:sqlite';
+
+import { LATEST_VERSION, migrate, type MigratableDb } from '@/db/migrations';
+
+/** node:sqlite を expo-sqlite と同じ形（execAsync / getFirstAsync）に見せかける */
+function openTestDb() {
+  const raw = new DatabaseSync(':memory:');
+  const db: MigratableDb = {
+    execAsync: async (sql: string) => raw.exec(sql),
+    getFirstAsync: (async (sql: string) => raw.prepare(sql).get() ?? null) as MigratableDb['getFirstAsync'],
+  };
+  return { raw, db };
+}
+
+const version = (raw: DatabaseSync) => (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+
+const EXPECTED_TABLES = [
+  'artist_preferences',
+  'imported_track_stats',
+  'profile',
+  'recommendation_history',
+  'sung_log',
+  'tag_preferences',
+  'user_track_states',
+  'vocal_profile',
+];
+
+describe('migrate', () => {
+  test('空の DB に全テーブルを作り、最新バージョンにする', async () => {
+    const { raw, db } = openTestDb();
+    await migrate(db);
+
+    const tables = raw
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+      .all()
+      .map((r) => (r as { name: string }).name);
+    expect(tables).toEqual(EXPECTED_TABLES);
+    expect(version(raw)).toBe(LATEST_VERSION);
+  });
+
+  test('2回呼んでもエラーにならず、データも消えない', async () => {
+    const { raw, db } = openTestDb();
+    await migrate(db);
+    raw.exec("INSERT INTO sung_log (track_id, key_shift) VALUES ('t001', -2)");
+    await migrate(db);
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM sung_log').get()).toEqual({ n: 1 });
+  });
+
+  test('profile は1行だけ', async () => {
+    const { raw, db } = openTestDb();
+    await migrate(db);
+    expect(() => raw.exec('INSERT INTO profile (id) VALUES (2)')).toThrow();
+  });
+
+  test('CHECK 制約で不正な値を弾く', async () => {
+    const { raw, db } = openTestDb();
+    await migrate(db);
+    const bad = [
+      "INSERT INTO user_track_states (track_id, familiarity) VALUES ('t001', 1.5)",
+      "INSERT INTO recommendation_history (track_id, role, score) VALUES ('t001', 'other', 0.5)",
+      'INSERT INTO vocal_profile (id, comfort_low_midi, comfort_high_midi) VALUES (1, 70, 60)',
+      "INSERT INTO sung_log (track_id, key_shift) VALUES ('t001', 20)",
+    ];
+    for (const sql of bad) expect(() => raw.exec(sql)).toThrow();
+  });
+
+  test('アプリより新しい DB はエラーにする', async () => {
+    const { raw, db } = openTestDb();
+    raw.exec(`PRAGMA user_version = ${LATEST_VERSION + 1}`);
+    await expect(migrate(db)).rejects.toThrow();
+  });
+});
