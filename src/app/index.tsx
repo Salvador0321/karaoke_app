@@ -38,7 +38,7 @@ export default function Home() {
   );
 
   if (state.kind === 'loading') return <ActivityIndicator style={styles.loading} size="large" />;
-  if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/artists" />;
+  if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/genres" />;
 
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
@@ -56,7 +56,7 @@ export default function Home() {
       )}
       <PrimaryButton label="十八番リスト" variant="secondary" onPress={() => router.push('/repertoire')} />
       {state.hasVocal && <PrimaryButton label="音域を変更する" variant="secondary" onPress={() => router.push('/vocal')} />}
-      <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/artists')} />
+      <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/genres')} />
     </ScrollView>
   );
 }
