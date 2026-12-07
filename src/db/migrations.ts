@@ -81,6 +81,9 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX idx_sung_log_track_id ON sung_log (track_id);
   CREATE INDEX idx_sung_log_created_at ON sung_log (created_at);
   `,
+
+  // v2: 最初の設定が終わった時刻（null なら未設定）
+  `ALTER TABLE profile ADD COLUMN onboarded_at TEXT;`,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

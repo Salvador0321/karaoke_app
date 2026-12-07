@@ -1,0 +1,52 @@
+import { catalog, genreNamesOf } from '@/catalog';
+import { pickCardTracks } from '@/catalog/pickCardTracks';
+import type { Track, TrackTag } from '@/types/catalog';
+
+const track = (id: string, artist: string, popularity: number): Track => ({
+  id,
+  title: id,
+  normalized_title: id,
+  release_year: null,
+  artist_ids: [artist],
+  popularity,
+});
+
+const tracks = [
+  track('popular', 'x', 0.99),
+  track('genreOnly', 'x', 0.5),
+  track('artistOnly', 'a1', 0.3),
+  track('both', 'a1', 0.1),
+  track('artistPopular', 'a1', 0.8),
+];
+const track_tags: TrackTag[] = [
+  { track_id: 'genreOnly', tag_id: 'genre:rock', weight: 1 },
+  { track_id: 'both', tag_id: 'genre:rock', weight: 1 },
+];
+
+describe('pickCardTracks', () => {
+  test('アーティスト一致＋ジャンル一致 → アーティスト一致 → ジャンル一致 → 人気 の順', () => {
+    const ids = pickCardTracks({ tracks, track_tags }, ['a1'], ['genre:rock'], 10).map((t) => t.id);
+    expect(ids).toEqual(['both', 'artistPopular', 'artistOnly', 'genreOnly', 'popular']);
+  });
+
+  test('何も選んでいなければ人気順', () => {
+    const ids = pickCardTracks({ tracks, track_tags }, [], [], 2).map((t) => t.id);
+    expect(ids).toEqual(['popular', 'artistPopular']);
+  });
+
+  test('元の配列は並べ替えない', () => {
+    const before = tracks.map((t) => t.id);
+    pickCardTracks({ tracks, track_tags }, ['a1'], [], 3);
+    expect(tracks.map((t) => t.id)).toEqual(before);
+  });
+
+  test('同梱カタログから10曲選べる', () => {
+    expect(pickCardTracks(catalog, ['a01'], ['genre:ロック'])).toHaveLength(10);
+  });
+});
+
+describe('genreNamesOf', () => {
+  test('ジャンルだけを重みの大きい順に返す', () => {
+    expect(genreNamesOf('t001')).toEqual(['J-POP', 'アニソン']); // t001 の mood・scene タグは含まない
+  });
+});
