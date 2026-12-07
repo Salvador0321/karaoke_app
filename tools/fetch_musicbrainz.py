@@ -38,6 +38,7 @@ APP = "KaraokeApp/0.1"
 MB_API = "https://musicbrainz.org/ws/2"
 LB_API = "https://api.listenbrainz.org/1"
 MIN_INTERVAL_SEC = 1.1  # MusicBrainz は平均1秒に1回まで。少し余裕を持たせる
+RETRIES = 3
 TRACKS_PER_ARTIST = 15
 GENRES_PER_ARTIST = 3
 
@@ -214,20 +215,23 @@ class Client:
         if url.startswith(LB_API):
             headers["Authorization"] = f"Token {self.lb_token}"  # ListenBrainz の人気曲 API は認証が必須
         req = urllib.request.Request(url, headers=headers)
-        for attempt in range(3):
+        for attempt in range(RETRIES):
             try:
-                with urllib.request.urlopen(req, timeout=30) as res:
+                with urllib.request.urlopen(req, timeout=60) as res:
                     data = json.loads(res.read().decode("utf-8"))
                 break
             except urllib.error.HTTPError as e:
-                if e.code == 503 and attempt < 2:  # 混雑・速すぎ：少し待ってやり直す
-                    time.sleep(5 * (attempt + 1))
-                    continue
                 if e.code == 401 and url.startswith(LB_API):
                     sys.exit("ListenBrainz に認証で断られました。LB_TOKEN が正しいか確かめてください。")
-                raise
+                if e.code not in (429, 500, 502, 503, 504) or attempt == RETRIES - 1:
+                    raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                # タイムアウト・回線の切断など。最後の1回でも駄目なら呼び出し元に任せる
+                if attempt == RETRIES - 1:
+                    raise
             finally:
                 self.last_request = time.monotonic()
+            time.sleep(5 * (attempt + 1))  # 混雑・速すぎ・通信エラー：少し待ってやり直す
         cache.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         return data
 
@@ -265,11 +269,17 @@ def main():
     with open(RANGES_CSV, encoding="utf-8-sig", newline="") as f:
         ranges = {r["track_id"].strip(): r for r in csv.DictReader(f) if r["track_id"].strip()}
 
-    fetched, missing, seen = [], [], set()
+    fetched, missing, failed, seen = [], [], [], set()
     seeds = parse_seeds(SEEDS_TXT.read_text(encoding="utf-8"))
     for i, name in enumerate(seeds, start=1):
         print(f"[{i}/{len(seeds)}] {name}", flush=True)
-        a = fetch_artist(client, name)
+        try:
+            a = fetch_artist(client, name)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # 1組の通信失敗で全体を止めない。取れた分はキャッシュにあるので、再実行すれば続きから取れる
+            print(f"  通信に失敗したので飛ばします: {e}", flush=True)
+            failed.append(name)
+            continue
         if not a or not a["recordings"]:
             missing.append(name)
         elif a["artist"]["id"] not in seen:  # 別名で同じ人を2回書いた場合
@@ -282,6 +292,8 @@ def main():
     print(f"アーティスト {len(artist_rows)}、曲 {len(track_rows)} を書き出しました。")
     if missing:
         print("見つからなかった（または曲がなかった）:", "、".join(missing))
+    if failed:
+        print("通信に失敗した（もう一度実行すると続きから取ります）:", "、".join(failed))
 
 
 if __name__ == "__main__":
