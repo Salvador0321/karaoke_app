@@ -20,6 +20,9 @@ export const REPEAT_PENALTY = { max: 30, windowDays: 14 } as const;
 /** すでに選んだ曲と同じアーティストの曲を次の枠で選ぶときの減点 */
 export const SAME_ARTIST_PENALTY = 10;
 
+/** 一度に出す枠と順番（本命1・安全枠2・発見枠2） */
+export const SLOTS = ['main', 'safe', 'safe', 'discovery', 'discovery'] as const;
+
 /** familiarity がこれ以上なら「知っている曲」（知ってる = 0.75） */
 export const KNOWN_THRESHOLD = 0.75;
 

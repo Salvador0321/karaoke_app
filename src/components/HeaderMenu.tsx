@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // メニューに出す画面。Href は Expo Router が「実在する画面のパス」だけを受け付けるようにする型
 const ITEMS: { label: string; href: Href }[] = [
-  { label: 'ホーム（今日の1曲）', href: '/' },
+  { label: 'ホーム（今日のおすすめ）', href: '/' },
   { label: '聴いている曲（Spotify など）', href: '/history' },
   { label: '十八番リスト', href: '/repertoire' },
   { label: '音域', href: '/vocal' },

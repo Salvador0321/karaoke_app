@@ -106,8 +106,22 @@ describe('isRangeEstimated', () => {
 });
 
 describe('recommend', () => {
-  test('本命＝知っている曲の最高点、予備1＝別アーティストの知っている曲、予備2＝知らない曲', () => {
-    expect(ids(recommend(index, user(), opts))).toEqual(['main:k1', 'safe:k3', 'discovery:u1']);
+  test('本命＝知っている曲の最高点、安全枠＝知っている曲（別アーティストを先に）、発見枠＝知らない曲', () => {
+    // 候補は4曲なので4枠だけ埋まる。2つ目の安全枠は、別アーティストの知っている曲がないので同じアーティストの k2
+    expect(ids(recommend(index, user(), opts))).toEqual(['main:k1', 'safe:k3', 'safe:k2', 'discovery:u1']);
+  });
+
+  test('exclude の曲は選ばない。除くと枠が埋まらないなら除かずに選ぶ', () => {
+    const recs = recommend(index, user({ tagWeights: new Map([['genre:rock', 1], ['genre:pop', 1]]) }), { ...opts, exclude: new Set(['k1']) });
+    // 候補5曲から1曲除くと4曲で5枠に足りないので、除かずに選ぶ
+    expect(recs.map((r) => r.track.id)).toContain('k1');
+
+    const real = indexCatalog(catalog);
+    const u = user({ tagWeights: new Map([['genre:J-POP', 1]]), familiarity: new Map() });
+    const first = recommend(real, u, opts).map((r) => r.track.id);
+    const next = recommend(real, u, { ...opts, exclude: new Set(first) }).map((r) => r.track.id);
+    expect(next).toHaveLength(5);
+    expect(next.filter((id) => first.includes(id))).toEqual([]);
   });
 
   test('本命を最近歌っていたら、別の曲が本命になる', () => {
@@ -133,7 +147,7 @@ describe('recommend', () => {
     expect(discovery.rangeEstimated).toBe(true);
   });
 
-  test('固定カタログでも、3曲が別々で、本命と予備1のアーティストが違う', () => {
+  test('固定カタログでも、5曲が別々で、本命と安全枠のアーティストが違う', () => {
     const real = indexCatalog(catalog);
     const recs = recommend(
       real,
@@ -144,9 +158,9 @@ describe('recommend', () => {
       }),
       opts,
     );
-    expect(recs.map((r) => r.role)).toEqual(['main', 'safe', 'discovery']);
-    expect(new Set(recs.map((r) => r.track.id)).size).toBe(3);
+    expect(recs.map((r) => r.role)).toEqual(['main', 'safe', 'safe', 'discovery', 'discovery']);
+    expect(new Set(recs.map((r) => r.track.id)).size).toBe(5);
     expect(recs[1].track.artist_ids).not.toContain(recs[0].track.artist_ids[0]);
-    expect(recs[2].breakdown.familiarity).toBe(0);
+    expect(recs[3].breakdown.familiarity).toBe(0);
   });
 });

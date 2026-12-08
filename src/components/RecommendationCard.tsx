@@ -11,8 +11,8 @@ import { PrimaryButton } from './PrimaryButton';
 // Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
 const ROLE_LABEL: Record<Role, string> = {
   main: '本命',
-  safe: '予備1・安全枠',
-  discovery: '予備2・発見枠',
+  safe: '安全枠',
+  discovery: '発見枠',
 };
 
 export function RecommendationCard({ rec }: { rec: Recommendation }) {
