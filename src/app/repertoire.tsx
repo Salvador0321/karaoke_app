@@ -7,8 +7,6 @@ import { artistNames, catalog } from '@/catalog';
 import { listRepertoire, type RepertoireItem } from '@/db/sungLog';
 import { formatKeyShift } from '@/vocal/notes';
 
-const trackById = new Map(catalog.tracks.map((t) => [t.id, t]));
-
 const formatDate = (iso: string) => {
   const d = new Date(iso);
   return `${d.getMonth() + 1}/${d.getDate()}`;
@@ -17,6 +15,7 @@ const formatDate = (iso: string) => {
 export default function RepertoireScreen() {
   const db = useSQLiteContext();
   const [items, setItems] = useState<RepertoireItem[] | null>(null);
+  const trackById = new Map(catalog.tracks.map((t) => [t.id, t])); // 自動追加で曲が増えるので画面を開くたびに作る
 
   useFocusEffect(
     useCallback(() => {

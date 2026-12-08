@@ -1,0 +1,54 @@
+import { Platform } from 'react-native';
+
+import { type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
+import { artistAliases, catalog, mergeLocalCatalog } from '@/catalog';
+import { normalizeForSearch } from '@/catalog/artistSearch';
+import { getCatalogIndex } from '@/catalog/catalogIndex';
+import { loadEvidence } from '@/db/history';
+import { loadLocalArtists, saveLocalArtist } from '@/db/localArtists';
+import type { Db } from '@/db/types';
+
+import { deriveHistory } from './history';
+import { buildLocalCatalog } from './localCatalog';
+
+/** 1回の取り込みで MusicBrainz に調べに行くアーティストの数（1組2回通信・1秒に1回なので、10組で20秒ほど） */
+export const MAX_LOOKUPS_PER_RUN = 10;
+
+/** 端末に保存した自動追加の分を、カタログに合流させる。起動時と、取り込みのあとに呼ぶ */
+export async function refreshLocalCatalog(db: Db): Promise<void> {
+  const { extra, aliases } = buildLocalCatalog(catalog, await loadLocalArtists(db), await loadEvidence(db));
+  mergeLocalCatalog(extra, aliases);
+}
+
+/**
+ * 再生履歴にいて、カタログにいないアーティストを MusicBrainz で調べて保存する（よく聴いている順に最大10組）。
+ * 一度調べた名前は、見つからなかったものも含めて調べ直さない。通信に失敗したらそこで止め、残りは次回に回す。
+ */
+export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promise<{ added: number; errors: string[] }> {
+  const history = deriveHistory(getCatalogIndex(), await loadEvidence(db), artistAliases);
+  const looked = new Set((await loadLocalArtists(db)).map((a) => a.lookupKey));
+  const targets = history.unmatchedArtists.filter((name) => !looked.has(normalizeForSearch(name))).slice(0, MAX_LOOKUPS_PER_RUN);
+
+  let added = 0;
+  for (const name of targets) {
+    try {
+      const artist = await lookupArtist(name, opts);
+      await saveLocalArtist(db, artist);
+      if (artist.mbid) added++;
+    } catch (e) {
+      return { added, errors: [`MusicBrainz: ${(e as Error).message}（残りは次の読み込みで調べます）`] };
+    }
+  }
+  return { added, errors: [] };
+}
+
+/** 画面から呼ぶ：自動追加して、カタログに合流させる。iPhone では連絡先入りの User-Agent が必須なので、未設定なら調べない */
+export async function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
+  const isWeb = Platform.OS === 'web'; // ブラウザは User-Agent を付けられない（ブラウザのものが送られる）
+  if (!isWeb && MB_CONTACT === '') {
+    return { added: 0, errors: ['自動追加：.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください'] };
+  }
+  const result = await addMissingArtists(db, { userAgent: isWeb ? undefined : `KaraokeApp/0.1 ( ${MB_CONTACT} )` });
+  await refreshLocalCatalog(db);
+  return result;
+}

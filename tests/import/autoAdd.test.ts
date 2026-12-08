@@ -1,0 +1,165 @@
+import { chooseArtist, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
+import { normalizeForSearch } from '@/catalog/artistSearch';
+import { replaceEvidence } from '@/db/history';
+import { loadLocalArtists, saveLocalArtist } from '@/db/localArtists';
+import { addMissingArtists } from '@/import/autoAdd';
+import { deriveHistory, type Evidence } from '@/import/history';
+import { buildLocalCatalog } from '@/import/localCatalog';
+import { indexCatalog } from '@/recommend/score';
+
+import { DUMMY_CATALOG } from '../fixtures/dummyCatalog';
+import { openMigratedDb } from '../helpers/testDb';
+
+const track = (artistName: string, title: string, score = 0.9, recordingMbid: string | null = null): Evidence => ({
+  kind: 'track',
+  artistName,
+  title,
+  artistMbid: null,
+  recordingMbid,
+  score,
+});
+const noWait = async () => {};
+
+/** URL に含まれる文字列ごとに返す JSON を決めた偽の fetch */
+function fakeFetch(routes: [string, unknown][]) {
+  const calls: string[] = [];
+  const f = (async (url: string) => {
+    calls.push(decodeURIComponent(url));
+    const hit = routes.find(([k]) => decodeURIComponent(url).includes(k));
+    return { ok: !!hit, status: hit ? 200 : 503, json: async () => hit?.[1] } as Response;
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+
+describe('MusicBrainz の純粋な関数', () => {
+  test('chooseArtist：名前・別名の完全一致を優先し、同じなら日本の人', () => {
+    const picked = chooseArtist(
+      [
+        { id: 'us', name: 'Aimyon', country: 'US', score: 100 },
+        { id: 'jp', name: 'あいみょん', country: 'JP', score: 90, aliases: [{ name: 'Aimyon' }] },
+      ],
+      'aimyon',
+    );
+    expect(picked?.id).toBe('jp');
+    expect(chooseArtist([{ id: 'x', name: '別人', score: 80 }], 'だれか')).toBeNull(); // 一致せずスコアも低い
+  });
+
+  test('mapGenres：対応表にあるジャンルだけ・最多を1に。日本の人で何もなければ J-POP 0.5', () => {
+    expect(mapGenres([{ name: 'Rock', count: 4 }, { name: 'j-pop', count: 2 }, { name: 'shoegaze', count: 9 }], 'JP')).toEqual([
+      { name: 'ロック', weight: 1 },
+      { name: 'J-POP', weight: 0.5 },
+    ]);
+    expect(mapGenres([], 'JP')).toEqual([{ name: 'J-POP', weight: 0.5 }]);
+    expect(mapGenres(undefined, 'US')).toEqual([]);
+  });
+
+  test('searchQuery：検索の記号を空白にする', () => {
+    expect(searchQuery('3markets[ ]')).toBe('artist:"3markets" OR alias:"3markets"');
+  });
+
+  test('lookupArtist：検索→詳細の2回通信。見つからなければ mbid は null', async () => {
+    const { f, calls } = fakeFetch([
+      ['/artist/?', { artists: [{ id: 'mb1', name: 'SUPER BEAVER', country: 'JP', score: 100 }] }],
+      ['/artist/mb1?inc=genres', { id: 'mb1', name: 'SUPER BEAVER', country: 'JP', genres: [{ name: 'j-rock', count: 3 }] }],
+    ]);
+    const a = await lookupArtist('super beaver', { fetchFn: f, sleep: noWait });
+    expect(a).toEqual({ lookupKey: 'superbeaver', mbid: 'mb1', name: 'SUPER BEAVER', country: 'JP', genres: [{ name: 'ロック', weight: 1 }] });
+    expect(calls).toHaveLength(2);
+
+    const { f: empty } = fakeFetch([['/artist/?', { artists: [] }]]);
+    expect((await lookupArtist('だれでもない', { fetchFn: empty, sleep: noWait })).mbid).toBeNull();
+  });
+});
+
+test('lookupArtist：混雑（503）なら待ってやり直し、3回目も駄目なら失敗にする', async () => {
+  let n = 0;
+  const flaky = (async () => {
+    n++;
+    if (n === 1) return { ok: false, status: 503, json: async () => ({}) } as Response;
+    return { ok: true, status: 200, json: async () => ({ artists: [] }) } as Response;
+  }) as unknown as typeof fetch;
+  const waits: number[] = [];
+  const sleep = async (ms: number) => {
+    waits.push(ms);
+  };
+  expect((await lookupArtist('だれか', { fetchFn: flaky, sleep })).mbid).toBeNull();
+  expect(n).toBe(2);
+  expect(waits).toContain(5000);
+
+  const down = (async () => ({ ok: false, status: 503, json: async () => ({}) }) as Response) as unknown as typeof fetch;
+  await expect(lookupArtist('だれか', { fetchFn: down, sleep: noWait })).rejects.toThrow('503');
+});
+
+describe('buildLocalCatalog', () => {
+  const beaver: LocalArtist = { lookupKey: 'superbeaver', mbid: 'mb-beaver', name: 'SUPER BEAVER', country: 'JP', genres: [{ name: 'ロック', weight: 1 }, { name: '演歌', weight: 0.5 }] };
+  const romaji: LocalArtist = { lookupKey: 'hoshinomirai', mbid: 'a01', name: '星野ミライ', country: 'JP', genres: [] }; // 同梱の a01 の別表記
+  const notFound: LocalArtist = { lookupKey: 'だれか', mbid: null, name: 'だれか', country: null, genres: [] };
+
+  test('新しいアーティストと聴いた曲を足し、ジャンルを付ける（足りないジャンルのタグも作る）', () => {
+    const { extra } = buildLocalCatalog(DUMMY_CATALOG, [beaver, notFound], [
+      track('SUPER BEAVER', '名前を呼ぶよ - Remastered'),
+      track('super beaver', '名前を呼ぶよ'), // 同じ曲の表記ゆれは1曲にまとめる
+      track('だれか', '曲'), // 見つからなかった人の曲は足さない
+    ]);
+    expect(extra.artists.map((a) => a.id)).toEqual(['mb-beaver']);
+    expect(extra.tracks.map((t) => [t.title, t.artist_ids[0]])).toEqual([['名前を呼ぶよ', 'mb-beaver']]);
+    expect(extra.tags.map((t) => t.id)).toEqual(['genre:演歌']); // ロックは同梱にある
+    expect(extra.track_tags.map((tt) => tt.tag_id).sort()).toEqual(['genre:ロック', 'genre:演歌']);
+    expect(extra.track_features[0]).toMatchObject({ source: 'estimate', confidence: 0 });
+  });
+
+  test('別表記は同梱のアーティストにつなぎ、同梱にない曲だけ足す', () => {
+    const { extra, aliases } = buildLocalCatalog(DUMMY_CATALOG, [romaji], [
+      track('Hoshino Mirai', 'ミライシグナル'), // 同梱にある曲 → 足さない
+      track('Hoshino Mirai', '同梱にない曲'),
+    ]);
+    expect(extra.artists).toEqual([]);
+    expect(extra.tracks.map((t) => [t.title, t.artist_ids[0]])).toEqual([['同梱にない曲', 'a01']]);
+    expect(extra.track_tags.length).toBeGreaterThan(0); // 星野ミライの同梱曲のジャンルを引き継ぐ
+
+    // 合流後のカタログでは、別表記の履歴も同梱曲に当たる
+    const merged = { ...DUMMY_CATALOG, tracks: [...DUMMY_CATALOG.tracks, ...extra.tracks] };
+    const h = deriveHistory(indexCatalog(merged), [track('Hoshino Mirai', 'ミライシグナル', 0.8)], aliases);
+    expect(h.familiarity.get('t001')).toBe(0.8);
+    expect(h.unmatchedArtists).toEqual([]);
+  });
+
+  test('合流済みのカタログに対してもう一度作っても、何も増えない', () => {
+    const ev = [track('SUPER BEAVER', '名前を呼ぶよ')];
+    const { extra } = buildLocalCatalog(DUMMY_CATALOG, [beaver], ev);
+    const merged = {
+      ...DUMMY_CATALOG,
+      artists: [...DUMMY_CATALOG.artists, ...extra.artists],
+      tracks: [...DUMMY_CATALOG.tracks, ...extra.tracks],
+      tags: [...DUMMY_CATALOG.tags, ...extra.tags],
+    };
+    const again = buildLocalCatalog(merged, [beaver], ev).extra;
+    expect([again.artists, again.tracks, again.tags]).toEqual([[], [], []]);
+  });
+});
+
+describe('addMissingArtists', () => {
+  // 同梱カタログにいない（はずの）架空の名前を使う
+  test('よく聴いている順に調べて保存し、調べた名前は調べ直さない。通信に失敗したらそこで止める', async () => {
+    const { db } = await openMigratedDb();
+    await saveLocalArtist(db, { lookupKey: normalizeForSearch('テスト調査済みバンド'), mbid: null, name: 'テスト調査済みバンド', country: null, genres: [] });
+    await replaceEvidence(db, 'spotify_top', [
+      track('テスト架空バンドA', '曲', 1),
+      track('テスト調査済みバンド', '曲', 0.95),
+      track('テスト架空バンドB', '曲', 0.9),
+    ]);
+    const { f, calls } = fakeFetch([
+      ['テスト架空バンドA', { artists: [{ id: 'mbA', name: 'テスト架空バンドA', score: 100 }] }],
+      ['/artist/mbA?inc=genres', { id: 'mbA', name: 'テスト架空バンドA', country: 'JP', genres: [] }],
+      // B の検索は 503
+    ]);
+
+    const result = await addMissingArtists(db, { fetchFn: f, sleep: noWait });
+
+    expect(result.added).toBe(1);
+    expect(result.errors).toHaveLength(1);
+    expect(calls.some((u) => u.includes('テスト調査済みバンド'))).toBe(false);
+    const keys = (await loadLocalArtists(db)).map((a) => a.lookupKey).sort();
+    expect(keys).toEqual(['テスト架空バンドA', 'テスト調査済みバンド'].map(normalizeForSearch).sort()); // B は失敗したので保存しない
+  });
+});

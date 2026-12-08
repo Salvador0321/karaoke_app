@@ -1,6 +1,7 @@
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import type { CatalogIndex } from '@/recommend/score';
 import { HISTORY } from '@/recommend/weights';
+import type { Catalog } from '@/types/catalog';
 import type { UserSignals } from '@/types/recommend';
 
 /** 「この曲（アーティスト）を聴いていた」という証拠1件。各サービスのアダプタがこの形にそろえる */
@@ -59,7 +60,7 @@ export interface HistorySignals {
   familiarity: Map<string, number>; // track_id → 0〜1
   artistWeights: Map<string, number>; // artist_id → 0〜1
   tagWeights: Map<string, number>; // ジャンルの tag_id → 0〜1
-  unmatchedArtists: string[]; // よく聴いているのにカタログにいないアーティスト（多い順・最大10）
+  unmatchedArtists: string[]; // よく聴いているのにカタログにいないアーティスト（多い順）
 }
 
 /** 同じキーなら大きいほうを残す */
@@ -68,14 +69,31 @@ function raise(map: Map<string, number>, key: string, value: number) {
 }
 
 /**
- * 証拠をカタログと突き合わせて、曲の familiarity・アーティストとジャンルの好みにする。
- * 曲は MBID が一致すればそれ、なければ「アーティスト名 + 版の表記を外した曲名」を正規化して比べる。
+ * 証拠のアーティストをカタログのアーティスト ID にする関数を作る。
+ * MBID → カタログの名前 → 別名（aliases：自動追加で調べた「履歴での表記 → MBID」。「Aimyon」→ あいみょん など）の順に探す
  */
-export function deriveHistory(index: CatalogIndex, evidence: readonly Evidence[]): HistorySignals {
-  const { catalog } = index;
-  const trackById = new Map(catalog.tracks.map((t) => [t.id, t]));
+export function artistResolver(catalog: Pick<Catalog, 'artists'>, aliases: ReadonlyMap<string, string>) {
   const artistIds = new Set(catalog.artists.map((a) => a.id));
   const artistByName = new Map(catalog.artists.map((a) => [normalizeForSearch(a.name), a.id]));
+  return (e: Pick<Evidence, 'artistMbid' | 'artistName'>): string | undefined => {
+    if (e.artistMbid && artistIds.has(e.artistMbid)) return e.artistMbid;
+    const key = normalizeForSearch(e.artistName);
+    return artistByName.get(key) ?? aliases.get(key);
+  };
+}
+
+/**
+ * 証拠をカタログと突き合わせて、曲の familiarity・アーティストとジャンルの好みにする。
+ * 曲は MBID が一致すればそれ、なければ「アーティスト + 版の表記を外した曲名」を正規化して比べる。
+ */
+export function deriveHistory(
+  index: CatalogIndex,
+  evidence: readonly Evidence[],
+  aliases: ReadonlyMap<string, string> = new Map(),
+): HistorySignals {
+  const { catalog } = index;
+  const trackById = new Map(catalog.tracks.map((t) => [t.id, t]));
+  const resolveArtist = artistResolver(catalog, aliases);
   const trackByArtistTitle = new Map<string, string>();
   for (const t of catalog.tracks) {
     for (const a of t.artist_ids) trackByArtistTitle.set(`${a}\n${normalizeForSearch(t.title)}`, t.id);
@@ -86,8 +104,7 @@ export function deriveHistory(index: CatalogIndex, evidence: readonly Evidence[]
   const unmatched = new Map<string, number>();
 
   for (const e of evidence) {
-    const artistId =
-      e.artistMbid && artistIds.has(e.artistMbid) ? e.artistMbid : artistByName.get(normalizeForSearch(e.artistName));
+    const artistId = resolveArtist(e);
     if (e.kind === 'artist') {
       if (artistId) raise(artistWeights, artistId, e.score);
       else unmatched.set(e.artistName, (unmatched.get(e.artistName) ?? 0) + e.score);
@@ -110,26 +127,32 @@ export function deriveHistory(index: CatalogIndex, evidence: readonly Evidence[]
   return {
     familiarity,
     artistWeights,
-    tagWeights: genreWeights(index, artistWeights),
-    unmatchedArtists: [...unmatched].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name]) => name),
+    tagWeights: genreWeights(catalog, artistWeights),
+    unmatchedArtists: [...unmatched].sort((a, b) => b[1] - a[1]).map(([name]) => name),
   };
 }
 
-/** アーティストの好み × そのアーティストの曲のジャンル を足し合わせ、最大を 1 にする */
-function genreWeights(index: CatalogIndex, artistWeights: ReadonlyMap<string, number>): Map<string, number> {
-  const artistGenres = new Map<string, Map<string, number>>();
-  for (const t of index.catalog.tracks) {
-    for (const [tagId, w] of index.tagsByTrack.get(t.id) ?? []) {
-      if (index.tagsById.get(tagId)?.kind !== 'genre') continue;
-      for (const a of t.artist_ids) {
-        if (!artistGenres.has(a)) artistGenres.set(a, new Map());
-        raise(artistGenres.get(a)!, tagId, w);
-      }
+/** アーティストごとのジャンル（その人の曲のジャンルの最大の重み） */
+export function artistGenres(catalog: Pick<Catalog, 'tracks' | 'tags' | 'track_tags'>): Map<string, Map<string, number>> {
+  const genreIds = new Set(catalog.tags.filter((t) => t.kind === 'genre').map((t) => t.id));
+  const artistsOf = new Map(catalog.tracks.map((t) => [t.id, t.artist_ids]));
+  const out = new Map<string, Map<string, number>>();
+  for (const tt of catalog.track_tags) {
+    if (!genreIds.has(tt.tag_id)) continue;
+    for (const a of artistsOf.get(tt.track_id) ?? []) {
+      if (!out.has(a)) out.set(a, new Map());
+      raise(out.get(a)!, tt.tag_id, tt.weight);
     }
   }
+  return out;
+}
+
+/** アーティストの好み × そのアーティストのジャンル を足し合わせ、最大を 1 にする */
+function genreWeights(catalog: Catalog, artistWeights: ReadonlyMap<string, number>): Map<string, number> {
+  const genresOf = artistGenres(catalog);
   const sums = new Map<string, number>();
   for (const [artistId, aw] of artistWeights) {
-    for (const [tagId, gw] of artistGenres.get(artistId) ?? []) sums.set(tagId, (sums.get(tagId) ?? 0) + aw * gw);
+    for (const [tagId, gw] of genresOf.get(artistId) ?? []) sums.set(tagId, (sums.get(tagId) ?? 0) + aw * gw);
   }
   const max = Math.max(0, ...sums.values());
   return new Map([...sums].map(([id, v]) => [id, v / max]));

@@ -109,6 +109,18 @@ export const MIGRATIONS: readonly string[] = [
     value TEXT NOT NULL
   );
   `,
+
+  // v4: 自動追加で MusicBrainz に調べたアーティスト。mbid が null なら「見つからなかった」（同じ名前を何度も調べない）
+  `
+  CREATE TABLE local_artists (
+    lookup_key   TEXT PRIMARY KEY,
+    mbid         TEXT,
+    name         TEXT NOT NULL,
+    country      TEXT,
+    genres_json  TEXT NOT NULL DEFAULT '[]',
+    looked_up_at TEXT NOT NULL DEFAULT ${NOW}
+  );
+  `,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

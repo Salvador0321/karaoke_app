@@ -42,43 +42,9 @@ RETRIES = 3
 TRACKS_PER_ARTIST = 15
 GENRES_PER_ARTIST = 3
 
-# MusicBrainz のジャンル名 → アプリで出すジャンル名。ここにないジャンルは使わない
-GENRE_MAP = {
-    "j-pop": "J-POP",
-    "pop": "ポップ",
-    "pop rock": "ロック",
-    "rock": "ロック",
-    "j-rock": "ロック",
-    "alternative rock": "ロック",
-    "indie rock": "ロック",
-    "pop punk": "パンク",
-    "punk rock": "パンク",
-    "heavy metal": "メタル",
-    "metal": "メタル",
-    "visual kei": "ヴィジュアル系",
-    "anison": "アニソン",
-    "anime": "アニソン",
-    "vocaloid": "ボカロ",
-    "hip hop": "ヒップホップ",
-    "j-rap": "ヒップホップ",
-    "k-pop": "K-POP",
-    "dance-pop": "ダンス",
-    "electropop": "ダンス",
-    "electronic": "ダンス",
-    "synth-pop": "ダンス",
-    "contemporary r&b": "R&B",
-    "r&b": "R&B",
-    "soul": "R&B",
-    "city pop": "シティポップ",
-    "folk": "フォーク",
-    "folk pop": "フォーク",
-    "kayōkyoku": "歌謡曲",
-    "enka": "演歌",
-    "jazz": "ジャズ",
-    "ballad": "バラード",
-    "idol": "アイドル",
-    "j-idol": "アイドル",
-}
+# MusicBrainz のジャンル名 → アプリで出すジャンル名。ここにないジャンルは使わない。
+# アプリの自動追加（src/adapters/musicbrainz.ts）も同じ対応表を使うので、JSON にして共有している
+GENRE_MAP = json.loads((TOOLS.parent / "assets" / "catalog" / "genre-map.json").read_text(encoding="utf-8"))
 
 # カラオケで歌わない版（インスト・カラオケ・ライブ・リミックスなど）は除く。
 # live は前後に英字がないときだけ（「ALIVE」「Oliver」を消さない）

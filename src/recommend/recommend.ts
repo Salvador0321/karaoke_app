@@ -1,7 +1,7 @@
 import type { Recommendation, Role, ScoredTrack, UserSignals } from '@/types/recommend';
 
 import { type CatalogIndex, type ScoreOptions, scoreTrack } from './score';
-import { KNOWN_THRESHOLD, SAME_ARTIST_PENALTY } from './weights';
+import { KNOWN_THRESHOLD, SAME_ARTIST_PENALTY, SLOTS } from './weights';
 
 /**
  * 候補を集める：好きなアーティストの曲 / 歌える・知ってる曲 / 好きなタグの曲。
@@ -20,19 +20,26 @@ export function collectCandidates(index: CatalogIndex, user: UserSignals) {
 const sharesArtist = (a: ScoredTrack, b: ScoredTrack) => a.track.artist_ids.some((id) => b.track.artist_ids.includes(id));
 
 /**
- * 本命・予備1・予備2 を選ぶ。各枠は条件に合う曲がなければ条件を緩めて選ぶ（曲が3曲未満なら返す数も減る）。
+ * SLOTS の順に枠を埋める（本命1・安全枠2・発見枠2）。各枠は条件に合う曲がなければ条件を緩めて選ぶ（候補が少なければ返す数も減る）。
  * - 本命：知っている曲の中で最高点
- * - 予備1：本命と別アーティストの、知っている曲
- * - 予備2：知らない曲（発見枠）
+ * - 安全枠：すでに選んだ曲と別アーティストの、知っている曲
+ * - 発見枠：知らない曲（できれば別アーティスト）
  * 2枠目以降は、すでに選んだ曲と同じアーティストなら減点してから比べる。
+ * exclude の曲は選ばない（「ほかの曲を出す」用）。除くと全枠を埋められないときは、除かずに選ぶ。
  */
-export function recommend(index: CatalogIndex, user: UserSignals, opts: ScoreOptions): Recommendation[] {
-  const scored = collectCandidates(index, user).map((t) => scoreTrack(index, t, user, opts));
+export function recommend(
+  index: CatalogIndex,
+  user: UserSignals,
+  opts: ScoreOptions & { exclude?: ReadonlySet<string> }, // & は2つの型のキーを合わせた型
+): Recommendation[] {
+  const all = collectCandidates(index, user).map((t) => scoreTrack(index, t, user, opts));
+  const fresh = all.filter((s) => !opts.exclude?.has(s.track.id));
+  const scored = fresh.length >= SLOTS.length ? fresh : all;
   const picked: Recommendation[] = [];
 
   const isKnown = (s: ScoredTrack) => s.breakdown.familiarity >= KNOWN_THRESHOLD;
   const isUnknown = (s: ScoredTrack) => s.breakdown.familiarity === 0;
-  const differentFromMain = (s: ScoredTrack) => picked.length === 0 || !sharesArtist(s, picked[0]);
+  const newArtist = (s: ScoredTrack) => !picked.some((p) => sharesArtist(p, s));
 
   // 条件のリストを前から順に試し、最初に候補が見つかった条件で最高点の曲を選ぶ
   function pick(role: Role, ...conditions: ((s: ScoredTrack) => boolean)[]) {
@@ -47,8 +54,11 @@ export function recommend(index: CatalogIndex, user: UserSignals, opts: ScoreOpt
     }
   }
 
-  pick('main', isKnown);
-  pick('safe', (s) => isKnown(s) && differentFromMain(s), differentFromMain);
-  pick('discovery', isUnknown, (s) => !isKnown(s));
+  const conditions: Record<Role, ((s: ScoredTrack) => boolean)[]> = {
+    main: [isKnown],
+    safe: [(s) => isKnown(s) && newArtist(s), isKnown, newArtist], // 知らない曲は発見枠に残す
+    discovery: [(s) => isUnknown(s) && newArtist(s), isUnknown, (s) => !isKnown(s)],
+  };
+  for (const role of SLOTS) pick(role, ...conditions[role]);
   return picked;
 }
