@@ -37,6 +37,10 @@ test('cleanTitle：版の表記を外すが、普通の括弧は残す', () => {
   expect(cleanTitle('ミライシグナル (feat. Lumen)')).toBe('ミライシグナル');
   expect(cleanTitle('ミライシグナル (TV Size Ver.)')).toBe('ミライシグナル');
   expect(cleanTitle('Love (Forever)')).toBe('Love (Forever)');
+  // YouTube の動画タイトルによくある飾り
+  expect(cleanTitle('【MV】ミライシグナル')).toBe('ミライシグナル');
+  expect(cleanTitle('ミライシグナル (Official Music Video)')).toBe('ミライシグナル');
+  expect(cleanTitle('ミライシグナル [Lyric Video]')).toBe('ミライシグナル');
 });
 
 describe('deriveHistory', () => {

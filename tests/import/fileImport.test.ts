@@ -1,5 +1,5 @@
 import { loadEvidence, replaceEvidence } from '@/db/history';
-import { importSpotifyFiles } from '@/import/fileImport';
+import { importHistoryFiles } from '@/import/fileImport';
 import { filePlaysToEvidence, parseSpotifyHistory } from '@/import/spotifyFile';
 
 import { openMigratedDb } from '../helpers/testDb';
@@ -69,11 +69,11 @@ test('filePlaysToEvidence：曲ごとにまとめ、よく聴いた曲ほど高�
   expect(ev[0].title).toBe('よく聴く'); // 点の高い順
 });
 
-test('importSpotifyFiles：複数ファイルをまとめて取り込み、前回分を置き換え、関係ないファイルは名前を返す', async () => {
+test('importHistoryFiles：Spotify の複数ファイルをまとめて取り込み、前回分を置き換え、関係ないファイルは名前を返す', async () => {
   const { db } = await openMigratedDb();
   await replaceEvidence(db, 'spotify_file', [{ kind: 'track', artistName: '古い', title: '前回', artistMbid: null, recordingMbid: null, score: 1 }]);
 
-  const r = await importSpotifyFiles(
+  const r = await importHistoryFiles(
     db,
     [
       { name: 'StreamingHistory_music_0.json', text: JSON.stringify(basic) },
@@ -84,15 +84,15 @@ test('importSpotifyFiles：複数ファイルをまとめて取り込み、前�
     NOW,
   );
 
-  expect(r).toEqual({ plays: 5, songs: 3, skippedFiles: ['Userdata.json', 'ReadMeFirst.pdf'] });
+  expect(r).toEqual({ imported: [{ service: 'Spotify', plays: 5, songs: 3 }], skippedFiles: ['Userdata.json', 'ReadMeFirst.pdf'] });
   const titles = (await loadEvidence(db)).map((e) => e.title).sort();
   expect(titles).toEqual(['曲1', '曲2', '曲3']);
 });
 
-test('importSpotifyFiles：再生履歴が1件もなければ前回分を消さない', async () => {
+test('importHistoryFiles：再生履歴が1件もなければ前回分を消さない', async () => {
   const { db } = await openMigratedDb();
   await replaceEvidence(db, 'spotify_file', [{ kind: 'track', artistName: '古い', title: '前回', artistMbid: null, recordingMbid: null, score: 1 }]);
-  const r = await importSpotifyFiles(db, [{ name: 'Userdata.json', text: '{}' }], NOW);
-  expect(r.plays).toBe(0);
+  const r = await importHistoryFiles(db, [{ name: 'Userdata.json', text: '{}' }], NOW);
+  expect(r.imported).toEqual([]);
   expect((await loadEvidence(db)).map((e) => e.title)).toEqual(['前回']);
 });

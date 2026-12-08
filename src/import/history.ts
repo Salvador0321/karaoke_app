@@ -46,13 +46,17 @@ export function playsToEvidence(
 }
 
 /**
- * 曲名から版の表記を外す：「曲 - Remastered 2011」「曲 (feat. X)」「曲 (TV Size Ver.)」→「曲」。
- * \b は英字の境目なので「(Forever)」の ver には当たらない
+ * 曲名から版の表記を外す：「曲 - Remastered 2011」「曲 (feat. X)」「曲 (TV Size Ver.)」「【MV】曲 (Official Video)」→「曲」。
+ * \b は英字の境目なので「(Forever)」の ver には当たらない。【】は YouTube の動画名によく付く飾りなので中身ごと外す
  */
 export function cleanTitle(title: string): string {
   return title
+    .replace(/【[^】]*】/g, ' ')
     .replace(/\s+-\s+.*$/, '')
-    .replace(/\s*[(（[][^()（）[\]]*\b(feat|ft|with|version|ver|remaster(ed)?|edit|from|size)\b[^()（）[\]]*[)）\]]\s*$/i, '')
+    .replace(
+      /\s*[(（[][^()（）[\]]*\b(feat|ft|with|version|ver|remaster(ed)?|edit|from|size|official|mv|music\s*video|lyrics?|audio|video)\b[^()（）[\]]*[)）\]]\s*$/i,
+      '',
+    )
     .trim();
 }
 
