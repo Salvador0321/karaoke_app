@@ -1,0 +1,13 @@
+{
+  "short_name": "カラオケおすすめ",
+  "name": "カラオケおすすめ",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#F6F6F9",
+  "background_color": "#F6F6F9",
+  "lang": "ja"
+}
