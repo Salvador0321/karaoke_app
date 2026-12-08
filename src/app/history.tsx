@@ -1,4 +1,6 @@
 import { useAuthRequest } from 'expo-auth-session';
+import * as DocumentPicker from 'expo-document-picker';
+import { File as ExpoFile } from 'expo-file-system'; // ブラウザの File と名前がぶつかるので別名にする
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
@@ -11,6 +13,7 @@ import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getSetting, loadEvidence, setSetting } from '@/db/history';
 import { runAutoAdd } from '@/import/autoAdd';
+import { importSpotifyFiles } from '@/import/fileImport';
 import { deriveHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
 
@@ -84,6 +87,34 @@ export default function HistoryScreen() {
     await sync();
   };
 
+  // Spotify のデータファイル（JSON）を選んで取り込む。中身はこの端末の中だけで読む
+  const importFiles = async () => {
+    const picked = await DocumentPicker.getDocumentAsync({ multiple: true, type: 'application/json', copyToCacheDirectory: true });
+    if (picked.canceled) return;
+    setBusy(true);
+    try {
+      // Web はブラウザの File、iPhone はキャッシュにコピーされたファイルから読む
+      const files = await Promise.all(
+        picked.assets.map(async (a) => ({ name: a.name, text: a.file ? await a.file.text() : new ExpoFile(a.uri).textSync() })),
+      );
+      const r = await importSpotifyFiles(db, files, new Date());
+      if (r.plays === 0) {
+        setMessage('再生履歴が見つかりませんでした。StreamingHistory_music_*.json か Streaming_History_Audio_*.json を選んでください');
+        return;
+      }
+      const auto = await runAutoAdd(db);
+      const lines = [`${r.plays} 回分の再生から ${r.songs} 曲を取り込みました`];
+      if (auto.added > 0) lines.push(`${auto.added} 組のアーティストをカタログに追加しました`);
+      if (r.skippedFiles.length > 0) lines.push(`再生履歴ではないので飛ばしたファイル：${r.skippedFiles.join('、')}`);
+      setMessage([...lines, ...auto.errors].join('\n'));
+      await refresh();
+    } catch (e) {
+      setMessage(`ファイルの読み込みに失敗しました：${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const disconnectSpotify = async () => {
     await setSetting(db, 'spotify_refresh_token', null);
     setMessage('Spotify との接続を解除しました（取り込んだ履歴は残ります）');
@@ -117,6 +148,15 @@ export default function HistoryScreen() {
             <PrimaryButton label="Spotify でログイン" onPress={loginSpotify} disabled={!request || busy} />
           </>
         )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.heading}>Spotify のデータファイル</Text>
+        <Text style={styles.hint}>
+          Spotify のアカウントページ「プライバシー設定 → データをダウンロード」で届いた ZIP を解凍し、中の StreamingHistory_music_*.json（拡張版なら
+          Streaming_History_Audio_*.json）を全部まとめて選んでください。過去の再生回数とスキップから「よく聴いている曲」を決めます。前回の取り込み分は置き換えます。
+        </Text>
+        <PrimaryButton label="ファイルを選んで取り込む" variant="secondary" onPress={importFiles} disabled={busy} />
       </View>
 
       <View style={styles.card}>

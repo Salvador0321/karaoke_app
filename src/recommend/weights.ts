@@ -48,6 +48,7 @@ export const REASON_MIN_CONTRIBUTION = 3;
  * - 最後に聴いた日が分からない全期間の集計は allTimeFactor 倍（昔よく聴いた曲かもしれないので少し下げる）
  * - ランキングは1位を1、最下位を rankBottom にする（Spotify のトップ50は全部「知っている」扱いにしたいので 0.75）
  * - 曲を聴いているアーティストへの好みは、曲の値 × artistFromTrack
+ * - スキップ（30秒未満）ばかりの曲は最大 skipPenalty の割合だけ下げる（データファイルの取り込みで使う）
  */
 export const HISTORY = {
   playMin: 0.6,
@@ -56,6 +57,7 @@ export const HISTORY = {
   rankBottom: 0.75,
   artistRankBottom: 0.5,
   artistFromTrack: 0.8,
+  skipPenalty: 0.5,
 } as const;
 
 /**
