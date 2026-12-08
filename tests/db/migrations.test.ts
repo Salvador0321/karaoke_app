@@ -7,10 +7,13 @@ import { openTestDb } from '../helpers/testDb';
 const version = (raw: DatabaseSync) => (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 
 const EXPECTED_TABLES = [
+  'app_settings',
   'artist_preferences',
   'imported_track_stats',
+  'listening_evidence',
   'profile',
   'recommendation_history',
+  'spotify_plays',
   'sung_log',
   'tag_preferences',
   'user_track_states',

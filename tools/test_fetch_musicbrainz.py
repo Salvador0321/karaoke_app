@@ -114,5 +114,10 @@ class TestFetchMusicBrainz(unittest.TestCase):
         self.assertEqual([(r["id"], r["artists"]) for r in track_rows], [("shared", "a1")])
 
 
+    def test_search_query_drops_lucene_symbols(self):
+        self.assertEqual(fm.search_query("3markets[ ]"), 'artist:"3markets" OR alias:"3markets"')
+        self.assertEqual(fm.search_query("あいみょん"), 'artist:"あいみょん" OR alias:"あいみょん"')
+
+
 if __name__ == "__main__":
     unittest.main()

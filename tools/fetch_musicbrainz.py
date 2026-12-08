@@ -264,8 +264,18 @@ class Client:
         return data
 
 
+# MusicBrainz の検索（Lucene）で特別な意味を持つ記号。名前に含まれると検索が空になるので空白に置き換える（例：「3markets[ ]」）。
+# 本人かどうかは choose_artist が記号を除いた名前で比べるので、ここで記号を消しても選び間違えない
+LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/&|])')
+
+
+def search_query(name):
+    escaped = " ".join(LUCENE_SPECIAL.sub(" ", name).split()) or name
+    return f'artist:"{escaped}" OR alias:"{escaped}"'
+
+
 def fetch_artist(client, name):
-    query = urllib.parse.urlencode({"query": f'artist:"{name}" OR alias:"{name}"', "limit": 10, "fmt": "json"})
+    query = urllib.parse.urlencode({"query": search_query(name), "limit": 10, "fmt": "json"})
     chosen = choose_artist(client.get_json(f"{MB_API}/artist/?{query}"), name)
     if not chosen:
         return None

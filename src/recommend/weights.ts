@@ -37,3 +37,20 @@ export const FEEDBACK_SMOOTHING = 0.5;
 
 /** 理由文に出す最低の寄与点（重み × 要素） */
 export const REASON_MIN_CONTRIBUTION = 3;
+
+/**
+ * 再生履歴（Spotify / ListenBrainz など）を 0〜1 の「よく聴いている度」にする値。
+ * - 再生回数は log1p で縮め、1回でも聴いていれば playMin 以上、最多の曲で 1
+ * - 最後に聴いてから halfLifeDays 日で半分になる
+ * - 最後に聴いた日が分からない全期間の集計は allTimeFactor 倍（昔よく聴いた曲かもしれないので少し下げる）
+ * - ランキングは1位を1、最下位を rankBottom にする（Spotify のトップ50は全部「知っている」扱いにしたいので 0.75）
+ * - 曲を聴いているアーティストへの好みは、曲の値 × artistFromTrack
+ */
+export const HISTORY = {
+  playMin: 0.6,
+  halfLifeDays: 180,
+  allTimeFactor: 0.9,
+  rankBottom: 0.75,
+  artistRankBottom: 0.5,
+  artistFromTrack: 0.8,
+} as const;

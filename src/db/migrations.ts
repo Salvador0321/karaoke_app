@@ -84,6 +84,31 @@ export const MIGRATIONS: readonly string[] = [
 
   // v2: 最初の設定が終わった時刻（null なら未設定）
   `ALTER TABLE profile ADD COLUMN onboarded_at TEXT;`,
+
+  // v3: 再生履歴（Spotify / ListenBrainz）。カタログとの突き合わせは読み込むたびに行うので、ここには元の名前を持つ
+  `
+  CREATE TABLE listening_evidence (
+    source         TEXT NOT NULL,
+    kind           TEXT NOT NULL CHECK (kind IN ('track', 'artist')),
+    artist_name    TEXT NOT NULL,
+    title          TEXT NOT NULL DEFAULT '',
+    artist_mbid    TEXT,
+    recording_mbid TEXT,
+    score          REAL NOT NULL CHECK (score BETWEEN 0 AND 1),
+    PRIMARY KEY (source, kind, artist_name, title)
+  );
+
+  CREATE TABLE spotify_plays (
+    played_at   TEXT PRIMARY KEY,
+    artist_name TEXT NOT NULL,
+    title       TEXT NOT NULL
+  );
+
+  CREATE TABLE app_settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

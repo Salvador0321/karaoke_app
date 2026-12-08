@@ -3,16 +3,17 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { catalog } from '@/catalog';
+import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
+import { CATALOG_INDEX } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
+import { loadEvidence } from '@/db/history';
 import { isOnboarded } from '@/db/preferences';
 import { loadUserSignals } from '@/db/recommendInputs';
+import { deriveHistory, withHistory } from '@/import/history';
+import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
-import { indexCatalog } from '@/recommend/score';
 import type { Recommendation } from '@/types/recommend';
-
-const INDEX = indexCatalog(catalog); // カタログは変わらないので起動時に1回だけ作る
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
 type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'ready'; recs: Recommendation[]; hasVocal: boolean };
@@ -22,18 +23,26 @@ export default function Home() {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
-  // 設定画面から戻ってきたときにも計算し直す
+  // 設定画面から戻ってきたときにも計算し直す。
+  // あわせて、つないであるサービスから再生履歴を取り込み（1時間に1回まで）、取り込めたらもう一度計算する
   useFocusEffect(
     useCallback(() => {
-      (async () => {
+      const load = async () => {
         if (!(await isOnboarded(db))) return setState({ kind: 'notOnboarded' });
-        const user = await loadUserSignals(db);
+        const history = deriveHistory(CATALOG_INDEX, await loadEvidence(db));
+        const user = withHistory(await loadUserSignals(db), history);
         setState({
           kind: 'ready',
-          recs: recommend(INDEX, user, { sceneTagId: null, now: new Date() }),
+          recs: recommend(CATALOG_INDEX, user, { sceneTagId: null, now: new Date() }),
           hasVocal: user.vocal !== null,
         });
-      })();
+      };
+      load();
+      syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
+        .then((r) => {
+          if (r.synced) return load();
+        })
+        .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
     }, [db]),
   );
 
@@ -54,6 +63,7 @@ export default function Home() {
       ) : (
         state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} />)
       )}
+      <PrimaryButton label="聴いている曲を読み込む（Spotify など）" variant="secondary" onPress={() => router.push('/history')} />
       <PrimaryButton label="十八番リスト" variant="secondary" onPress={() => router.push('/repertoire')} />
       {state.hasVocal && <PrimaryButton label="音域を変更する" variant="secondary" onPress={() => router.push('/vocal')} />}
       <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/genres')} />
