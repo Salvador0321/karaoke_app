@@ -412,6 +412,20 @@
       "normalized_name": "サカナクション",
       "country": "JP",
       "debut_year": 2005
+    },
+    {
+      "id": "8d17b65b-8ccf-495c-8b79-1f53d6226448",
+      "name": "indigo la End",
+      "normalized_name": "indigolaend",
+      "country": "JP",
+      "debut_year": 2010
+    },
+    {
+      "id": "19724101-9ccb-44c5-a636-5df2e923d740",
+      "name": "3markets[]",
+      "normalized_name": "3markets",
+      "country": "JP",
+      "debut_year": 2014
     }
   ],
   "tracks": [
@@ -9164,6 +9178,306 @@
         "01830cc1-8a04-4dfb-9e4a-d557dfda6a93"
       ],
       "popularity": 0.812
+    },
+    {
+      "id": "78720424-8510-425b-a6db-577afadd9aa4",
+      "title": "想いきり",
+      "normalized_title": "想いきり",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.653
+    },
+    {
+      "id": "bcc3516f-e6bf-452f-a6d7-0aa308041fce",
+      "title": "緑の少女",
+      "normalized_title": "緑の少女",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.644
+    },
+    {
+      "id": "dcabfc5d-60c8-4dc3-a69e-b30265c7e7dc",
+      "title": "夏夜のマジック",
+      "normalized_title": "夏夜のマジック",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.632
+    },
+    {
+      "id": "516d94ca-38f0-440f-9e5e-a889eb77d97d",
+      "title": "素晴らしい世界",
+      "normalized_title": "素晴らしい世界",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.605
+    },
+    {
+      "id": "dc63776f-d89e-4417-bbd4-330ef27baaa5",
+      "title": "夢で逢えたら",
+      "normalized_title": "夢で逢えたら",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.602
+    },
+    {
+      "id": "72b61f8e-c47c-4bdd-805f-0a3504c3c4cb",
+      "title": "秘密の金魚",
+      "normalized_title": "秘密の金魚",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.599
+    },
+    {
+      "id": "3e7411ea-4cc5-4a7b-8dbc-b9958a144f8a",
+      "title": "Warhol",
+      "normalized_title": "warhol",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.594
+    },
+    {
+      "id": "e965eadd-3011-427e-b7db-68df6cc5c764",
+      "title": "チューリップ",
+      "normalized_title": "チューリップ",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.593
+    },
+    {
+      "id": "fe8b0e3f-7250-41d2-bf01-4e282733aacd",
+      "title": "楽園",
+      "normalized_title": "楽園",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.592
+    },
+    {
+      "id": "56f02313-0f3d-4a1f-94d1-7d45965b8677",
+      "title": "通り恋",
+      "normalized_title": "通り恋",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.586
+    },
+    {
+      "id": "4d5f6d72-bdf4-4d95-9f15-906102a0a043",
+      "title": "むだい",
+      "normalized_title": "むだい",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.57
+    },
+    {
+      "id": "0e844ba0-fac3-496c-a6c4-bfc6fbbc571e",
+      "title": "夜の公園",
+      "normalized_title": "夜の公園",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.567
+    },
+    {
+      "id": "33b405c3-8920-4c26-aafc-6dc854ec6500",
+      "title": "花傘",
+      "normalized_title": "花傘",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.566
+    },
+    {
+      "id": "bcc28b83-b5df-4dc9-ae01-b0f742c96aa4",
+      "title": "ジョン・カーティス",
+      "normalized_title": "ジョンカーティス",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.561
+    },
+    {
+      "id": "c6d98279-1adc-446e-9b37-e35b619e19eb",
+      "title": "夕恋",
+      "normalized_title": "夕恋",
+      "release_year": null,
+      "artist_ids": [
+        "8d17b65b-8ccf-495c-8b79-1f53d6226448"
+      ],
+      "popularity": 0.56
+    },
+    {
+      "id": "1dc52488-5d66-4628-ae59-bd363b8043f2",
+      "title": "社会のゴミカザマタカフミ",
+      "normalized_title": "社会のゴミカザマタカフミ",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.377
+    },
+    {
+      "id": "9149b1e2-93fc-4f3a-9ee5-0cc51903e0cd",
+      "title": "底辺の恋",
+      "normalized_title": "底辺の恋",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.274
+    },
+    {
+      "id": "cf218851-8976-42b2-aa82-c94d7cff4056",
+      "title": "白紙",
+      "normalized_title": "白紙",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.198
+    },
+    {
+      "id": "825af588-1aca-4a50-a331-49ec158162a2",
+      "title": "ね。",
+      "normalized_title": "ね",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.198
+    },
+    {
+      "id": "d2469dc9-41e5-43c0-a8b8-ff406b3d9ff4",
+      "title": "レモン×",
+      "normalized_title": "レモン",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.184
+    },
+    {
+      "id": "a371819d-35bb-4c2a-a252-585ec2dc74b5",
+      "title": "サイゼ",
+      "normalized_title": "サイゼ",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.175
+    },
+    {
+      "id": "81631112-2453-46e2-a32b-39276a21f795",
+      "title": "アシタカフミ",
+      "normalized_title": "アシタカフミ",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.111
+    },
+    {
+      "id": "bb472cde-4ce0-4658-8982-27db41e73878",
+      "title": "出禁",
+      "normalized_title": "出禁",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.088
+    },
+    {
+      "id": "79ce717e-92d0-4120-b05b-f4b7bab755a5",
+      "title": "君が太るべきたった一つの理由",
+      "normalized_title": "君が太るべきたった一つの理由",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.088
+    },
+    {
+      "id": "414e0f91-3de8-49d0-a6d5-e3148e30919e",
+      "title": "ムリ(笑)",
+      "normalized_title": "ムリ笑",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.088
+    },
+    {
+      "id": "cf92a1fc-fcc9-48e2-b98e-8580b86f51f3",
+      "title": "フリーターのすべて",
+      "normalized_title": "フリーターのすべて",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.055
+    },
+    {
+      "id": "73a576e7-8aea-42ba-ba20-f578cc5be68c",
+      "title": "さよならスーサイド",
+      "normalized_title": "さよならスーサイド",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.055
+    },
+    {
+      "id": "31b7ed5d-8629-4f50-bb9e-aa30d076b3e9",
+      "title": "整形大賛成",
+      "normalized_title": "整形大賛成",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.055
+    },
+    {
+      "id": "dac9314a-deab-4edc-a7a3-595a3695fe06",
+      "title": "INTJINTPENTJENTPINFJENFJINFPENFPISTJISFJESTJESFJESTPISTPISFPESFP",
+      "normalized_title": "intjintpentjentpinfjenfjinfpenfpistjisfjestjesfjestpistpisfpesfp",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.055
+    },
+    {
+      "id": "3f8e7939-e342-4bb5-ad00-c14235aae242",
+      "title": "缶ビールとポテトチップス",
+      "normalized_title": "缶ビールとポテトチップス",
+      "release_year": null,
+      "artist_ids": [
+        "19724101-9ccb-44c5-a636-5df2e923d740"
+      ],
+      "popularity": 0.055
     }
   ],
   "tags": [
@@ -16823,6 +17137,156 @@
       "track_id": "88d05aa1-0f63-4c4c-83aa-09af158ae862",
       "tag_id": "genre:ロック",
       "weight": 1.0
+    },
+    {
+      "track_id": "78720424-8510-425b-a6db-577afadd9aa4",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "bcc3516f-e6bf-452f-a6d7-0aa308041fce",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "dcabfc5d-60c8-4dc3-a69e-b30265c7e7dc",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "516d94ca-38f0-440f-9e5e-a889eb77d97d",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "dc63776f-d89e-4417-bbd4-330ef27baaa5",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "72b61f8e-c47c-4bdd-805f-0a3504c3c4cb",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "3e7411ea-4cc5-4a7b-8dbc-b9958a144f8a",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "e965eadd-3011-427e-b7db-68df6cc5c764",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "fe8b0e3f-7250-41d2-bf01-4e282733aacd",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "56f02313-0f3d-4a1f-94d1-7d45965b8677",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "4d5f6d72-bdf4-4d95-9f15-906102a0a043",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "0e844ba0-fac3-496c-a6c4-bfc6fbbc571e",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "33b405c3-8920-4c26-aafc-6dc854ec6500",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "bcc28b83-b5df-4dc9-ae01-b0f742c96aa4",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "c6d98279-1adc-446e-9b37-e35b619e19eb",
+      "tag_id": "genre:ロック",
+      "weight": 1.0
+    },
+    {
+      "track_id": "1dc52488-5d66-4628-ae59-bd363b8043f2",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "9149b1e2-93fc-4f3a-9ee5-0cc51903e0cd",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "cf218851-8976-42b2-aa82-c94d7cff4056",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "825af588-1aca-4a50-a331-49ec158162a2",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "d2469dc9-41e5-43c0-a8b8-ff406b3d9ff4",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "a371819d-35bb-4c2a-a252-585ec2dc74b5",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "81631112-2453-46e2-a32b-39276a21f795",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "bb472cde-4ce0-4658-8982-27db41e73878",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "79ce717e-92d0-4120-b05b-f4b7bab755a5",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "414e0f91-3de8-49d0-a6d5-e3148e30919e",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "cf92a1fc-fcc9-48e2-b98e-8580b86f51f3",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "73a576e7-8aea-42ba-ba20-f578cc5be68c",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "31b7ed5d-8629-4f50-bb9e-aa30d076b3e9",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "dac9314a-deab-4edc-a7a3-595a3695fe06",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
+    },
+    {
+      "track_id": "3f8e7939-e342-4bb5-ad00-c14235aae242",
+      "tag_id": "genre:J-POP",
+      "weight": 0.5
     }
   ],
   "track_features": [
@@ -27325,6 +27789,366 @@
       "recognition": 0.812,
       "source": "estimate",
       "confidence": 0.0
+    },
+    {
+      "track_id": "78720424-8510-425b-a6db-577afadd9aa4",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.653,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "bcc3516f-e6bf-452f-a6d7-0aa308041fce",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.644,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "dcabfc5d-60c8-4dc3-a69e-b30265c7e7dc",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.632,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "516d94ca-38f0-440f-9e5e-a889eb77d97d",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.605,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "dc63776f-d89e-4417-bbd4-330ef27baaa5",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.602,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "72b61f8e-c47c-4bdd-805f-0a3504c3c4cb",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.599,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "3e7411ea-4cc5-4a7b-8dbc-b9958a144f8a",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.594,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "e965eadd-3011-427e-b7db-68df6cc5c764",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.593,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "fe8b0e3f-7250-41d2-bf01-4e282733aacd",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.592,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "56f02313-0f3d-4a1f-94d1-7d45965b8677",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.586,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "4d5f6d72-bdf4-4d95-9f15-906102a0a043",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.57,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "0e844ba0-fac3-496c-a6c4-bfc6fbbc571e",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.567,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "33b405c3-8920-4c26-aafc-6dc854ec6500",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.566,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "bcc28b83-b5df-4dc9-ae01-b0f742c96aa4",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.561,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "c6d98279-1adc-446e-9b37-e35b619e19eb",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.56,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "1dc52488-5d66-4628-ae59-bd363b8043f2",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.377,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "9149b1e2-93fc-4f3a-9ee5-0cc51903e0cd",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.274,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "cf218851-8976-42b2-aa82-c94d7cff4056",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.198,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "825af588-1aca-4a50-a331-49ec158162a2",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.198,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "d2469dc9-41e5-43c0-a8b8-ff406b3d9ff4",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.184,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "a371819d-35bb-4c2a-a252-585ec2dc74b5",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.175,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "81631112-2453-46e2-a32b-39276a21f795",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.111,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "bb472cde-4ce0-4658-8982-27db41e73878",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.088,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "79ce717e-92d0-4120-b05b-f4b7bab755a5",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.088,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "414e0f91-3de8-49d0-a6d5-e3148e30919e",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.088,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "cf92a1fc-fcc9-48e2-b98e-8580b86f51f3",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.055,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "73a576e7-8aea-42ba-ba20-f578cc5be68c",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.055,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "31b7ed5d-8629-4f50-bb9e-aa30d076b3e9",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.055,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "dac9314a-deab-4edc-a7a3-595a3695fe06",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.055,
+      "source": "estimate",
+      "confidence": 0.0
+    },
+    {
+      "track_id": "3f8e7939-e342-4bb5-ad00-c14235aae242",
+      "low_midi": null,
+      "high_midi": null,
+      "tessitura_low_midi": null,
+      "tessitura_high_midi": null,
+      "difficulty": 0.5,
+      "energy": 0.5,
+      "recognition": 0.055,
+      "source": "estimate",
+      "confidence": 0.0
     }
   ],
   "external_ids": [
@@ -31702,6 +32526,156 @@
       "track_id": "88d05aa1-0f63-4c4c-83aa-09af158ae862",
       "provider": "musicbrainz",
       "external_id": "88d05aa1-0f63-4c4c-83aa-09af158ae862"
+    },
+    {
+      "track_id": "78720424-8510-425b-a6db-577afadd9aa4",
+      "provider": "musicbrainz",
+      "external_id": "78720424-8510-425b-a6db-577afadd9aa4"
+    },
+    {
+      "track_id": "bcc3516f-e6bf-452f-a6d7-0aa308041fce",
+      "provider": "musicbrainz",
+      "external_id": "bcc3516f-e6bf-452f-a6d7-0aa308041fce"
+    },
+    {
+      "track_id": "dcabfc5d-60c8-4dc3-a69e-b30265c7e7dc",
+      "provider": "musicbrainz",
+      "external_id": "dcabfc5d-60c8-4dc3-a69e-b30265c7e7dc"
+    },
+    {
+      "track_id": "516d94ca-38f0-440f-9e5e-a889eb77d97d",
+      "provider": "musicbrainz",
+      "external_id": "516d94ca-38f0-440f-9e5e-a889eb77d97d"
+    },
+    {
+      "track_id": "dc63776f-d89e-4417-bbd4-330ef27baaa5",
+      "provider": "musicbrainz",
+      "external_id": "dc63776f-d89e-4417-bbd4-330ef27baaa5"
+    },
+    {
+      "track_id": "72b61f8e-c47c-4bdd-805f-0a3504c3c4cb",
+      "provider": "musicbrainz",
+      "external_id": "72b61f8e-c47c-4bdd-805f-0a3504c3c4cb"
+    },
+    {
+      "track_id": "3e7411ea-4cc5-4a7b-8dbc-b9958a144f8a",
+      "provider": "musicbrainz",
+      "external_id": "3e7411ea-4cc5-4a7b-8dbc-b9958a144f8a"
+    },
+    {
+      "track_id": "e965eadd-3011-427e-b7db-68df6cc5c764",
+      "provider": "musicbrainz",
+      "external_id": "e965eadd-3011-427e-b7db-68df6cc5c764"
+    },
+    {
+      "track_id": "fe8b0e3f-7250-41d2-bf01-4e282733aacd",
+      "provider": "musicbrainz",
+      "external_id": "fe8b0e3f-7250-41d2-bf01-4e282733aacd"
+    },
+    {
+      "track_id": "56f02313-0f3d-4a1f-94d1-7d45965b8677",
+      "provider": "musicbrainz",
+      "external_id": "56f02313-0f3d-4a1f-94d1-7d45965b8677"
+    },
+    {
+      "track_id": "4d5f6d72-bdf4-4d95-9f15-906102a0a043",
+      "provider": "musicbrainz",
+      "external_id": "4d5f6d72-bdf4-4d95-9f15-906102a0a043"
+    },
+    {
+      "track_id": "0e844ba0-fac3-496c-a6c4-bfc6fbbc571e",
+      "provider": "musicbrainz",
+      "external_id": "0e844ba0-fac3-496c-a6c4-bfc6fbbc571e"
+    },
+    {
+      "track_id": "33b405c3-8920-4c26-aafc-6dc854ec6500",
+      "provider": "musicbrainz",
+      "external_id": "33b405c3-8920-4c26-aafc-6dc854ec6500"
+    },
+    {
+      "track_id": "bcc28b83-b5df-4dc9-ae01-b0f742c96aa4",
+      "provider": "musicbrainz",
+      "external_id": "bcc28b83-b5df-4dc9-ae01-b0f742c96aa4"
+    },
+    {
+      "track_id": "c6d98279-1adc-446e-9b37-e35b619e19eb",
+      "provider": "musicbrainz",
+      "external_id": "c6d98279-1adc-446e-9b37-e35b619e19eb"
+    },
+    {
+      "track_id": "1dc52488-5d66-4628-ae59-bd363b8043f2",
+      "provider": "musicbrainz",
+      "external_id": "1dc52488-5d66-4628-ae59-bd363b8043f2"
+    },
+    {
+      "track_id": "9149b1e2-93fc-4f3a-9ee5-0cc51903e0cd",
+      "provider": "musicbrainz",
+      "external_id": "9149b1e2-93fc-4f3a-9ee5-0cc51903e0cd"
+    },
+    {
+      "track_id": "cf218851-8976-42b2-aa82-c94d7cff4056",
+      "provider": "musicbrainz",
+      "external_id": "cf218851-8976-42b2-aa82-c94d7cff4056"
+    },
+    {
+      "track_id": "825af588-1aca-4a50-a331-49ec158162a2",
+      "provider": "musicbrainz",
+      "external_id": "825af588-1aca-4a50-a331-49ec158162a2"
+    },
+    {
+      "track_id": "d2469dc9-41e5-43c0-a8b8-ff406b3d9ff4",
+      "provider": "musicbrainz",
+      "external_id": "d2469dc9-41e5-43c0-a8b8-ff406b3d9ff4"
+    },
+    {
+      "track_id": "a371819d-35bb-4c2a-a252-585ec2dc74b5",
+      "provider": "musicbrainz",
+      "external_id": "a371819d-35bb-4c2a-a252-585ec2dc74b5"
+    },
+    {
+      "track_id": "81631112-2453-46e2-a32b-39276a21f795",
+      "provider": "musicbrainz",
+      "external_id": "81631112-2453-46e2-a32b-39276a21f795"
+    },
+    {
+      "track_id": "bb472cde-4ce0-4658-8982-27db41e73878",
+      "provider": "musicbrainz",
+      "external_id": "bb472cde-4ce0-4658-8982-27db41e73878"
+    },
+    {
+      "track_id": "79ce717e-92d0-4120-b05b-f4b7bab755a5",
+      "provider": "musicbrainz",
+      "external_id": "79ce717e-92d0-4120-b05b-f4b7bab755a5"
+    },
+    {
+      "track_id": "414e0f91-3de8-49d0-a6d5-e3148e30919e",
+      "provider": "musicbrainz",
+      "external_id": "414e0f91-3de8-49d0-a6d5-e3148e30919e"
+    },
+    {
+      "track_id": "cf92a1fc-fcc9-48e2-b98e-8580b86f51f3",
+      "provider": "musicbrainz",
+      "external_id": "cf92a1fc-fcc9-48e2-b98e-8580b86f51f3"
+    },
+    {
+      "track_id": "73a576e7-8aea-42ba-ba20-f578cc5be68c",
+      "provider": "musicbrainz",
+      "external_id": "73a576e7-8aea-42ba-ba20-f578cc5be68c"
+    },
+    {
+      "track_id": "31b7ed5d-8629-4f50-bb9e-aa30d076b3e9",
+      "provider": "musicbrainz",
+      "external_id": "31b7ed5d-8629-4f50-bb9e-aa30d076b3e9"
+    },
+    {
+      "track_id": "dac9314a-deab-4edc-a7a3-595a3695fe06",
+      "provider": "musicbrainz",
+      "external_id": "dac9314a-deab-4edc-a7a3-595a3695fe06"
+    },
+    {
+      "track_id": "3f8e7939-e342-4bb5-ad00-c14235aae242",
+      "provider": "musicbrainz",
+      "external_id": "3f8e7939-e342-4bb5-ad00-c14235aae242"
     }
   ]
 }
