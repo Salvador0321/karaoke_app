@@ -1,8 +1,9 @@
 import { chooseArtist, fetchSingles, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { replaceEvidence } from '@/db/history';
-import { loadLocalArtists, saveLocalArtist } from '@/db/localArtists';
-import { addMissingArtists } from '@/import/autoAdd';
+import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
+import { catalog } from '@/catalog';
+import { addArtistByName, addMissingArtists, refreshLocalCatalog } from '@/import/autoAdd';
 import { deriveHistory, type Evidence } from '@/import/history';
 import { buildLocalCatalog } from '@/import/localCatalog';
 import { indexCatalog } from '@/recommend/score';
@@ -203,4 +204,27 @@ test('addMissingArtists：見つけた人のシングルも取って保存する
   expect(await addMissingArtists(db, { fetchFn: f, sleep: noWait })).toEqual({ added: 1, errors: [] });
   const singles = Object.fromEntries((await loadLocalArtists(db)).map((a) => [a.mbid, a.singles]));
   expect(singles).toEqual({ mbC: ['Cのシングル'], mbOld: [] }); // 0件も「取った」として残し、取り直さない
+});
+
+test('addArtistByName：見つかればシングルも保存。見つからなければ何も残さない（綴りを直して試せるように）', async () => {
+  const { db } = await openMigratedDb();
+  const { f } = fakeFetch([
+    ['テスト手動バンド', { artists: [{ id: 'mbM', name: 'テスト手動バンド', score: 100 }] }],
+    ['/artist/mbM?inc=genres', { id: 'mbM', name: 'テスト手動バンド', country: 'JP', genres: [] }],
+    ['artist=mbM', { 'release-groups': [{ title: '手動のシングル' }] }],
+    ['だれもいない', { artists: [] }],
+  ]);
+  expect((await addArtistByName(db, 'テスト手動バンド', { fetchFn: f, sleep: noWait })).mbid).toBe('mbM');
+  expect((await addArtistByName(db, 'だれもいない', { fetchFn: f, sleep: noWait })).mbid).toBeNull();
+  expect((await loadLocalArtists(db)).map((a) => [a.mbid, a.singles])).toEqual([['mbM', ['手動のシングル']]]);
+});
+
+test('refreshLocalCatalog：あとから取ったシングルも、アプリを開き直さずにカタログに出る', async () => {
+  const { db } = await openMigratedDb();
+  await saveLocalArtist(db, { lookupKey: 'テスト後追い', mbid: 'mbLater', name: 'テスト後追い', country: 'JP', genres: [] });
+  await refreshLocalCatalog(db); // この時点ではシングルなし → アーティストだけ合流
+  expect(catalog.artists.some((a) => a.id === 'mbLater')).toBe(true);
+  await saveSingles(db, 'mbLater', ['後から来た曲']);
+  await refreshLocalCatalog(db);
+  expect(catalog.tracks.some((t) => t.artist_ids[0] === 'mbLater' && t.title === '後から来た曲')).toBe(true);
 });

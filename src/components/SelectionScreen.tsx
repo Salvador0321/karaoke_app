@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,10 +16,11 @@ type Props = {
   // 検索欄。search を渡したときだけ表示する
   search?: { value: string; onChange: (text: string) => void; placeholder: string };
   emptyText?: string; // 選択肢が0件のときの文
+  children?: ReactNode; // チップの下に置く追加の部品（ReactNode は「画面に出せるもの何でも」の型）
 };
 
 /** ジャンル選択・アーティスト選択で共通の「チップを選んで次へ」画面 */
-export function SelectionScreen({ heading, hint = 'いくつでも選べます', options, selected, onToggle, onNext, saving, search, emptyText }: Props) {
+export function SelectionScreen({ heading, hint = 'いくつでも選べます', options, selected, onToggle, onNext, saving, search, emptyText, children }: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -43,6 +45,7 @@ export function SelectionScreen({ heading, hint = 'いくつでも選べます',
           ))}
         </View>
         {options.length === 0 && emptyText && <Text style={styles.empty}>{emptyText}</Text>}
+        {children}
       </ScrollView>
       <View style={styles.footer}>
         <PrimaryButton
