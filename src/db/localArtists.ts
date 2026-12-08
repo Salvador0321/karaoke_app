@@ -13,9 +13,13 @@ export async function saveLocalArtist(db: Db, a: LocalArtist): Promise<void> {
   );
 }
 
+export async function saveSingles(db: Db, mbid: string, titles: string[]): Promise<void> {
+  await db.runAsync('UPDATE local_artists SET singles_json = ? WHERE mbid = ?', JSON.stringify(titles), mbid);
+}
+
 export async function loadLocalArtists(db: Db): Promise<LocalArtist[]> {
-  const rows = await db.getAllAsync<{ lookup_key: string; mbid: string | null; name: string; country: string | null; genres_json: string }>(
-    'SELECT lookup_key, mbid, name, country, genres_json FROM local_artists',
+  const rows = await db.getAllAsync<{ lookup_key: string; mbid: string | null; name: string; country: string | null; genres_json: string; singles_json: string | null }>(
+    'SELECT lookup_key, mbid, name, country, genres_json, singles_json FROM local_artists',
   );
   return rows.map((r) => ({
     lookupKey: r.lookup_key,
@@ -23,5 +27,6 @@ export async function loadLocalArtists(db: Db): Promise<LocalArtist[]> {
     name: r.name,
     country: r.country,
     genres: JSON.parse(r.genres_json) as LocalArtist['genres'],
+    singles: r.singles_json === null ? null : (JSON.parse(r.singles_json) as string[]),
   }));
 }

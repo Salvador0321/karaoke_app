@@ -121,6 +121,9 @@ export const MIGRATIONS: readonly string[] = [
     looked_up_at TEXT NOT NULL DEFAULT ${NOW}
   );
   `,
+
+  // v5: 自動追加したアーティストのシングルの題名（JSON の配列）。NULL は「まだ取っていない」
+  `ALTER TABLE local_artists ADD COLUMN singles_json TEXT;`,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

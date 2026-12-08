@@ -1,4 +1,4 @@
-import { chooseArtist, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
+import { chooseArtist, fetchSingles, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { replaceEvidence } from '@/db/history';
 import { loadLocalArtists, saveLocalArtist } from '@/db/localArtists';
@@ -55,6 +55,15 @@ describe('MusicBrainz の純粋な関数', () => {
 
   test('searchQuery：検索の記号を空白にする', () => {
     expect(searchQuery('3markets[ ]')).toBe('artist:"3markets" OR alias:"3markets"');
+  });
+
+  test('fetchSingles：シングルの題名を返し、リミックスやライブ（secondary-types あり）は除く', async () => {
+    const { f, calls } = fakeFetch([
+      ['/release-group?', { 'release-groups': [{ title: '曲A', 'secondary-types': [] }, { title: '曲A (Remix)', 'secondary-types': ['Remix'] }, { title: '曲B' }] }],
+    ]);
+    expect(await fetchSingles('mbX', { fetchFn: f, sleep: noWait })).toEqual(['曲A', '曲B']);
+    expect(calls[0]).toContain('artist=mbX');
+    expect(calls[0]).toContain('type=single');
   });
 
   test('lookupArtist：検索→詳細の2回通信。見つからなければ mbid は null', async () => {
@@ -124,6 +133,23 @@ describe('buildLocalCatalog', () => {
     expect(h.unmatchedArtists).toEqual([]);
   });
 
+  test('シングルを代表曲として足す：両A面は分け、聴いた曲と重ならず、同梱の人の分は足さない', () => {
+    const { extra } = buildLocalCatalog(
+      DUMMY_CATALOG,
+      [
+        { ...beaver, singles: ['名前を呼ぶよ', 'ひとりで生きていたならば / 東京流星群', 'アイラヴユー (TV Size Ver.)'] },
+        { ...romaji, singles: ['同梱の人のシングル'] },
+      ],
+      [track('SUPER BEAVER', '名前を呼ぶよ')],
+    );
+    expect(extra.tracks.map((t) => [t.title, t.popularity])).toEqual([
+      ['名前を呼ぶよ', 0.3], // 聴いた曲のほうが先
+      ['ひとりで生きていたならば', 0.5],
+      ['東京流星群', 0.5],
+      ['アイラヴユー', 0.5],
+    ]);
+  });
+
   test('合流済みのカタログに対してもう一度作っても、何も増えない', () => {
     const ev = [track('SUPER BEAVER', '名前を呼ぶよ')];
     const { extra } = buildLocalCatalog(DUMMY_CATALOG, [beaver], ev);
@@ -162,4 +188,19 @@ describe('addMissingArtists', () => {
     const keys = (await loadLocalArtists(db)).map((a) => a.lookupKey).sort();
     expect(keys).toEqual(['テスト架空バンドA', 'テスト調査済みバンド'].map(normalizeForSearch).sort()); // B は失敗したので保存しない
   });
+});
+
+test('addMissingArtists：見つけた人のシングルも取って保存する（前に追加した人の分も）', async () => {
+  const { db } = await openMigratedDb();
+  await saveLocalArtist(db, { lookupKey: 'テスト前からいる人', mbid: 'mbOld', name: 'テスト前からいる人', country: 'JP', genres: [] });
+  await replaceEvidence(db, 'spotify_top', [track('テスト架空バンドC', '曲', 1)]);
+  const { f } = fakeFetch([
+    ['テスト架空バンドC', { artists: [{ id: 'mbC', name: 'テスト架空バンドC', score: 100 }] }],
+    ['/artist/mbC?inc=genres', { id: 'mbC', name: 'テスト架空バンドC', country: 'JP', genres: [] }],
+    ['artist=mbC', { 'release-groups': [{ title: 'Cのシングル' }] }],
+    ['artist=mbOld', { 'release-groups': [] }],
+  ]);
+  expect(await addMissingArtists(db, { fetchFn: f, sleep: noWait })).toEqual({ added: 1, errors: [] });
+  const singles = Object.fromEntries((await loadLocalArtists(db)).map((a) => [a.mbid, a.singles]));
+  expect(singles).toEqual({ mbC: ['Cのシングル'], mbOld: [] }); // 0件も「取った」として残し、取り直さない
 });
