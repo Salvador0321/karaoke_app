@@ -27,13 +27,13 @@ export default function HistoryScreen() {
   const [lbUser, setLbUser] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ matched: number; unmatched: string[] } | null>(null);
+  const [summary, setSummary] = useState<{ matched: number; unmatched: string[]; unmatchedTotal: number } | null>(null);
 
   const refresh = useCallback(async () => {
     setSpotifyConnected((await getSetting(db, 'spotify_refresh_token')) !== null);
     setLbUser((await getSetting(db, 'listenbrainz_user')) ?? '');
     const h = deriveHistory(getCatalogIndex(), await loadEvidence(db), artistAliases);
-    setSummary({ matched: h.familiarity.size, unmatched: h.unmatchedArtists.slice(0, 10) });
+    setSummary({ matched: h.familiarity.size, unmatched: h.unmatchedArtists.slice(0, 10), unmatchedTotal: h.unmatchedArtists.length });
   }, [db]);
 
   // 画面を開いたとき（戻ってきたときも）に読み直す
@@ -145,7 +145,7 @@ export default function HistoryScreen() {
           <Text style={styles.heading}>カタログとの突き合わせ</Text>
           <Text style={styles.hint}>カタログにある曲のうち {summary.matched} 曲を「聴いている曲」として使っています。</Text>
           {summary.unmatched.length > 0 && (
-            <Text style={styles.hint}>カタログにいないアーティスト：{summary.unmatched.join('、')}</Text>
+            <Text style={styles.hint}>カタログにいないアーティスト（全 {summary.unmatchedTotal} 組、よく聴いている順に10組）：{summary.unmatched.join('、')}</Text>
           )}
         </View>
       )}

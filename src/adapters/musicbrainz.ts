@@ -71,15 +71,20 @@ export interface LookupOptions {
   sleep?: (ms: number) => Promise<void>; // テストでは待たない関数を渡す
 }
 
+const RETRY_WAIT_MS = [5000, 10000]; // 混雑（503）のときに待つ時間。1秒に1回を守っていても数回に1回は返ってくる
+
 async function getJson<T>(url: string, { fetchFn = fetch, userAgent, sleep = defaultSleep }: LookupOptions): Promise<T> {
-  const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastRequestAt = Date.now();
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (userAgent) headers['User-Agent'] = userAgent;
-  const res = await fetchFn(url, { headers });
-  if (!res.ok) throw new Error(`MusicBrainz: ${res.status}`);
-  return (await res.json()) as T;
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+    const res = await fetchFn(url, { headers });
+    if (res.ok) return (await res.json()) as T;
+    if (res.status !== 503 || attempt >= RETRY_WAIT_MS.length) throw new Error(`MusicBrainz: ${res.status}`);
+    await sleep(RETRY_WAIT_MS[attempt]);
+  }
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

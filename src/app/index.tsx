@@ -68,10 +68,6 @@ export default function Home() {
       ) : (
         state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} />)
       )}
-      <PrimaryButton label="聴いている曲を読み込む（Spotify など）" variant="secondary" onPress={() => router.push('/history')} />
-      <PrimaryButton label="十八番リスト" variant="secondary" onPress={() => router.push('/repertoire')} />
-      {state.hasVocal && <PrimaryButton label="音域を変更する" variant="secondary" onPress={() => router.push('/vocal')} />}
-      <PrimaryButton label="設定をやり直す" variant="secondary" onPress={() => router.push('/onboarding/genres')} />
     </ScrollView>
   );
 }

@@ -1,7 +1,7 @@
 import { enableLegacyHeaderAppearance, Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 
-import { HomeButton } from '@/components/HomeButton';
+import { HeaderMenu } from '@/components/HeaderMenu';
 import { migrate } from '@/db/migrations';
 import type { Db } from '@/db/types';
 import { refreshLocalCatalog } from '@/import/autoAdd';
@@ -21,9 +21,9 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName="karaoke.db" onInit={init}>
       <Stack
-        // ホームと最初の設定以外の画面には、右上に「ホーム」を出す（route.name は 'index' や 'onboarding/genres' のような画面の名前）
+        // 最初の設定以外の画面には、右上に「☰」メニューを出す（route.name は 'index' や 'onboarding/genres' のような画面の名前）
         screenOptions={({ route }) => ({
-          headerRight: route.name === 'index' || route.name.startsWith('onboarding/') ? undefined : () => <HomeButton />,
+          headerRight: route.name.startsWith('onboarding/') ? undefined : () => <HeaderMenu />,
         })}
       />
     </SQLiteProvider>

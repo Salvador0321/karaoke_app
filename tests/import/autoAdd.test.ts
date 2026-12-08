@@ -71,6 +71,25 @@ describe('MusicBrainz の純粋な関数', () => {
   });
 });
 
+test('lookupArtist：混雑（503）なら待ってやり直し、3回目も駄目なら失敗にする', async () => {
+  let n = 0;
+  const flaky = (async () => {
+    n++;
+    if (n === 1) return { ok: false, status: 503, json: async () => ({}) } as Response;
+    return { ok: true, status: 200, json: async () => ({ artists: [] }) } as Response;
+  }) as unknown as typeof fetch;
+  const waits: number[] = [];
+  const sleep = async (ms: number) => {
+    waits.push(ms);
+  };
+  expect((await lookupArtist('だれか', { fetchFn: flaky, sleep })).mbid).toBeNull();
+  expect(n).toBe(2);
+  expect(waits).toContain(5000);
+
+  const down = (async () => ({ ok: false, status: 503, json: async () => ({}) }) as Response) as unknown as typeof fetch;
+  await expect(lookupArtist('だれか', { fetchFn: down, sleep: noWait })).rejects.toThrow('503');
+});
+
 describe('buildLocalCatalog', () => {
   const beaver: LocalArtist = { lookupKey: 'superbeaver', mbid: 'mb-beaver', name: 'SUPER BEAVER', country: 'JP', genres: [{ name: 'ロック', weight: 1 }, { name: '演歌', weight: 0.5 }] };
   const romaji: LocalArtist = { lookupKey: 'hoshinomirai', mbid: 'a01', name: '星野ミライ', country: 'JP', genres: [] }; // 同梱の a01 の別表記
