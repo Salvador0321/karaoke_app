@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
-import { fetchSingles, type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
-import { artistAliases, catalog, mergeLocalCatalog } from '@/catalog';
+import { fetchSingles, type LocalArtist, type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
+import { artistAliases, bundledCatalog, mergeLocalCatalog } from '@/catalog';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { loadEvidence } from '@/db/history';
@@ -16,7 +16,7 @@ export const MAX_LOOKUPS_PER_RUN = 10;
 
 /** 端末に保存した自動追加の分を、カタログに合流させる。起動時と、取り込みのあとに呼ぶ */
 export async function refreshLocalCatalog(db: Db): Promise<void> {
-  const { extra, aliases } = buildLocalCatalog(catalog, await loadLocalArtists(db), await loadEvidence(db));
+  const { extra, aliases } = buildLocalCatalog(bundledCatalog, await loadLocalArtists(db), await loadEvidence(db));
   mergeLocalCatalog(extra, aliases);
 }
 
@@ -37,7 +37,7 @@ export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promi
       if (artist.mbid) added++;
     }
     // シングル（代表曲）がまだの人。今回見つけた人と、この機能の前に追加した人
-    const bundled = new Set(catalog.artists.map((a) => a.id));
+    const bundled = new Set(bundledCatalog.artists.map((a) => a.id));
     const needSingles = (await loadLocalArtists(db)).filter((a) => a.mbid && !bundled.has(a.mbid) && !a.singles);
     for (const a of needSingles.slice(0, MAX_LOOKUPS_PER_RUN)) await saveSingles(db, a.mbid!, await fetchSingles(a.mbid!, opts)); // ! は「null ではない」と TypeScript に伝える（上の filter で確認済み）
   } catch (e) {
@@ -46,13 +46,34 @@ export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promi
   return { added, errors: [] };
 }
 
-/** 画面から呼ぶ：自動追加して、カタログに合流させる。iPhone では連絡先入りの User-Agent が必須なので、未設定なら調べない */
-export async function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
-  const isWeb = Platform.OS === 'web'; // ブラウザは User-Agent を付けられない（ブラウザのものが送られる）
-  if (!isWeb && MB_CONTACT === '') {
-    return { added: 0, errors: ['自動追加：.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください'] };
+/**
+ * 名前を指定して1組追加する（最初の設定の検索で見つからなかったとき）。見つかればシングルも取って保存する。
+ * 返り値の mbid が null なら見つからなかった。同梱カタログの人の別表記だった場合は、その人の ID が返る。
+ */
+export async function addArtistByName(db: Db, name: string, opts: LookupOptions): Promise<LocalArtist> {
+  const artist = await lookupArtist(name, opts);
+  if (!artist.mbid) return artist; // 見つからなかった記録は残さない（自分で打った名前なので、綴りを直して何度でも試せるように）
+  await saveLocalArtist(db, artist);
+  if (!bundledCatalog.artists.some((a) => a.id === artist.mbid)) {
+    await saveSingles(db, artist.mbid, await fetchSingles(artist.mbid, opts));
   }
-  const result = await addMissingArtists(db, { userAgent: isWeb ? undefined : `KaraokeApp/0.1 ( ${MB_CONTACT} )` });
+  return artist;
+}
+
+/** MusicBrainz に送る設定。iPhone では連絡先入りの User-Agent が必須なので、未設定なら null */
+export function musicBrainzOptions(): LookupOptions | null {
+  const isWeb = Platform.OS === 'web'; // ブラウザは User-Agent を付けられない（ブラウザのものが送られる）
+  if (!isWeb && MB_CONTACT === '') return null;
+  return { userAgent: isWeb ? undefined : `KaraokeApp/0.1 ( ${MB_CONTACT} )` };
+}
+
+export const NO_CONTACT_MESSAGE = '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください';
+
+/** 画面から呼ぶ：自動追加して、カタログに合流させる */
+export async function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
+  const opts = musicBrainzOptions();
+  if (!opts) return { added: 0, errors: [`自動追加：${NO_CONTACT_MESSAGE}`] };
+  const result = await addMissingArtists(db, opts);
   await refreshLocalCatalog(db);
   return result;
 }

@@ -4,6 +4,16 @@ import type { Catalog, Tag } from '@/types/catalog';
 // JSON から推論される型は source が string になるなど緩いので、宣言した Catalog 型として扱う
 export const catalog = raw as Catalog;
 
+/** 自動追加を合流させる前の同梱カタログ（catalog は合流で中身が増えるので、元の中身を別に持っておく） */
+export const bundledCatalog: Catalog = {
+  artists: [...catalog.artists], // [...配列] は配列の浅いコピー
+  tracks: [...catalog.tracks],
+  tags: [...catalog.tags],
+  track_tags: [...catalog.track_tags],
+  track_features: [...catalog.track_features],
+  external_ids: [...catalog.external_ids],
+};
+
 const artistsById = new Map(catalog.artists.map((a) => [a.id, a]));
 const tagsById = new Map(catalog.tags.map((t) => [t.id, t]));
 
