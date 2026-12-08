@@ -4,7 +4,7 @@ import { File as ExpoFile } from 'expo-file-system'; // ブラウザの File と
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES } from '@/adapters/spotify';
 import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapters/spotifyLogin';
@@ -160,13 +160,13 @@ export default function HistoryScreen() {
           各サービスから届いた ZIP を解凍し、次のファイルをまとめて選んでください。過去の再生回数とスキップから「よく聴いている曲」を決めます。サービスごとに前回の取り込み分を置き換えます。
         </Text>
         <Text style={styles.hint}>
-          ・Spotify：アカウントページ「プライバシー設定 → データをダウンロード」→ StreamingHistory_music_*.json（拡張版なら Streaming_History_Audio_*.json）
+          ・Spotify：<ExportLink url="https://www.spotify.com/account/privacy/" label="プライバシー設定" />の「データをダウンロード」→ StreamingHistory_music_*.json（拡張版なら Streaming_History_Audio_*.json）
         </Text>
         <Text style={styles.hint}>
-          ・Apple Music：privacy.apple.com でデータを請求 → Apple Media Services の中の「Apple Music - Play History Daily Tracks.csv」
+          ・Apple Music：<ExportLink url="https://privacy.apple.com/" label="Apple のデータとプライバシー" />でデータを請求 → Apple Media Services の中の「Apple Music - Play History Daily Tracks.csv」
         </Text>
         <Text style={styles.hint}>
-          ・YouTube Music：Google テイクアウトで「YouTube と YouTube Music」の履歴を「JSON」形式で書き出す（初期設定の HTML は読めません）→ watch-history.json
+          ・YouTube Music：<ExportLink url="https://takeout.google.com/" label="Google テイクアウト" />で「YouTube と YouTube Music」の履歴を「JSON」形式で書き出す（初期設定の HTML は読めません）→ watch-history.json
         </Text>
         <PrimaryButton label="ファイルを選んで取り込む" variant="secondary" onPress={importFiles} disabled={busy} />
       </View>
@@ -205,6 +205,15 @@ export default function HistoryScreen() {
   );
 }
 
+/** 文章の途中に置く外部リンク（Text の中に Text を入れると、同じ行に続けて表示される） */
+function ExportLink({ url, label }: { url: string; label: string }) {
+  return (
+    <Text style={styles.link} accessibilityRole="link" onPress={() => Linking.openURL(url)}>
+      {label}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { backgroundColor: '#F6F6F9' },
   content: { padding: 20, gap: 16 },
@@ -213,5 +222,6 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, lineHeight: 21, color: '#555555' },
   code: { fontSize: 13, fontFamily: 'Courier', color: '#222222', padding: 8, borderRadius: 8, backgroundColor: '#F0F0F4' },
   input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
+  link: { color: '#3B5BDB', textDecorationLine: 'underline' },
   message: { fontSize: 14, lineHeight: 21, color: '#333333' },
 });
