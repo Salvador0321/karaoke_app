@@ -6,9 +6,11 @@ import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-n
 
 import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES } from '@/adapters/spotify';
 import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapters/spotifyLogin';
-import { CATALOG_INDEX } from '@/catalog/catalogIndex';
+import { artistAliases } from '@/catalog';
+import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getSetting, loadEvidence, setSetting } from '@/db/history';
+import { runAutoAdd } from '@/import/autoAdd';
 import { deriveHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
 
@@ -30,8 +32,8 @@ export default function HistoryScreen() {
   const refresh = useCallback(async () => {
     setSpotifyConnected((await getSetting(db, 'spotify_refresh_token')) !== null);
     setLbUser((await getSetting(db, 'listenbrainz_user')) ?? '');
-    const h = deriveHistory(CATALOG_INDEX, await loadEvidence(db));
-    setSummary({ matched: h.familiarity.size, unmatched: h.unmatchedArtists });
+    const h = deriveHistory(getCatalogIndex(), await loadEvidence(db), artistAliases);
+    setSummary({ matched: h.familiarity.size, unmatched: h.unmatchedArtists.slice(0, 10) });
   }, [db]);
 
   // 画面を開いたとき（戻ってきたときも）に読み直す
@@ -45,7 +47,11 @@ export default function HistoryScreen() {
     setBusy(true);
     try {
       const r = await syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date(), force: true });
-      setMessage(r.errors.length > 0 ? r.errors.join('\n') : r.synced ? '取り込みました' : 'つないでいるサービスがありません');
+      // カタログにいないアーティストを調べて足す（1組2秒ほどかかる）
+      const auto = r.synced ? await runAutoAdd(db) : { added: 0, errors: [] };
+      const errors = [...r.errors, ...auto.errors];
+      const done = auto.added > 0 ? `取り込みました（${auto.added} 組のアーティストをカタログに追加）` : '取り込みました';
+      setMessage(errors.length > 0 ? errors.join('\n') : r.synced ? done : 'つないでいるサービスがありません');
       await refresh();
     } finally {
       setBusy(false);

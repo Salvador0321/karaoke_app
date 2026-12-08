@@ -4,12 +4,14 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
-import { CATALOG_INDEX } from '@/catalog/catalogIndex';
+import { artistAliases } from '@/catalog';
+import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
 import { loadEvidence } from '@/db/history';
 import { isOnboarded } from '@/db/preferences';
 import { loadUserSignals } from '@/db/recommendInputs';
+import { runAutoAdd } from '@/import/autoAdd';
 import { deriveHistory, withHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
@@ -29,18 +31,21 @@ export default function Home() {
     useCallback(() => {
       const load = async () => {
         if (!(await isOnboarded(db))) return setState({ kind: 'notOnboarded' });
-        const history = deriveHistory(CATALOG_INDEX, await loadEvidence(db));
+        const index = getCatalogIndex();
+        const history = deriveHistory(index, await loadEvidence(db), artistAliases);
         const user = withHistory(await loadUserSignals(db), history);
         setState({
           kind: 'ready',
-          recs: recommend(CATALOG_INDEX, user, { sceneTagId: null, now: new Date() }),
+          recs: recommend(index, user, { sceneTagId: null, now: new Date() }),
           hasVocal: user.vocal !== null,
         });
       };
       load();
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
-        .then((r) => {
-          if (r.synced) return load();
+        .then(async (r) => {
+          if (!r.synced) return;
+          await runAutoAdd(db); // カタログにいないアーティストと、聴いた曲を足す
+          await load();
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
     }, [db]),

@@ -54,3 +54,10 @@ export const HISTORY = {
   artistRankBottom: 0.5,
   artistFromTrack: 0.8,
 } as const;
+
+/**
+ * 再生履歴から自動で足した曲の、分からない値の仮の値。
+ * 世間での人気は分からないので低めにし、「知っている度」は再生履歴の familiarity のほうで効かせる。
+ * shortcut: 人気度が一律。ListenBrainz の人気度などを取れるようにしたら置き換える
+ */
+export const LOCAL_TRACK = { popularity: 0.3, difficulty: 0.5, energy: 0.5 } as const;
