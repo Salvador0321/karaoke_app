@@ -1,17 +1,17 @@
 import { Platform } from 'react-native';
 
-import { type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
+import { fetchSingles, type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
 import { artistAliases, catalog, mergeLocalCatalog } from '@/catalog';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { loadEvidence } from '@/db/history';
-import { loadLocalArtists, saveLocalArtist } from '@/db/localArtists';
+import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
 import type { Db } from '@/db/types';
 
 import { deriveHistory } from './history';
 import { buildLocalCatalog } from './localCatalog';
 
-/** 1回の取り込みで MusicBrainz に調べに行くアーティストの数（1組2回通信・1秒に1回なので、10組で20秒ほど） */
+/** 1回の取り込みで MusicBrainz に調べに行くアーティストの数（調べるのに2回・シングルに1回通信、1秒に1回なので10組で30秒ほど） */
 export const MAX_LOOKUPS_PER_RUN = 10;
 
 /** 端末に保存した自動追加の分を、カタログに合流させる。起動時と、取り込みのあとに呼ぶ */
@@ -30,14 +30,18 @@ export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promi
   const targets = history.unmatchedArtists.filter((name) => !looked.has(normalizeForSearch(name))).slice(0, MAX_LOOKUPS_PER_RUN);
 
   let added = 0;
-  for (const name of targets) {
-    try {
+  try {
+    for (const name of targets) {
       const artist = await lookupArtist(name, opts);
       await saveLocalArtist(db, artist);
       if (artist.mbid) added++;
-    } catch (e) {
-      return { added, errors: [`MusicBrainz: ${(e as Error).message}（残りは次の読み込みで調べます）`] };
     }
+    // シングル（代表曲）がまだの人。今回見つけた人と、この機能の前に追加した人
+    const bundled = new Set(catalog.artists.map((a) => a.id));
+    const needSingles = (await loadLocalArtists(db)).filter((a) => a.mbid && !bundled.has(a.mbid) && !a.singles);
+    for (const a of needSingles.slice(0, MAX_LOOKUPS_PER_RUN)) await saveSingles(db, a.mbid!, await fetchSingles(a.mbid!, opts)); // ! は「null ではない」と TypeScript に伝える（上の filter で確認済み）
+  } catch (e) {
+    return { added, errors: [`MusicBrainz: ${(e as Error).message}（残りは次の読み込みで調べます）`] };
   }
   return { added, errors: [] };
 }

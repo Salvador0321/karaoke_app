@@ -30,6 +30,7 @@ export interface LocalArtist {
   name: string;
   country: string | null;
   genres: { name: string; weight: number }[];
+  singles?: string[] | null; // シングルの題名（代表曲として使う）。null・なしは「まだ取っていない」
 }
 
 /** 検索結果から本人らしい1組を選ぶ。名前か別名が完全に一致する人を優先し、同じなら日本の人・検索スコアの高い人（tools と同じ考え方） */
@@ -88,6 +89,16 @@ async function getJson<T>(url: string, { fetchFn = fetch, userAgent, sleep = def
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * アーティストのシングルの題名を取る（1回通信）。人気の数字は（トークンなしでは）取れないので、
+ * 「シングルとして出た曲」を代表曲の代わりにする。リミックス・ライブなど（secondary-types がある）は除く。
+ */
+export async function fetchSingles(mbid: string, opts: LookupOptions = {}): Promise<string[]> {
+  const params = new URLSearchParams({ artist: mbid, type: 'single', limit: '100', fmt: 'json' });
+  const res = await getJson<{ 'release-groups'?: { title: string; 'secondary-types'?: string[] }[] }>(`${API}/release-group?${params}`, opts);
+  return (res['release-groups'] ?? []).filter((g) => (g['secondary-types'] ?? []).length === 0).map((g) => g.title);
+}
 
 /** 名前で検索して本人を選び、ジャンルを取る（2回通信する）。通信に失敗したら例外（見つからなかった扱いにはしない） */
 export async function lookupArtist(name: string, opts: LookupOptions = {}): Promise<LocalArtist> {
