@@ -31,6 +31,18 @@ describe('pickCardTracks', () => {
     expect(ids).toEqual(['both', 'artistPopular', 'artistOnly', 'genreOnly', 'popular']);
   });
 
+  test('同じ優先度ならアーティストを順番に回す（人気の高い1組で埋めない）', () => {
+    const many = [
+      track('big1', 'big', 0.99),
+      track('big2', 'big', 0.98),
+      track('big3', 'big', 0.97),
+      track('small1', 'small', 0.2),
+      track('small2', 'small', 0.1),
+    ];
+    const ids = pickCardTracks({ tracks: many, track_tags: [] }, ['big', 'small'], [], 4).map((t) => t.id);
+    expect(ids).toEqual(['big1', 'small1', 'big2', 'small2']);
+  });
+
   test('何も選んでいなければ人気順', () => {
     const ids = pickCardTracks({ tracks, track_tags }, [], [], 2).map((t) => t.id);
     expect(ids).toEqual(['popular', 'artistPopular']);
