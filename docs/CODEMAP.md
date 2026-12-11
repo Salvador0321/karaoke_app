@@ -10,6 +10,7 @@
 | 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
 | 歌った記録をつける | app/sung/[trackId].tsx |
 | 十八番リスト | app/repertoire.tsx |
+| おすすめの履歴（前に出た曲から「歌った！」） | app/recommendations.tsx |
 | 聴いている曲（Spotify・ListenBrainz・ファイルの取り込み、書き出しページへのリンク） | app/history.tsx |
 | Spotify ログインから戻る先 | app/spotify-auth.tsx |
 | データの保存と復元 | app/backup.tsx |
@@ -55,6 +56,7 @@
 | 自動追加したアーティスト（local_artists） | localArtists.ts |
 | 似たアーティスト（similar_artists） | similar.ts |
 | 歌った記録・十八番 | sungLog.ts |
+| おすすめの履歴（recommendation_history。90日で消す） | recommendationHistory.ts |
 | バックアップの書き出し・復元（テーブルを足したら TABLES にも） | backup.ts |
 | DB の型 | types.ts |
 
