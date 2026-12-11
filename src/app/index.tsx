@@ -8,6 +8,7 @@ import { ChoiceChip } from '@/components/ChoiceChip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
 import { isOnboarded } from '@/db/preferences';
+import { saveRecommendations } from '@/db/recommendationHistory';
 import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
 import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
@@ -37,6 +38,7 @@ export default function Home() {
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
       for (const r of recs) seen.current.add(r.track.id);
       setState({ kind: 'ready', recs });
+      saveRecommendations(db, recs, sceneRef.current, new Date()).catch((e) => console.warn('おすすめの履歴を保存できませんでした', e));
     },
     [db],
   );
