@@ -2,6 +2,7 @@ import type { Catalog, Tag, TagKind, Track, TrackFeatures } from '@/types/catalo
 import type { ScoreBreakdown, ScoredTrack, UserSignals } from '@/types/recommend';
 
 import { buildReasons } from './reasons';
+import { type SceneId, sceneFit } from './scenes';
 import { REPEAT_PENALTY, TASTE_MIX, WEIGHTS } from './weights';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -56,7 +57,7 @@ function tagSimilarity(index: CatalogIndex, track: Track, userTags: ReadonlyMap<
 }
 
 export interface ScoreOptions {
-  sceneTagId: string | null; // 例 'scene:友達'。場面を選んでいなければ null
+  scene: SceneId | null; // 場面を選んでいなければ null
   now: Date;
 }
 
@@ -67,11 +68,13 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
   const lastSung = user.lastSungAt.get(track.id);
   const daysSinceSung = lastSung ? (opts.now.getTime() - lastSung.getTime()) / DAY_MS : Infinity;
 
+  const taste = TASTE_MIX.artist * artistMatch + TASTE_MIX.tags * tagSimilarity(index, track, user.tagWeights);
+  const recognition = features?.recognition ?? track.popularity;
   const breakdown: ScoreBreakdown = {
     familiarity: user.familiarity.get(track.id) ?? 0,
-    taste: TASTE_MIX.artist * artistMatch + TASTE_MIX.tags * tagSimilarity(index, track, user.tagWeights),
-    scene: opts.sceneTagId ? (index.tagsByTrack.get(track.id)?.get(opts.sceneTagId) ?? 0) : 0,
-    recognition: features?.recognition ?? track.popularity,
+    taste,
+    scene: opts.scene ? sceneFit(opts.scene, index, track, { recognition, taste }, opts.now) : 0,
+    recognition,
     feedback: user.feedback.get(track.id) ?? 0,
     repeatPenalty: REPEAT_PENALTY.max * Math.max(0, 1 - daysSinceSung / REPEAT_PENALTY.windowDays),
   };
@@ -88,6 +91,6 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
     track,
     score,
     breakdown,
-    reasons: buildReasons(index, track, breakdown, user, opts.sceneTagId),
+    reasons: buildReasons(index, track, breakdown, user, opts.scene),
   };
 }

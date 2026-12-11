@@ -133,3 +133,14 @@ class SeedsFromBackupTest(unittest.TestCase):
             {"name": "見つからなかった人", "mbid": None},
         ]}}
         self.assertEqual(sb.new_seeds(backup, ["YOASOBI"]), ["yama"])
+
+
+class ReleaseYearsTest(unittest.TestCase):
+    def test_release_years(self):
+        search = {"recordings": [
+            {"id": "r1", "first-release-date": "2019-12-14"},
+            {"id": "r2", "first-release-date": "2005"},
+            {"id": "r3"},                              # 日付なし
+            {"id": "r4", "first-release-date": ""},
+        ]}
+        self.assertEqual(fm.release_years(search), {"r1": 2019, "r2": 2005})

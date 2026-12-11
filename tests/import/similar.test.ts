@@ -53,7 +53,7 @@ test('withSimilar：似た人の曲が候補に入り、理由は「○○が好
   });
   const u1 = CATALOG.tracks.find((t) => t.id === 'u1')!;
   expect(u.artistWeights.get('a3')).toBe(0.6);
-  expect(scoreTrack(index, u1, u, { sceneTagId: null, now: NOW }).reasons).toContain('アーティスト1が好きなら');
+  expect(scoreTrack(index, u1, u, { scene: null, now: NOW }).reasons).toContain('アーティスト1が好きなら');
 });
 
 test('fetchSimilarArtists：形のおかしい行は捨てて、上位 limit 組', async () => {

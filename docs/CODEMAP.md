@@ -6,7 +6,7 @@
 ## 画面（src/app/）
 | 機能 | ファイル |
 |---|---|
-| ホーム（おすすめ5曲・ほかの曲を出す・開いたときの履歴の取り込み） | app/index.tsx |
+| ホーム（場面の選択・おすすめ5曲・ほかの曲を出す・開いたときの履歴の取り込み） | app/index.tsx |
 | 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
 | 歌った記録をつける | app/sung/[trackId].tsx |
 | 十八番リスト | app/repertoire.tsx |
@@ -29,6 +29,7 @@
 | スコア計算・カタログの索引 | score.ts |
 | 候補集め・5曲の選び方（本命・安全・発見） | recommend.ts |
 | 理由文（「よく聴いている」「○○が好きなら」など） | reasons.ts |
+| 場面モード（場面の一覧・場面ごとの点数） | scenes.ts |
 | 歌った結果 → feedback_score | feedback.ts |
 
 ## 再生履歴・自動追加・似たアーティスト（src/import/）
@@ -84,7 +85,7 @@ catalog.ts（カタログの形）、recommend.ts（UserSignals・スコアの�
 |---|---|
 | 集めるアーティスト（手で編集） | seed_artists.txt |
 | アプリのバックアップ → seed_artists.txt に自動追加分を足す | seeds_from_backup.py |
-| MusicBrainz / ListenBrainz から集めて CSV に | fetch_musicbrainz.py |
+| MusicBrainz / ListenBrainz から集めて CSV に（曲の発売年も） | fetch_musicbrainz.py |
 | CSV → assets/catalog/catalog.json | build_catalog.py |
 | 手で調べた音域（アプリでは使っていない） | ranges.csv |
 | ジャンルの日本語対応表（アプリと共有） | assets/catalog/genre-map.json |

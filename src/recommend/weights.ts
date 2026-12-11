@@ -4,9 +4,16 @@
 export const WEIGHTS = {
   familiarity: 28,
   taste: 24,
-  scene: 12,
+  scene: 20, // 場面を選んだときだけ効く
   recognition: 7,
   feedback: 5,
+} as const;
+
+/** 場面モード：古さは発売から oldFrom 年で 0、oldFull 年で 1。盛り上げたいときのジャンル */
+export const SCENE = {
+  oldFrom: 3,
+  oldFull: 15,
+  hypeGenres: ['ロック', 'パンク', 'メタル', 'ダンス', 'アニソン', 'アイドル', 'ヒップホップ'] as readonly string[],
 } as const;
 
 /** taste の内訳：アーティストの一致とタグのコサイン類似度をこの割合で混ぜる */

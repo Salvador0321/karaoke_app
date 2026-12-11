@@ -6,7 +6,7 @@ import { WEIGHTS } from '@/recommend/weights';
 import { CATALOG, NOW, user } from './fixtures';
 
 const index = indexCatalog(CATALOG);
-const opts = { sceneTagId: null, now: NOW };
+const opts = { scene: null, now: NOW };
 const track = (id: string) => CATALOG.tracks.find((t) => t.id === id)!;
 const ids = (recs: { role: string; track: { id: string } }[]) => recs.map((r) => `${r.role}:${r.track.id}`);
 
@@ -31,16 +31,30 @@ describe('scoreTrack', () => {
     expect(s.breakdown.taste).toBeCloseTo(0.5); // pop が完全一致（0.5 × 1）。scene:friends は比較に入れない
   });
 
-  test('場面を指定すると、その場面タグを持つ曲に点が入る', () => {
-    const withScene = scoreTrack(index, track('k3'), user(), { ...opts, sceneTagId: 'scene:friends' });
+  test('友達と：認知度がそのまま場面の点になる', () => {
+    const withScene = scoreTrack(index, track('k3'), user(), { ...opts, scene: 'friends' });
     const without = scoreTrack(index, track('k3'), user(), opts);
-    expect(withScene.breakdown.scene).toBe(1);
-    expect(withScene.score - without.score).toBeCloseTo(WEIGHTS.scene);
+    expect(withScene.breakdown.scene).toBe(0.5);
+    expect(withScene.score - without.score).toBeCloseTo(WEIGHTS.scene * 0.5);
+    expect(withScene.reasons).toEqual(['よく知っている曲', '誰とでも盛り上がる定番']);
   });
 
-  test('場面の理由文', () => {
-    const s = scoreTrack(index, track('k3'), user(), { ...opts, sceneTagId: 'scene:friends' });
-    expect(s.reasons).toEqual(['よく知っている曲', '友達向けの定番']);
+  test('盛り上げたい：ロックの曲には点が入り、ポップには入らない', () => {
+    const hype = { ...opts, scene: 'hype' as const }; // as const で 'hype' という決まった文字列の型にする
+    expect(scoreTrack(index, track('k1'), user(), hype).breakdown.scene).toBeCloseTo(0.75); // ロック1 ×（0.5 + 0.5 × 認知度0.5）
+    expect(scoreTrack(index, track('k3'), user(), hype).breakdown.scene).toBe(0);
+  });
+
+  test('職場・年上と：古い定番ほど点が高い', () => {
+    const work = { ...opts, scene: 'work' as const };
+    const k1Old = { ...track('k1'), release_year: 2000 };
+    expect(scoreTrack(index, k1Old, user(), work).breakdown.scene).toBeCloseTo(0.5); // 古さ1 × 認知度0.5
+    expect(scoreTrack(index, track('k1'), user(), work).breakdown.scene).toBeLessThan(0.5); // 2020年
+  });
+
+  test('一人で：好みの一致がそのまま場面の点になる', () => {
+    const s = scoreTrack(index, track('k1'), user(), { ...opts, scene: 'solo' });
+    expect(s.breakdown.scene).toBe(s.breakdown.taste);
   });
 
   test('昨日歌った曲は減点、15日前なら減点なし', () => {
