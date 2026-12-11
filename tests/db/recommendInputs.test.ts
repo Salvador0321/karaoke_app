@@ -15,7 +15,6 @@ describe('loadUserSignals', () => {
     expect(u.tagWeights).toEqual(new Map([['genre:ロック', 1]]));
     expect(u.familiarity).toEqual(new Map([['t001', 1]]));
     expect(u.feedback.size).toBe(0);
-    expect(u.vocal).toBeNull();
   });
 
   test('歌った日時は sung_log と last_sung_at の新しいほう', async () => {

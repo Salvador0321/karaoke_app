@@ -6,9 +6,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { artistNames, catalog } from '@/catalog';
 import { NoteStepper } from '@/components/NoteStepper';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { recordSung } from '@/db/sungLog';
+import { MAX_SHIFT, recordSung } from '@/db/sungLog';
 import type { SungResult } from '@/recommend/feedback';
-import { MAX_SHIFT } from '@/vocal/keySuggestion';
 import { formatKeyShift } from '@/vocal/notes';
 
 const RESULTS: { result: SungResult; label: string }[] = [
@@ -17,19 +16,13 @@ const RESULTS: { result: SungResult; label: string }[] = [
   { result: 'hard', label: '難しかった' },
 ];
 
-/** 画面に渡ってきたキーの文字列を -6〜+6 の整数にする。読めなければ原キー */
-function parseShift(raw: string | undefined): number {
-  const n = Number(raw);
-  return Number.isInteger(n) ? Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, n)) : 0;
-}
-
 export default function SungScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  // URL のパラメータは文字列で届く。[trackId] はファイル名の部分、shift はおすすめキー
-  const { trackId, shift } = useLocalSearchParams<{ trackId: string; shift?: string }>();
+  // URL のパラメータは文字列で届く。[trackId] はファイル名の部分
+  const { trackId } = useLocalSearchParams<{ trackId: string }>();
   const track = catalog.tracks.find((t) => t.id === trackId);
-  const [keyShift, setKeyShift] = useState(() => parseShift(shift)); // 関数を渡すと最初の1回だけ計算する
+  const [keyShift, setKeyShift] = useState(0); // 原キーから始める
   const [saving, setSaving] = useState(false);
 
   if (!track) {

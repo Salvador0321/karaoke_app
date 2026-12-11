@@ -10,7 +10,6 @@
 | 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
 | 歌った記録をつける | app/sung/[trackId].tsx |
 | 十八番リスト | app/repertoire.tsx |
-| 音域の入力 | app/vocal.tsx |
 | 聴いている曲（Spotify・ListenBrainz・ファイルの取り込み、書き出しページへのリンク） | app/history.tsx |
 | Spotify ログインから戻る先 | app/spotify-auth.tsx |
 | データの保存と復元 | app/backup.tsx |
@@ -20,8 +19,8 @@
 | 機能 | ファイル |
 |---|---|
 | ☰ メニュー（画面へのリンクはここに足す） | HeaderMenu.tsx |
-| おすすめの1曲カード（理由・キー・歌詞検索リンク） | RecommendationCard.tsx |
-| 選択式の画面の共通部分 / チップ / ボタン / 音の上下ボタン | SelectionScreen.tsx / ChoiceChip.tsx / PrimaryButton.tsx / NoteStepper.tsx |
+| おすすめの1曲カード（理由・歌詞検索リンク） | RecommendationCard.tsx |
+| 選択式の画面の共通部分 / チップ / ボタン / 歌ったキーの上下ボタン | SelectionScreen.tsx / ChoiceChip.tsx / PrimaryButton.tsx / NoteStepper.tsx |
 
 ## 推薦（src/recommend/）
 | 機能 | ファイル |
@@ -55,7 +54,6 @@
 | 自動追加したアーティスト（local_artists） | localArtists.ts |
 | 似たアーティスト（similar_artists） | similar.ts |
 | 歌った記録・十八番 | sungLog.ts |
-| 音域 | vocal.ts |
 | バックアップの書き出し・復元（テーブルを足したら TABLES にも） | backup.ts |
 | DB の型 | types.ts |
 
@@ -67,11 +65,8 @@
 | アーティスト検索・ジャンル順の並べ替え | artistSearch.ts |
 | 最初の設定の曲カードの選び方 | pickCardTracks.ts |
 
-## 音域・キー（src/vocal/）
-| 機能 | ファイル |
-|---|---|
-| キー提案（key_cost） | keySuggestion.ts |
-| 音名 ⇔ MIDI | notes.ts |
+## キーの表示（src/vocal/）
+notes.ts（「原キー」「キー−2」の表示）。歌ったキーの範囲 MAX_SHIFT は db/sungLog.ts
 
 ## 外部 API（src/adapters/）
 | 機能 | ファイル |
@@ -91,7 +86,7 @@ catalog.ts（カタログの形）、recommend.ts（UserSignals・スコアの�
 | アプリのバックアップ → seed_artists.txt に自動追加分を足す | seeds_from_backup.py |
 | MusicBrainz / ListenBrainz から集めて CSV に | fetch_musicbrainz.py |
 | CSV → assets/catalog/catalog.json | build_catalog.py |
-| 手で調べた音域 | ranges.csv |
+| 手で調べた音域（アプリでは使っていない） | ranges.csv |
 | ジャンルの日本語対応表（アプリと共有） | assets/catalog/genre-map.json |
 
 ## そのほか

@@ -84,7 +84,6 @@ test('withHistory：回答と履歴を合わせ、同じものは大きいほう
     familiarity: new Map([['t001', 0.75]]),
     feedback: new Map(),
     lastSungAt: new Map(),
-    vocal: null,
   };
   const merged = withHistory(user, {
     familiarity: new Map([['t001', 0.9], ['t002', 0.6]]),

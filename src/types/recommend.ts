@@ -1,5 +1,3 @@
-import type { ComfortRange, KeySuggestion } from '@/vocal/keySuggestion';
-
 import type { Track } from './catalog';
 
 /** 本命 / 予備1（安全枠） / 予備2（発見枠） */
@@ -12,7 +10,6 @@ export interface UserSignals {
   familiarity: ReadonlyMap<string, number>; // track_id → 0〜1
   feedback: ReadonlyMap<string, number>; // track_id → 0〜1
   lastSungAt: ReadonlyMap<string, Date>; // track_id → 最後に歌った日時
-  vocal: ComfortRange | null; // 快適音域。未入力なら null
   similarVia?: ReadonlyMap<string, string>; // 似たアーティストの artist_id → 元の好きなアーティスト名（? は「無くてもよい」）
 }
 
@@ -20,7 +17,6 @@ export interface UserSignals {
 export interface ScoreBreakdown {
   familiarity: number;
   taste: number;
-  singability: number;
   scene: number;
   recognition: number;
   feedback: number;
@@ -32,8 +28,6 @@ export interface ScoredTrack {
   score: number;
   breakdown: ScoreBreakdown;
   reasons: string[];
-  rangeEstimated: boolean; // 音域データがない、または confidence が低い
-  key: KeySuggestion | null; // おすすめのキー。音域が未入力か、曲の音域データがなければ null
 }
 
 export interface Recommendation extends ScoredTrack {

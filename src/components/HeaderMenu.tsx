@@ -8,7 +8,6 @@ const ITEMS: { label: string; href: Href }[] = [
   { label: 'ホーム（今日のおすすめ）', href: '/' },
   { label: '聴いている曲（Spotify など）', href: '/history' },
   { label: '十八番リスト', href: '/repertoire' },
-  { label: '音域', href: '/vocal' },
   { label: 'データの保存と復元', href: '/backup' },
   { label: '最初の設定をやり直す', href: '/onboarding/genres' },
 ];

@@ -4,7 +4,6 @@
 export const WEIGHTS = {
   familiarity: 28,
   taste: 24,
-  singability: 24,
   scene: 12,
   recognition: 7,
   feedback: 5,
@@ -25,12 +24,6 @@ export const SLOTS = ['main', 'safe', 'safe', 'discovery', 'discovery'] as const
 
 /** familiarity がこれ以上なら「知っている曲」（知ってる = 0.75） */
 export const KNOWN_THRESHOLD = 0.75;
-
-/** 音域の confidence がこれ未満なら「音域は推定」と表示する */
-export const LOW_CONFIDENCE = 0.5;
-
-/** singability = max(0, 1 − key_cost / これ)。例：中心が3半音ずれる → 0.8、4半音はみ出す → ほぼ 0 */
-export const SINGABILITY_COST_SCALE = 15;
 
 /** 歌った後の手応えを feedback_score（0〜1）に換算する値 */
 export const RESULT_SCORE = { great: 1, ok: 0.6, hard: 0.2 } as const;
