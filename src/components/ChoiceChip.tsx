@@ -5,14 +5,15 @@ type Props = {
   label: string;
   selected: boolean;
   onPress: () => void; // 引数なし・戻り値なしの関数
+  single?: boolean; // 1つだけ選ぶ（読み上げではラジオボタン）
 };
 
-/** 複数選択用のチップ。読み上げ機能ではチェックボックスとして扱われる */
-export function ChoiceChip({ label, selected, onPress }: Props) {
+/** 選択用のチップ。読み上げ機能ではチェックボックス（single ならラジオボタン）として扱われる */
+export function ChoiceChip({ label, selected, onPress, single = false }: Props) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="checkbox"
+      accessibilityRole={single ? 'radio' : 'checkbox'}
       accessibilityState={{ checked: selected }}
       style={[styles.chip, selected && styles.selected]}
     >

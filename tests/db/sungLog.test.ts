@@ -73,9 +73,9 @@ test('歌った直後は、その曲が本命から外れる（記録が推薦�
   for (const id of ['t002', 't010', 't019']) await saveTrackAnswer(db, id, 'canSing');
   const index = indexCatalog(catalog);
 
-  const before = recommend(index, await loadUserSignals(db), { sceneTagId: null, now: day(5) })[0].track.id;
+  const before = recommend(index, await loadUserSignals(db), { scene: null, now: day(5) })[0].track.id;
   await recordSung(db, { trackId: before, keyShift: 0, result: 'great', now: day(5) });
-  const after = recommend(index, await loadUserSignals(db), { sceneTagId: null, now: day(5) })[0].track.id;
+  const after = recommend(index, await loadUserSignals(db), { scene: null, now: day(5) })[0].track.id;
 
   expect(after).not.toBe(before);
 });

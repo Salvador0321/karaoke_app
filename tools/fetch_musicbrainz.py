@@ -142,7 +142,17 @@ def _range_columns(row):
     }
 
 
-def build_rows(artists, ranges_by_track):
+def release_years(search_json):
+    """MusicBrainz の録音検索の結果 → {録音の MBID: 最初に出た年}。日付がない録音は入れない"""
+    years = {}
+    for r in search_json.get("recordings", []):
+        date = r.get("first-release-date") or ""
+        if r.get("id") and date[:4].isdigit():
+            years[r["id"]] = int(date[:4])
+    return years
+
+
+def build_rows(artists, ranges_by_track, years=None):
     """取得したアーティスト（とその曲・ジャンル）から artists.csv / catalog.csv の行を作る"""
     max_count = max((r.get("total_listen_count") or 0 for a in artists for r in a["recordings"]), default=0)
     artist_rows, track_rows, seen = [], [], set()
@@ -160,7 +170,7 @@ def build_rows(artists, ranges_by_track):
                 "id": r["recording_mbid"],
                 "title": r["recording_name"],
                 "artists": mb["id"],
-                "release_year": "",
+                "release_year": (years or {}).get(r["recording_mbid"], ""),
                 "popularity": pop,
                 "genres": genres,
                 "moods": "",
@@ -255,6 +265,23 @@ def fetch_artist(client, name):
     }
 
 
+YEAR_BATCH = 50  # 1回の検索でまとめて調べる曲数（URL が長くなりすぎない数）
+
+
+def fetch_release_years(client, recording_ids):
+    """曲の発売年を、録音検索で YEAR_BATCH 曲ずつまとめて取る（1曲ずつ引くより何十倍も速い）"""
+    ids = sorted(recording_ids)  # 並びを固定して、2回目はキャッシュに当たるようにする
+    years = {}
+    for i in range(0, len(ids), YEAR_BATCH):
+        batch = ids[i:i + YEAR_BATCH]
+        query = urllib.parse.urlencode({"query": " OR ".join(f"rid:{x}" for x in batch), "limit": 100, "fmt": "json"})
+        try:
+            years.update(release_years(client.get_json(f"{MB_API}/recording/?{query}")))
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            print(f"  発売年の取得に失敗したので飛ばします（再実行で続きから）: {e}", flush=True)
+    return years
+
+
 def _write_csv(path, rows, fieldnames):
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames)
@@ -285,7 +312,9 @@ def main():
             seen.add(a["artist"]["id"])
             fetched.append(a)
 
-    artist_rows, track_rows = build_rows(fetched, ranges)
+    print("曲の発売年を調べます", flush=True)
+    years = fetch_release_years(client, {r["recording_mbid"] for a in fetched for r in a["recordings"]})
+    artist_rows, track_rows = build_rows(fetched, ranges, years)
     _write_csv(ARTISTS_CSV, artist_rows, ["id", "name", "country", "debut_year"])
     _write_csv(TRACKS_CSV, track_rows, list(track_rows[0].keys()) if track_rows else [])
     print(f"アーティスト {len(artist_rows)}、曲 {len(track_rows)} を書き出しました。")
