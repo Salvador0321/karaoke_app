@@ -1,4 +1,4 @@
-import { chooseArtist, fetchSingles, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
+import { chooseArtist, fetchSingles, singleTitles, type LocalArtist, lookupArtist, mapGenres, searchQuery } from '@/adapters/musicbrainz';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { replaceEvidence } from '@/db/history';
 import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
@@ -65,6 +65,17 @@ describe('MusicBrainz の純粋な関数', () => {
     expect(await fetchSingles('mbX', { fetchFn: f, sleep: noWait })).toEqual(['曲A', '曲B']);
     expect(calls[0]).toContain('artist=mbX');
     expect(calls[0]).toContain('type=single');
+  });
+
+  test('singleTitles：同じ日の日本語題名があるローマ字版は除き、別の日の英語題名は残す', () => {
+    expect(
+      singleTitles([
+        { title: '踊り子', 'first-release-date': '2021-11-17' },
+        { title: 'odoriko', 'first-release-date': '2021-11-17' },
+        { title: 'Tokimeki', 'first-release-date': '2021-09-22' },
+        { title: 'benefits' }, // 日付なしは残す
+      ]),
+    ).toEqual(['踊り子', 'Tokimeki', 'benefits']);
   });
 
   test('lookupArtist：検索→詳細の2回通信。見つからなければ mbid は null', async () => {

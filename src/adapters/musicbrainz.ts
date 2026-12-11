@@ -96,8 +96,23 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  */
 export async function fetchSingles(mbid: string, opts: LookupOptions = {}): Promise<string[]> {
   const params = new URLSearchParams({ artist: mbid, type: 'single', limit: '100', fmt: 'json' });
-  const res = await getJson<{ 'release-groups'?: { title: string; 'secondary-types'?: string[] }[] }>(`${API}/release-group?${params}`, opts);
-  return (res['release-groups'] ?? []).filter((g) => (g['secondary-types'] ?? []).length === 0).map((g) => g.title);
+  const res = await getJson<{ 'release-groups'?: MbSingle[] }>(`${API}/release-group?${params}`, opts);
+  return singleTitles(res['release-groups'] ?? []);
+}
+
+type MbSingle = { title: string; 'secondary-types'?: string[]; 'first-release-date'?: string };
+
+const hasJapanese = (s: string) => /[぀-ヿ一-鿿]/.test(s); // ひらがな・カタカナ・漢字
+
+/**
+ * シングルの一覧から題名を取り出す。リミックス・ライブなど（secondary-types がある）は除く。
+ * 同じ日に日本語の題名のシングルがある英字だけの題名は、ローマ字版の重複（「踊り子」と「odoriko」など）とみなして除く。
+ * shortcut: 同じ日に別の曲を英語の題名で出していても消える。目立ったら題名の読みで比べる
+ */
+export function singleTitles(groups: readonly MbSingle[]): string[] {
+  const main = groups.filter((g) => (g['secondary-types'] ?? []).length === 0);
+  const japaneseDates = new Set(main.filter((g) => hasJapanese(g.title) && g['first-release-date']).map((g) => g['first-release-date']));
+  return main.filter((g) => hasJapanese(g.title) || !japaneseDates.has(g['first-release-date'])).map((g) => g.title);
 }
 
 /** 名前で検索して本人を選び、ジャンルを取る（2回通信する）。通信に失敗したら例外（見つからなかった扱いにはしない） */

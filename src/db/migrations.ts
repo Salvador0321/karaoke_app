@@ -124,6 +124,9 @@ export const MIGRATIONS: readonly string[] = [
 
   // v5: 自動追加したアーティストのシングルの題名（JSON の配列）。NULL は「まだ取っていない」
   `ALTER TABLE local_artists ADD COLUMN singles_json TEXT;`,
+
+  // v6: ローマ字版の重複を除くようにしたので、保存済みのシングルを取り直させる
+  `UPDATE local_artists SET singles_json = NULL;`,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;
