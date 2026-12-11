@@ -5,11 +5,10 @@
 
 ## 公開までの手順
 
-### 1. SQLite 用のヘッダーを Safari に対応した値に変える（必須）
+### 1. SQLite 用のヘッダーを Safari に対応した値に変える（済：2026-12-08、feature/web-prep）
 
 Web 版の SQLite（expo-sqlite）は SharedArrayBuffer を使うので、ページに COOP / COEP ヘッダーが要る。
-今は `Cross-Origin-Embedder-Policy: credentialless` にしているが、**iPhone の Safari はこの値に対応していない**。
-このままだと iPhone で保存（SQLite）が動かない可能性が高い。PC の Chrome は対応しているので、今まで気づかなかった。
+前は `Cross-Origin-Embedder-Policy: credentialless` にしていたが、**iPhone の Safari はこの値に対応していない**ので `require-corp` に変えた。
 
 - 変更する場所（2か所とも同じ値にする）
   - `app.json` の `plugins` → `expo-router` → `headers`（公開先で付くヘッダー）
@@ -18,13 +17,13 @@ Web 版の SQLite（expo-sqlite）は SharedArrayBuffer を使うので、ペー
 - `require-corp` でも、Spotify・ListenBrainz・MusicBrainz への通信は CORS に対応しているので動くはず（**未確認**）
 - 変えたら PC の Chrome でも一通り動くか確かめる（ログイン、読み込み、ファイル取り込み、自動追加）
 
-### 2. ホーム画面に追加したときの見た目を整える
+### 2. ホーム画面に追加したときの見た目を整える（済：manifest・アイコン・案内・バックアップ。アイコンはまだ Expo の初期のもの）
 
 Safari は7日間開かれなかったサイトのデータを消すことがある。ホーム画面に追加した Web アプリは別扱いになると言われているので、ホーム画面に追加して使ってもらう前提にする。
 
-- アプリ名・アイコン・テーマ色（Web の manifest と apple-touch-icon）を用意する
-- 「聴いている曲」画面などに「ホーム画面に追加して使ってください」の案内を出す
-- 念のため、データの書き出し（バックアップ）と読み込みの機能も作っておくと安心
+- アプリ名・アイコン・テーマ色：`public/manifest.json`・`public/icon-*.png`・`public/apple-touch-icon.png`、`src/app/+html.tsx` で読み込む
+- 案内とバックアップ：☰ →「データの保存と復元」（`src/app/backup.tsx`、`src/db/backup.ts`）。Spotify のログイン情報はファイルに入れない
+- 残り：アプリのアイコンを自分のものにする（`assets/images/icon.png` を差し替え、public/ の3つも作り直す）
 
 ### 3. ホスティング先に公開する
 

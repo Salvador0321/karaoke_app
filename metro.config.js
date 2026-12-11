@@ -7,10 +7,10 @@ const config = getDefaultConfig(__dirname);
 // SQLite の本体（wasm）を読み込めるようにする
 config.resolver.assetExts.push('wasm');
 
-// SharedArrayBuffer を使えるようにするヘッダー（開発サーバー用）
+// SharedArrayBuffer を使えるようにするヘッダー（開発サーバー用。iPhone の Safari は credentialless に非対応なので require-corp）
 config.server.enhanceMiddleware = (middleware) => {
   return (req, res, next) => {
-    res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     middleware(req, res, next);
   };
