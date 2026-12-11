@@ -1,7 +1,7 @@
-import { Redirect, Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -14,11 +14,10 @@ import { recommend } from '@/recommend/recommend';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
-type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'ready'; recs: Recommendation[]; hasVocal: boolean };
+type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'ready'; recs: Recommendation[] };
 
 export default function Home() {
   const db = useSQLiteContext();
-  const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
   // これまでに出した曲（「ほかの曲を出す」で同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
   const seen = useRef(new Set<string>());
@@ -32,7 +31,7 @@ export default function Home() {
       // 除いたはずの曲が出た ＝ 候補を一周した。出した曲の記録を最初からにする
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
       for (const r of recs) seen.current.add(r.track.id);
-      setState({ kind: 'ready', recs, hasVocal: user.vocal !== null });
+      setState({ kind: 'ready', recs });
     },
     [db],
   );
@@ -60,12 +59,6 @@ export default function Home() {
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
       <Stack.Screen options={{ title: '今日のおすすめ' }} />
-      {!state.hasVocal && (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>音域を入れると、曲ごとに歌いやすいキーを提案します。</Text>
-          <PrimaryButton label="音域を設定する" onPress={() => router.push('/vocal')} />
-        </View>
-      )}
       <PrimaryButton label="↻ ほかの曲を出す" variant="secondary" onPress={() => load(new Set(seen.current))} />
       {state.recs.length === 0 ? (
         <Text style={styles.empty}>おすすめできる曲が見つかりませんでした。</Text>
@@ -81,6 +74,4 @@ const styles = StyleSheet.create({
   screen: { backgroundColor: '#F6F6F9' },
   content: { padding: 16, gap: 12 },
   empty: { fontSize: 16, color: '#333333', textAlign: 'center', marginVertical: 24 },
-  banner: { gap: 10, padding: 16, borderRadius: 16, backgroundColor: '#E8F4EC' },
-  bannerText: { fontSize: 15, color: '#1F3B2A' },
 });

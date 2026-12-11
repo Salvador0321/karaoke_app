@@ -1,7 +1,9 @@
 import { isSungResult, nextFamiliarity, nextFeedbackScore, type SungResult } from '@/recommend/feedback';
-import { MAX_SHIFT } from '@/vocal/keySuggestion';
 
 import type { Db } from './types';
+
+/** 歌ったキーとして記録できる幅（原キーから ±この半音数） */
+export const MAX_SHIFT = 6;
 
 export interface SungEntry {
   trackId: string;

@@ -90,7 +90,7 @@ export default function BackupScreen() {
       <View style={styles.card}>
         <Text style={styles.heading}>保存する</Text>
         <Text style={styles.hint}>
-          最初の設定・聴いている曲・歌った記録・音域などを1つのファイルに保存します。ファイルは端末に残るだけで、どこにも送りません。Spotify のログイン情報は入れないので、復元したあとはもう一度 Spotify につないでください。
+          最初の設定・聴いている曲・歌った記録などを1つのファイルに保存します。ファイルは端末に残るだけで、どこにも送りません。Spotify のログイン情報は入れないので、復元したあとはもう一度 Spotify につないでください。
         </Text>
         <PrimaryButton label="ファイルに保存する" onPress={save} disabled={busy} />
       </View>
