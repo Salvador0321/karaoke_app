@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const ITEMS: { label: string; href: Href }[] = [
   { label: 'ホーム（今日のおすすめ）', href: '/' },
   { label: '聴いている曲（Spotify など）', href: '/history' },
+  { label: 'グループ（友達と）', href: '/group' },
   { label: 'おすすめの履歴', href: '/recommendations' },
   { label: '十八番リスト', href: '/repertoire' },
   { label: 'データの保存と復元', href: '/backup' },

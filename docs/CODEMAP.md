@@ -10,6 +10,7 @@
 | 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
 | 歌った記録をつける | app/sung/[trackId].tsx |
 | 十八番リスト | app/repertoire.tsx |
+| グループ（リンクを送り合う・メンバー全員向けのおすすめ） | app/group.tsx |
 | おすすめの履歴（前に出た曲から「歌った！」） | app/recommendations.tsx |
 | 聴いている曲（Spotify・ListenBrainz・ファイルの取り込み、書き出しページへのリンク） | app/history.tsx |
 | Spotify ログインから戻る先 | app/spotify-auth.tsx |
@@ -46,9 +47,16 @@
 | 似たアーティストの重みづけ（純粋な関数） | similar.ts |
 | 推薦に渡すユーザーデータをまとめて読む（回答＋履歴＋似た人） | userSignals.ts |
 
+## グループモード（src/group/、純粋な関数）
+| 機能 | ファイル |
+|---|---|
+| メンバー情報・リンクの中身の作成と読み取り | member.ts |
+| メンバー全員向けの曲選び・重み | recommend.ts |
+
 ## DB（src/db/）
 | 機能 | ファイル |
 |---|---|
+| グループのメンバー（app_settings の group_members） | group.ts |
 | テーブル定義・マイグレーション（バージョンを上げるならここ） | migrations.ts |
 | 最初の設定の回答・familiarity の値 | preferences.ts |
 | 回答から推薦の入力を作る | recommendInputs.ts |

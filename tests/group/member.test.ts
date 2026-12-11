@@ -1,0 +1,39 @@
+import { decodeMember, encodeMember, keyOf, LIMITS, memberFromUser } from '@/group/member';
+
+const id = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+
+test('keyOf：MBID の先頭8文字。MBID でない ID（端末内の曲）は null', () => {
+  expect(keyOf('ABCDEF12-0000-4000-8000-000000000000')).toBe('abcdef12');
+  expect(keyOf('local:x:y')).toBeNull();
+});
+
+test('memberFromUser：歌える・知っている・好きなアーティストに分け、端末内の曲は入れない', () => {
+  const m = memberFromUser('たろう', {
+    familiarity: new Map([[id(1), 1], [id(2), 0.75], [id(3), 0.2], ['local:a:b', 1]]),
+    artistWeights: new Map([[id(9), 1], [id(8), 0.1]]),
+  });
+  expect([...m.sing]).toEqual(['00000001']);
+  expect([...m.know]).toEqual(['00000002']);
+  expect([...m.artists]).toEqual(['00000009']);
+});
+
+test('encode → decode で元に戻る（日本語の名前も）', () => {
+  const m = { name: 'はなこ🎤', sing: new Set(['00000001', 'abcdef12']), know: new Set(['00000002']), artists: new Set(['ffffffff']) };
+  const code = encodeMember(m);
+  expect(code).toMatch(/^[A-Za-z0-9_-]+$/); // URL にそのまま入れられる文字だけ
+  expect(decodeMember(code)).toEqual(m);
+});
+
+test('上限いっぱいでもリンクは 3000 文字以内', () => {
+  const keys = (n: number, off: number) => new Set(Array.from({ length: n }, (_, i) => String(i + off).padStart(8, '0')));
+  const m = { name: 'あ'.repeat(20), sing: keys(LIMITS.sing, 0), know: keys(LIMITS.know, 1000), artists: keys(LIMITS.artists, 5000) };
+  expect(encodeMember(m).length).toBeLessThan(3000);
+});
+
+test('壊れた・別物のリンクはエラー', () => {
+  const good = encodeMember({ name: 'a', sing: new Set(['00000001']), know: new Set(), artists: new Set() });
+  expect(() => decodeMember('!!!')).toThrow('リンクが壊れている');
+  expect(() => decodeMember(good.slice(0, -3))).toThrow('リンクが壊れている'); // 途中で切れた
+  expect(() => decodeMember(good + 'AAAA')).toThrow('リンクが壊れている'); // 余分なデータ
+  expect(() => decodeMember(btoa('\u0002abc'))).toThrow('リンクが壊れている'); // 版が違う
+});
