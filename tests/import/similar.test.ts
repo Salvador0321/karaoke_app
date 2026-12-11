@@ -1,7 +1,7 @@
 import { fetchSimilarArtists } from '@/adapters/listenbrainz';
 import { loadLocalArtists } from '@/db/localArtists';
 import { loadSimilarArtists, saveSimilarArtists } from '@/db/similar';
-import { addMissingArtists, refreshSimilarArtists } from '@/import/autoAdd';
+import { addMissingArtists, refreshSimilarArtists, staleSimilarReferences } from '@/import/autoAdd';
 import { referenceArtists, similarArtistSignals, withSimilar } from '@/import/similar';
 import { indexCatalog, scoreTrack } from '@/recommend/score';
 
@@ -77,7 +77,9 @@ describe('DB と通信', () => {
   test('refreshSimilarArtists：取って保存し、30日以内は取り直さない', async () => {
     const { db } = await dbLikingRef();
     const { f, calls } = jsonFetch([['similar-artists', [{ artist_mbid: id(10), name: '似てる人', score: 5 }]]]);
+    expect(await staleSimilarReferences(db, NOW)).toEqual([REF]); // 最初の設定で選んだ人も対象
     expect(await refreshSimilarArtists(db, NOW, f)).toEqual([]);
+    expect(await staleSimilarReferences(db, NOW)).toEqual([]);
     expect((await loadSimilarArtists(db)).get(REF)?.similar).toEqual([{ mbid: id(10), name: '似てる人', score: 5 }]);
     await refreshSimilarArtists(db, new Date('2026-12-20T00:00:00Z'), f);
     expect(calls).toHaveLength(1);

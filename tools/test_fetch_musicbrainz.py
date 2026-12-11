@@ -121,3 +121,15 @@ class TestFetchMusicBrainz(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SeedsFromBackupTest(unittest.TestCase):
+    def test_new_seeds(self):
+        import seeds_from_backup as sb
+        backup = {"tables": {"local_artists": [
+            {"name": "ＹＯＡＳＯＢＩ", "mbid": "m1"},   # 表記ゆれでも既にいる人は足さない
+            {"name": "yama", "mbid": "m2"},
+            {"name": "yama", "mbid": "m2"},           # 重複は1回
+            {"name": "見つからなかった人", "mbid": None},
+        ]}}
+        self.assertEqual(sb.new_seeds(backup, ["YOASOBI"]), ["yama"])

@@ -7,7 +7,7 @@ import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
 import { isOnboarded } from '@/db/preferences';
-import { runAutoAdd } from '@/import/autoAdd';
+import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
 import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
@@ -45,8 +45,9 @@ export default function Home() {
       load();
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
-          if (!r.synced) return;
-          await runAutoAdd(db); // カタログにいないアーティストと、聴いた曲を足す
+          // 履歴をつないでいない人も、最初の設定で選んだ人の似たアーティストは取る（取り直しは30日ごと）
+          if (!r.synced && (await staleSimilarReferences(db, new Date())).length === 0) return;
+          await runAutoAdd(db); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
           await load();
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す

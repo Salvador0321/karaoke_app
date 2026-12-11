@@ -86,19 +86,23 @@ export function musicBrainzOptions(): LookupOptions | null {
 
 export const NO_CONTACT_MESSAGE = '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください';
 
+/** 似たアーティストをまだ取っていない（か古くなった）好きな人の MBID */
+export async function staleSimilarReferences(db: Db, now: Date): Promise<string[]> {
+  const { base } = await loadRecommendUser(db);
+  const saved = await loadSimilarArtists(db);
+  const maxAgeMs = SIMILAR.refreshDays * 24 * 60 * 60 * 1000;
+  return referenceArtists(base.artistWeights).filter((id) => {
+    const e = saved.get(id);
+    return !e || now.getTime() - e.fetchedAt.getTime() > maxAgeMs;
+  });
+}
+
 /**
  * 好きな人の上位数組について、似たアーティストを ListenBrainz から取って保存する（一度取った人は SIMILAR.refreshDays 日は取り直さない）。
  * 失敗したらそこで止め、エラー文を返す（残りは次回）
  */
 export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof fetch = fetch): Promise<string[]> {
-  const { base } = await loadRecommendUser(db);
-  const saved = await loadSimilarArtists(db);
-  const maxAgeMs = SIMILAR.refreshDays * 24 * 60 * 60 * 1000;
-  const stale = referenceArtists(base.artistWeights).filter((id) => {
-    const e = saved.get(id);
-    return !e || now.getTime() - e.fetchedAt.getTime() > maxAgeMs;
-  });
-  for (const id of stale) {
+  for (const id of await staleSimilarReferences(db, now)) {
     try {
       await saveSimilarArtists(db, id, await fetchSimilarArtists(id, SIMILAR.similarPerArtist, fetchFn), now);
     } catch (e) {
