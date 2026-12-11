@@ -122,7 +122,12 @@ export async function lookupArtist(name: string, opts: LookupOptions = {}): Prom
   const chosen = chooseArtist(found.artists ?? [], name);
   const lookupKey = normalizeForSearch(name);
   if (!chosen) return { lookupKey, mbid: null, name, country: null, genres: [] };
-  const detail = await getJson<MbArtist>(`${API}/artist/${chosen.id}?inc=genres&fmt=json`, opts);
+  return lookupArtistById(chosen.id, lookupKey, opts);
+}
+
+/** MBID が分かっている人の詳細とジャンルを取る（1回通信）。似たアーティストの自動追加で使う */
+export async function lookupArtistById(mbid: string, lookupKey: string, opts: LookupOptions = {}): Promise<LocalArtist> {
+  const detail = await getJson<MbArtist>(`${API}/artist/${mbid}?inc=genres&fmt=json`, opts);
   return {
     lookupKey,
     mbid: detail.id,

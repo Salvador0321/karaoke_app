@@ -23,6 +23,8 @@ function reasonText(
       return b.familiarity >= 1 ? '歌えると回答' : 'よく知っている曲';
     case 'taste': {
       const likedArtist = track.artist_ids.find((id) => (user.artistWeights.get(id) ?? 0) > 0);
+      const via = likedArtist && user.similarVia?.get(likedArtist);
+      if (via) return `${via}が好きなら`;
       if (likedArtist) return `好きな${index.artistNameById.get(likedArtist)}の曲`;
       const genre = [...(index.tagsByTrack.get(track.id) ?? [])]
         .filter(([id]) => (user.tagWeights.get(id) ?? 0) > 0)

@@ -66,3 +66,25 @@ export async function fetchListenBrainz(user: string, now: Date, f: Fetch = fetc
     })),
   ];
 }
+
+export interface SimilarArtist {
+  mbid: string;
+  name: string;
+  score: number; // 似ている度合い（大きいほど似ている。単位はなく、同じ一覧の中で比べる）
+}
+
+// ListenBrainz のサイトが使っているのと同じ計算方法。labs（実験中）の API なので、変わったらここを直す
+const SIMILAR_API = 'https://labs.api.listenbrainz.org/similar-artists/json';
+const SIMILAR_ALGORITHM = 'session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30';
+
+/** 似たアーティスト（似ている順に limit 組）。トークン不要。1回に1組しか聞けない */
+export async function fetchSimilarArtists(mbid: string, limit: number, f: Fetch = fetch): Promise<SimilarArtist[]> {
+  const params = new URLSearchParams({ artist_mbids: mbid, algorithm: SIMILAR_ALGORITHM });
+  const res = await f(`${SIMILAR_API}?${params}`);
+  if (!res.ok) throw new Error(`ListenBrainz（似たアーティスト）: ${res.status}`);
+  const rows = (await res.json()) as { artist_mbid?: string; name?: string; score?: number }[];
+  return rows
+    .filter((r) => typeof r.artist_mbid === 'string' && typeof r.name === 'string' && typeof r.score === 'number')
+    .slice(0, limit)
+    .map((r) => ({ mbid: r.artist_mbid!, name: r.name!, score: r.score! })); // ! は「上の filter で確かめたので undefined ではない」
+}

@@ -4,15 +4,11 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
-import { artistAliases } from '@/catalog';
-import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
-import { loadEvidence } from '@/db/history';
 import { isOnboarded } from '@/db/preferences';
-import { loadUserSignals } from '@/db/recommendInputs';
-import { runAutoAdd } from '@/import/autoAdd';
-import { deriveHistory, withHistory } from '@/import/history';
+import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
+import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
 import type { Recommendation } from '@/types/recommend';
@@ -31,9 +27,7 @@ export default function Home() {
   const load = useCallback(
     async (exclude: ReadonlySet<string> = new Set()) => {
       if (!(await isOnboarded(db))) return setState({ kind: 'notOnboarded' });
-      const index = getCatalogIndex();
-      const history = deriveHistory(index, await loadEvidence(db), artistAliases);
-      const user = withHistory(await loadUserSignals(db), history);
+      const { index, user } = await loadRecommendUser(db);
       const recs = recommend(index, user, { sceneTagId: null, now: new Date(), exclude });
       // 除いたはずの曲が出た ＝ 候補を一周した。出した曲の記録を最初からにする
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
@@ -51,8 +45,9 @@ export default function Home() {
       load();
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
-          if (!r.synced) return;
-          await runAutoAdd(db); // カタログにいないアーティストと、聴いた曲を足す
+          // 履歴をつないでいない人も、最初の設定で選んだ人の似たアーティストは取る（取り直しは30日ごと）
+          if (!r.synced && (await staleSimilarReferences(db, new Date())).length === 0) return;
+          await runAutoAdd(db); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
           await load();
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す

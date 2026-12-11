@@ -1,0 +1,101 @@
+# 機能 → ファイル 対応表
+
+作業の前に、ここで触るファイルの見当をつける。ファイルを足した・動かしたら、この表も直す。
+（`src/` 以下。テストは同じ名前で `tests/` にある。例：src/import/similar.ts → tests/import/similar.test.ts）
+
+## 画面（src/app/）
+| 機能 | ファイル |
+|---|---|
+| ホーム（おすすめ5曲・ほかの曲を出す・開いたときの履歴の取り込み） | app/index.tsx |
+| 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
+| 歌った記録をつける | app/sung/[trackId].tsx |
+| 十八番リスト | app/repertoire.tsx |
+| 音域の入力 | app/vocal.tsx |
+| 聴いている曲（Spotify・ListenBrainz・ファイルの取り込み、書き出しページへのリンク） | app/history.tsx |
+| Spotify ログインから戻る先 | app/spotify-auth.tsx |
+| データの保存と復元 | app/backup.tsx |
+| 全体の枠・DB の初期化 / Web の HTML（manifest など） | app/_layout.tsx / app/+html.tsx |
+
+## 部品（src/components/）
+| 機能 | ファイル |
+|---|---|
+| ☰ メニュー（画面へのリンクはここに足す） | HeaderMenu.tsx |
+| おすすめの1曲カード（理由・キー・歌詞検索リンク） | RecommendationCard.tsx |
+| 選択式の画面の共通部分 / チップ / ボタン / 音の上下ボタン | SelectionScreen.tsx / ChoiceChip.tsx / PrimaryButton.tsx / NoteStepper.tsx |
+
+## 推薦（src/recommend/）
+| 機能 | ファイル |
+|---|---|
+| 重み・定数（WEIGHTS, SLOTS, HISTORY, SIMILAR, LOCAL_TRACK など） | weights.ts |
+| スコア計算・カタログの索引 | score.ts |
+| 候補集め・5曲の選び方（本命・安全・発見） | recommend.ts |
+| 理由文（「よく聴いている」「○○が好きなら」など） | reasons.ts |
+| 歌った結果 → feedback_score | feedback.ts |
+
+## 再生履歴・自動追加・似たアーティスト（src/import/）
+| 機能 | ファイル |
+|---|---|
+| つないだサービスから取り込む（1時間に1回） | sync.ts |
+| 履歴とカタログの突き合わせ・再生の点数（log1p・減衰）・曲名の掃除 | history.ts |
+| Spotify のエクスポートファイル | spotifyFile.ts |
+| Apple Music の CSV・YouTube Music の Takeout | otherFiles.ts（CSV の読み方は csv.ts） |
+| ファイル取り込みの入口（どのサービスか判定） | fileImport.ts |
+| 自動追加（MusicBrainz で調べる・シングル・似た人の取得・手動追加） | autoAdd.ts |
+| 自動追加した人と曲を端末のカタログにする（純粋な関数） | localCatalog.ts |
+| 似たアーティストの重みづけ（純粋な関数） | similar.ts |
+| 推薦に渡すユーザーデータをまとめて読む（回答＋履歴＋似た人） | userSignals.ts |
+
+## DB（src/db/）
+| 機能 | ファイル |
+|---|---|
+| テーブル定義・マイグレーション（バージョンを上げるならここ） | migrations.ts |
+| 最初の設定の回答・familiarity の値 | preferences.ts |
+| 回答から推薦の入力を作る | recommendInputs.ts |
+| 再生履歴の証拠（listening_evidence） | history.ts |
+| 自動追加したアーティスト（local_artists） | localArtists.ts |
+| 似たアーティスト（similar_artists） | similar.ts |
+| 歌った記録・十八番 | sungLog.ts |
+| 音域 | vocal.ts |
+| バックアップの書き出し・復元（テーブルを足したら TABLES にも） | backup.ts |
+| DB の型 | types.ts |
+
+## カタログ（src/catalog/）
+| 機能 | ファイル |
+|---|---|
+| 同梱カタログの読み込み・bundledCatalog・自動追加分の合流 | index.ts |
+| 索引の使い回し | catalogIndex.ts |
+| アーティスト検索・ジャンル順の並べ替え | artistSearch.ts |
+| 最初の設定の曲カードの選び方 | pickCardTracks.ts |
+
+## 音域・キー（src/vocal/）
+| 機能 | ファイル |
+|---|---|
+| キー提案（key_cost） | keySuggestion.ts |
+| 音名 ⇔ MIDI | notes.ts |
+
+## 外部 API（src/adapters/）
+| 機能 | ファイル |
+|---|---|
+| Spotify（API・ログイン前半 / トークン交換と保存） | spotify.ts / spotifyLogin.ts |
+| ListenBrainz（公開統計・似たアーティスト） | listenbrainz.ts |
+| MusicBrainz（アーティスト検索・詳細・シングル） | musicbrainz.ts |
+| 歌詞検索リンク | lyricsSearch.ts |
+
+## 型（src/types/）
+catalog.ts（カタログの形）、recommend.ts（UserSignals・スコアの内訳）
+
+## カタログ整備（tools/、Python）
+| 機能 | ファイル |
+|---|---|
+| 集めるアーティスト（手で編集） | seed_artists.txt |
+| アプリのバックアップ → seed_artists.txt に自動追加分を足す | seeds_from_backup.py |
+| MusicBrainz / ListenBrainz から集めて CSV に | fetch_musicbrainz.py |
+| CSV → assets/catalog/catalog.json | build_catalog.py |
+| 手で調べた音域 | ranges.csv |
+| ジャンルの日本語対応表（アプリと共有） | assets/catalog/genre-map.json |
+
+## そのほか
+- Web の COOP/COEP ヘッダー：metro.config.js, app.json
+- ホーム画面用の manifest・アイコン：public/
+- Web 版の公開手順：docs/DEPLOY.md
+- テスト用の DB / 固定カタログ：tests/helpers/testDb.ts, tests/fixtures/, tests/recommend/fixtures.ts
