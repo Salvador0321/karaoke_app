@@ -67,3 +67,9 @@ export const HISTORY = {
  */
 // singlePopularity：聴いていないがシングルとして出ている曲（代表曲の代わり）。人気の数字がないので、聴いた曲より少し上の固定値
 export const LOCAL_TRACK = { popularity: 0.3, singlePopularity: 0.5, difficulty: 0.5, energy: 0.5 } as const;
+
+/**
+ * 似たアーティスト（ListenBrainz）。好きな人の上位 references 組それぞれに、似た人を similarPerArtist 組まで使う。
+ * 似た人の重み = 元の人の重み × factor × (似ている度合い ÷ その一覧の最大)。好きな人本人よりは必ず低くなる
+ */
+export const SIMILAR = { references: 5, similarPerArtist: 15, factor: 0.6, refreshDays: 30, addPerRun: 5 } as const;

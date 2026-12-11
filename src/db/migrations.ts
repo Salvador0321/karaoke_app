@@ -127,6 +127,15 @@ export const MIGRATIONS: readonly string[] = [
 
   // v6: ローマ字版の重複を除くようにしたので、保存済みのシングルを取り直させる
   `UPDATE local_artists SET singles_json = NULL;`,
+
+  // v7: 似たアーティスト（ListenBrainz）。元のアーティスト1組につき1行、似た人の一覧は JSON
+  `
+  CREATE TABLE similar_artists (
+    reference_mbid TEXT PRIMARY KEY,
+    similar_json   TEXT NOT NULL,
+    fetched_at     TEXT NOT NULL
+  );
+  `,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

@@ -1,15 +1,20 @@
 import { Platform } from 'react-native';
 
-import { fetchSingles, type LocalArtist, type LookupOptions, lookupArtist, MB_CONTACT } from '@/adapters/musicbrainz';
+import { fetchSimilarArtists } from '@/adapters/listenbrainz';
+import { fetchSingles, type LocalArtist, type LookupOptions, lookupArtist, lookupArtistById, MB_CONTACT } from '@/adapters/musicbrainz';
 import { artistAliases, bundledCatalog, mergeLocalCatalog } from '@/catalog';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { loadEvidence } from '@/db/history';
 import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
+import { loadSimilarArtists, saveSimilarArtists } from '@/db/similar';
 import type { Db } from '@/db/types';
 
 import { deriveHistory } from './history';
 import { buildLocalCatalog } from './localCatalog';
+import { referenceArtists } from './similar';
+import { loadRecommendUser } from './userSignals';
+import { SIMILAR } from '@/recommend/weights';
 
 /** 1回の取り込みで MusicBrainz に調べに行くアーティストの数（調べるのに2回・シングルに1回通信、1秒に1回なので10組で30秒ほど） */
 export const MAX_LOOKUPS_PER_RUN = 10;
@@ -35,6 +40,18 @@ export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promi
       const artist = await lookupArtist(name, opts);
       await saveLocalArtist(db, artist);
       if (artist.mbid) added++;
+    }
+    // 似たアーティストのうち、カタログにもまだいない人（似ている順に数組）
+    const { similar } = await loadRecommendUser(db);
+    const localIds = new Set((await loadLocalArtists(db)).map((a) => a.mbid));
+    const catalogIds = new Set(getCatalogIndex().catalog.artists.map((a) => a.id));
+    const newSimilar = [...similar.weights]
+      .filter(([id]) => !catalogIds.has(id) && !localIds.has(id))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, SIMILAR.addPerRun);
+    for (const [id] of newSimilar) {
+      await saveLocalArtist(db, await lookupArtistById(id, normalizeForSearch(similar.names.get(id) ?? id), opts));
+      added++;
     }
     // シングル（代表曲）がまだの人。今回見つけた人と、この機能の前に追加した人
     const bundled = new Set(bundledCatalog.artists.map((a) => a.id));
@@ -69,11 +86,34 @@ export function musicBrainzOptions(): LookupOptions | null {
 
 export const NO_CONTACT_MESSAGE = '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください';
 
-/** 画面から呼ぶ：自動追加して、カタログに合流させる */
+/**
+ * 好きな人の上位数組について、似たアーティストを ListenBrainz から取って保存する（一度取った人は SIMILAR.refreshDays 日は取り直さない）。
+ * 失敗したらそこで止め、エラー文を返す（残りは次回）
+ */
+export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof fetch = fetch): Promise<string[]> {
+  const { base } = await loadRecommendUser(db);
+  const saved = await loadSimilarArtists(db);
+  const maxAgeMs = SIMILAR.refreshDays * 24 * 60 * 60 * 1000;
+  const stale = referenceArtists(base.artistWeights).filter((id) => {
+    const e = saved.get(id);
+    return !e || now.getTime() - e.fetchedAt.getTime() > maxAgeMs;
+  });
+  for (const id of stale) {
+    try {
+      await saveSimilarArtists(db, id, await fetchSimilarArtists(id, SIMILAR.similarPerArtist, fetchFn), now);
+    } catch (e) {
+      return [`${(e as Error).message}（残りは次の読み込みで取ります）`];
+    }
+  }
+  return [];
+}
+
+/** 画面から呼ぶ：似たアーティストを取り、自動追加して、カタログに合流させる */
 export async function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
+  const similarErrors = await refreshSimilarArtists(db, new Date());
   const opts = musicBrainzOptions();
-  if (!opts) return { added: 0, errors: [`自動追加：${NO_CONTACT_MESSAGE}`] };
+  if (!opts) return { added: 0, errors: [...similarErrors, `自動追加：${NO_CONTACT_MESSAGE}`] };
   const result = await addMissingArtists(db, opts);
   await refreshLocalCatalog(db);
-  return result;
+  return { added: result.added, errors: [...similarErrors, ...result.errors] };
 }

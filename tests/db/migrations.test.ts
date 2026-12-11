@@ -14,6 +14,7 @@ const EXPECTED_TABLES = [
   'local_artists',
   'profile',
   'recommendation_history',
+  'similar_artists',
   'spotify_plays',
   'sung_log',
   'tag_preferences',

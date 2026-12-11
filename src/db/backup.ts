@@ -17,6 +17,7 @@ const TABLES = [
   'spotify_plays',
   'app_settings',
   'local_artists',
+  'similar_artists',
 ] as const; // as const は「この中の文字列だけ」という型にする書き方
 
 // Spotify のログイン情報は書き出さない（ファイルが人の手に渡ってもログインされないように）。復元しても今のログインはそのまま
