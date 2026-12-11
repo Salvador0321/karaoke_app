@@ -8,7 +8,7 @@ import { artistNames } from '@/catalog';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { addGroupMember, loadGroupMembers, removeGroupMembers } from '@/db/group';
 import { getSetting, setSetting } from '@/db/history';
-import { decodeMember, encodeMember, type Member, memberFromUser } from '@/group/member';
+import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser } from '@/group/member';
 import { type GroupPick, recommendForGroup } from '@/group/recommend';
 import { loadRecommendUser } from '@/import/userSignals';
 
@@ -26,6 +26,7 @@ export default function GroupScreen() {
   const [members, setMembers] = useState<Member[]>([]);
   const [picks, setPicks] = useState<GroupPick[]>([]);
   const [message, setMessage] = useState('');
+  const [pasted, setPasted] = useState('');
   const seen = useRef(new Set<string>()); // 「ほかの曲を出す」で同じ曲を出さないため
 
   // 届いたリンクを読めるか。読めなければエラー文
@@ -65,7 +66,7 @@ export default function GroupScreen() {
     await setSetting(db, 'nickname', name);
     const { base } = await loadRecommendUser(db);
     const url = Linking.createURL('/group', { queryParams: { m: encodeMember(memberFromUser(name, base)) } });
-    const text = `${name}のカラオケの曲リストです。うたなびで開いてください\n${url}`;
+    const text = `${name}のカラオケの曲リストです。うたなびの「グループ」で、このメッセージを貼り付けてください\n${url}`;
     try {
       if (Platform.OS === 'web') {
         // スマホのブラウザは共有メニュー、PC はクリップボードにコピー
@@ -88,6 +89,21 @@ export default function GroupScreen() {
     router.replace('/group'); // URL から中身を消す（もう一度開いたときに二重に聞かない）
     seen.current = new Set();
     await refresh();
+  }
+
+  // 届いたリンクを貼り付けて足す（iPhone のホーム画面のアプリは Safari とデータが別なので、リンクを押すより確実）
+  async function addPasted() {
+    const code = codeFromText(pasted);
+    if (!code) return setMessage('リンクが見つかりませんでした。届いたメッセージをそのまま貼り付けてください');
+    try {
+      const added = await addGroupMember(db, code, new Date());
+      setMessage(`${added.name}をメンバーに足しました`);
+      setPasted('');
+      seen.current = new Set();
+      await refresh();
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
   }
 
   async function remove(name?: string) {
@@ -118,7 +134,7 @@ export default function GroupScreen() {
       <View style={styles.card}>
         <Text style={styles.heading}>みんなのおすすめ</Text>
         {members.length === 0 ? (
-          <Text style={styles.note}>友達から曲リストのリンクが届いて開くと、ここにメンバー全員向けの曲が出ます。</Text>
+          <Text style={styles.note}>友達から届いた曲リストのリンクを下の「届いたリンクを足す」に貼ると、ここにメンバー全員向けの曲が出ます。</Text>
         ) : (
           <>
             {picks.map((p) => (
@@ -149,6 +165,21 @@ export default function GroupScreen() {
           </View>
         ))}
         {members.length > 0 && <PrimaryButton label="全員外す（解散）" variant="secondary" onPress={() => remove()} />}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.heading}>届いたリンクを足す</Text>
+        <Text style={styles.note}>友達から届いたメッセージ（リンク）を、そのままコピーしてここに貼り付けてください。</Text>
+        <TextInput
+          style={styles.input}
+          value={pasted}
+          onChangeText={setPasted}
+          placeholder="ここに貼り付け"
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="届いたリンク"
+        />
+        <PrimaryButton label="メンバーに足す" onPress={addPasted} disabled={pasted.trim() === ''} />
       </View>
 
       <View style={styles.card}>

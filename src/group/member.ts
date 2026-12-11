@@ -44,6 +44,14 @@ export function memberFromUser(name: string, user: Pick<UserSignals, 'familiarit
   };
 }
 
+/** 貼り付けた文字（リンク全体でも、中身だけでもよい）から中身を取り出す。見つからなければ null */
+export function codeFromText(text: string): string | null {
+  const t = text.trim();
+  const inUrl = t.match(/[?&]m=([A-Za-z0-9_-]+)/);
+  if (inUrl) return inUrl[1];
+  return /^[A-Za-z0-9_-]{4,}$/.test(t) ? t : null;
+}
+
 // ---------- リンクの中身（バイト列 → URL で使える base64） ----------
 // 形式 v1：[版=1][名前のバイト数][名前(UTF-8)] のあと、歌える・知っている・アーティストの順に [個数(2バイト)][キー×4バイト]
 

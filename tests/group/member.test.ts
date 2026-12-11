@@ -1,4 +1,4 @@
-import { decodeMember, encodeMember, keyOf, LIMITS, memberFromUser } from '@/group/member';
+import { codeFromText, decodeMember, encodeMember, keyOf, LIMITS, memberFromUser } from '@/group/member';
 
 const id = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 
@@ -36,4 +36,10 @@ test('壊れた・別物のリンクはエラー', () => {
   expect(() => decodeMember(good.slice(0, -3))).toThrow('リンクが壊れている'); // 途中で切れた
   expect(() => decodeMember(good + 'AAAA')).toThrow('リンクが壊れている'); // 余分なデータ
   expect(() => decodeMember(btoa('\u0002abc'))).toThrow('リンクが壊れている'); // 版が違う
+});
+
+test('codeFromText：LINE の文章ごと貼っても、中身だけでも取り出せる', () => {
+  expect(codeFromText('たろうの曲リストです\nhttps://example.com/group?m=AbC_-123 ')).toBe('AbC_-123');
+  expect(codeFromText('  AbC_-123 ')).toBe('AbC_-123');
+  expect(codeFromText('こんにちは')).toBeNull();
 });
