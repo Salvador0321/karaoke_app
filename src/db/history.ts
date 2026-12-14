@@ -4,7 +4,7 @@ import type { Evidence } from '@/import/history';
 import type { Db } from './types';
 
 export type EvidenceSource = 'spotify_top' | 'spotify_recent' | 'listenbrainz' | 'spotify_file' | 'apple_file' | 'youtube_file';
-export type SettingKey = 'spotify_refresh_token' | 'listenbrainz_user' | 'history_synced_at';
+export type SettingKey = 'spotify_refresh_token' | 'listenbrainz_user' | 'history_synced_at' | 'nickname' | 'group_members';
 
 /** そのサービスの証拠を丸ごと入れ替える（同じ曲が複数の期間に出たら大きいほうの点） */
 export async function replaceEvidence(db: Db, source: EvidenceSource, evidence: readonly Evidence[]): Promise<void> {
