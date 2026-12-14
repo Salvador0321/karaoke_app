@@ -1,6 +1,6 @@
 // データの書き出し（バックアップ）と読み込み（復元）。Safari はしばらく開かないとデータを消すことがあるので、その備え。
 // ファイルは本人の端末に保存されるだけで、どこにも送らない。
-import { LATEST_VERSION } from './migrations';
+import { LATEST_VERSION, MIGRATIONS } from './migrations';
 import { inTransaction, insertRows } from './tx';
 import type { Db } from './types';
 
@@ -23,6 +23,8 @@ const TABLES = [
 
 // Spotify のログイン情報は書き出さない（ファイルが人の手に渡ってもログインされないように）。復元しても今のログインはそのまま
 const SECRET_SETTINGS = ['spotify_refresh_token'];
+/** 表の形ではなく、中身を直すマイグレーションの版（v6：シングルを取り直させる）。足したらここにも足す */
+const DATA_MIGRATIONS = [6];
 const APP_ID = 'karaoke-backup';
 
 type Row = Record<string, string | number | null>;
@@ -80,8 +82,11 @@ export async function restoreBackup(db: Db, json: unknown): Promise<number> {
   const plan: { table: string; rows: Row[] }[] = [];
   for (const table of TABLES) {
     // 同じ版なら全部の表があるはず。ない表があるファイルを受け付けると、その表が空で置き換わってデータが消える
-    if (fileTables[table] === undefined && version === LATEST_VERSION) throw new Error(`${table} がないので、壊れたファイルのようです`);
-    const rows = fileTables[table] ?? []; // 古い版では、まだなかった表
+    if (fileTables[table] === undefined) {
+      if (version === LATEST_VERSION || table === 'profile') throw new Error(`${table} がないので、壊れたファイルのようです`);
+      continue; // 古い版ではまだなかった表。今のデータを消さずに残す
+    }
+    const rows = fileTables[table];
     if (!Array.isArray(rows)) throw new Error(`${table} の形が正しくありません`);
     const known = new Set((await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => c.name));
     for (const r of rows) {
@@ -112,7 +117,9 @@ export async function restoreBackup(db: Db, json: unknown): Promise<number> {
       for (const r of rows) {
         const key = Object.keys(r).join(', ');
         if (key === '') continue;
-        byColumns.set(key, [...(byColumns.get(key) ?? []), r]);
+        const same = byColumns.get(key);
+        if (same) same.push(r);
+        else byColumns.set(key, [r]);
       }
       for (const [cols, group] of byColumns) {
         const names = cols.split(', ');
@@ -120,6 +127,8 @@ export async function restoreBackup(db: Db, json: unknown): Promise<number> {
         count += group.length;
       }
     }
+    // 古い版のファイルには、そのあとのマイグレーションで直したデータが戻ってくるので、データを直すマイグレーションだけやり直す
+    for (const v of DATA_MIGRATIONS) if (version < v) await db.execAsync(MIGRATIONS[v - 1]);
   });
   return count;
 }

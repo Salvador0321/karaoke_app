@@ -1,18 +1,32 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, type StyleProp, Text, type TextStyle } from 'react-native';
 
 /**
  * 「保存しました」などの知らせ。画面読み上げ（VoiceOver など）でも、出たときに読み上げる。
- * Android は accessibilityLiveRegion、Web は role="status"、iOS は announceForAccessibility で伝える
+ * Web は role="status" の箱を最初から置いて中身だけ変える（箱ごと後から足すと Safari が読まないことがある）。
+ * Android は accessibilityLiveRegion、iOS は announceForAccessibility で伝える。
+ * 同じ文をもう一度出したときも読ませたいなら、呼ぶ側で count（何回目か）を変える
  */
-export function StatusText({ text, style }: { text: string | null; style?: StyleProp<TextStyle> }) {
+export function StatusText({ text, style, count }: { text: string | null; style?: StyleProp<TextStyle>; count?: number }) {
   useEffect(() => {
     if (text && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
-  }, [text]);
-  if (!text) return null;
+  }, [text, count]);
   return (
-    <Text style={style} accessibilityLiveRegion="polite" role="status">
-      {text}
+    <Text style={text ? style : HIDDEN} accessibilityLiveRegion="polite" role="status">
+      {text ?? ''}
     </Text>
   );
+}
+
+// 空のときは場所を取らない（display: none にすると Web の読み上げの箱としても消えるので、見えない大きさで重ねて置く。gap の間隔にも入らない）
+const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const;
+
+/**
+ * 知らせの文と「何回目か」を持つ。同じ文を続けて出しても読み上げられるように、出すたびに count を増やす。
+ * 使い方：const [status, setMessage] = useStatus(); … <StatusText {...status} />
+ */
+export function useStatus() {
+  const [status, setStatus] = useState<{ text: string | null; count: number }>({ text: null, count: 0 });
+  const setMessage = useCallback((text: string | null) => setStatus((s) => ({ text, count: s.count + 1 })), []);
+  return [status, setMessage] as const; // as const で「2つ組」の型にする
 }

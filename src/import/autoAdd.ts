@@ -5,10 +5,12 @@ import { fetchSingles, type LocalArtist, type LookupOptions, lookupArtist, looku
 import { artistAliases, bundledCatalog, mergeLocalCatalog } from '@/catalog';
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
-import { loadEvidence } from '@/db/history';
+import { getSetting, loadEvidence, setSetting } from '@/db/history';
+import { inTransaction } from '@/db/tx';
 import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
 import { loadSimilarArtists, saveSimilarArtists } from '@/db/similar';
 import type { Db } from '@/db/types';
+import type { UserSignals } from '@/types/recommend';
 
 import { deriveHistory } from './history';
 import { buildLocalCatalog } from './localCatalog';
@@ -21,8 +23,23 @@ export const MAX_LOOKUPS_PER_RUN = 10;
 
 /** 端末に保存した自動追加の分を、カタログに合流させる。起動時と、取り込みのあとに呼ぶ */
 export async function refreshLocalCatalog(db: Db): Promise<void> {
-  const { extra, aliases } = buildLocalCatalog(bundledCatalog, await loadLocalArtists(db), await loadEvidence(db));
+  const { extra, aliases, oldIds } = buildLocalCatalog(bundledCatalog, await loadLocalArtists(db), await loadEvidence(db));
   mergeLocalCatalog(extra, aliases);
+  if (oldIds.size > 0 && (await getSetting(db, LOCAL_IDS_MOVED)) === null) await moveTrackRecords(db, oldIds);
+}
+
+/** 端末で足した曲の ID の付け方を変えた（2026-12）ので、前の ID で残っている記録を新しい ID に付け替える。1回だけ行う */
+const LOCAL_IDS_MOVED = 'local_track_ids_v2';
+const TRACK_TABLES = ['user_track_states', 'imported_track_stats', 'sung_log', 'recommendation_history'] as const;
+
+async function moveTrackRecords(db: Db, oldIds: ReadonlyMap<string, string>): Promise<void> {
+  await inTransaction(db, async () => {
+    for (const [from, to] of oldIds) {
+      // OR IGNORE：新しい ID の行がもうある表（曲ごとに1行の表）では古いほうを残す
+      for (const t of TRACK_TABLES) await db.runAsync(`UPDATE OR IGNORE ${t} SET track_id = ? WHERE track_id = ?`, to, from);
+    }
+    await setSetting(db, LOCAL_IDS_MOVED, '1');
+  });
 }
 
 /**
@@ -89,9 +106,17 @@ export function musicBrainzOptions(): LookupOptions | null {
 
 export const NO_CONTACT_MESSAGE = '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください';
 
-/** 似たアーティストをまだ取っていない（か古くなった）好きな人の MBID */
-export async function staleSimilarReferences(db: Db, now: Date): Promise<string[]> {
-  const { base } = await loadRecommendUser(db);
+/** 似たアーティストの取得に失敗した時刻。通信できないあいだ、画面を開くたびに取りに行かないため */
+let similarFailedAt = 0;
+const SIMILAR_RETRY_MS = 60 * 60 * 1000;
+
+/**
+ * 似たアーティストをまだ取っていない（か古くなった）好きな人の MBID。
+ * base（回答＋履歴の好み）を読んであれば渡す（全部読み直すと重いので）
+ */
+export async function staleSimilarReferences(db: Db, now: Date, base?: UserSignals): Promise<string[]> {
+  if (now.getTime() - similarFailedAt < SIMILAR_RETRY_MS) return []; // 少し前に失敗したので、しばらく待つ
+  base ??= (await loadRecommendUser(db)).base;
   const saved = await loadSimilarArtists(db);
   const maxAgeMs = SIMILAR.refreshDays * 24 * 60 * 60 * 1000;
   return referenceArtists(base.artistWeights).filter((id) => {
@@ -104,11 +129,12 @@ export async function staleSimilarReferences(db: Db, now: Date): Promise<string[
  * 好きな人の上位数組について、似たアーティストを ListenBrainz から取って保存する（一度取った人は SIMILAR.refreshDays 日は取り直さない）。
  * 失敗したらそこで止め、エラー文を返す（残りは次回）
  */
-export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof fetch = fetch): Promise<string[]> {
-  for (const id of await staleSimilarReferences(db, now)) {
+export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof fetch = fetch, base?: UserSignals): Promise<string[]> {
+  for (const id of await staleSimilarReferences(db, now, base)) {
     try {
       await saveSimilarArtists(db, id, await fetchSimilarArtists(id, SIMILAR.similarPerArtist, fetchFn), now);
     } catch (e) {
+      similarFailedAt = now.getTime();
       return [`${(e as Error).message}（残りは次の読み込みで取ります）`];
     }
   }
@@ -118,15 +144,15 @@ export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof f
 let running: Promise<{ added: number; errors: string[] }> | null = null;
 
 /** 画面から呼ぶ：似たアーティストを取り、自動追加して、カタログに合流させる。動いている最中に呼ばれたら、その結果を待つ */
-export function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
-  running ??= autoAddOnce(db).finally(() => {
+export function runAutoAdd(db: Db, base?: UserSignals): Promise<{ added: number; errors: string[] }> {
+  running ??= autoAddOnce(db, base).finally(() => {
     running = null;
   });
   return running;
 }
 
-async function autoAddOnce(db: Db): Promise<{ added: number; errors: string[] }> {
-  const similarErrors = await refreshSimilarArtists(db, new Date());
+async function autoAddOnce(db: Db, base?: UserSignals): Promise<{ added: number; errors: string[] }> {
+  const similarErrors = await refreshSimilarArtists(db, new Date(), fetch, base);
   const opts = musicBrainzOptions();
   if (!opts) return { added: 0, errors: [...similarErrors, `自動追加：${NO_CONTACT_MESSAGE}`] };
   const result = await addMissingArtists(db, opts);

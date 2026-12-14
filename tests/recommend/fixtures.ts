@@ -3,15 +3,7 @@ import type { UserSignals } from '@/types/recommend';
 
 const features = (track_id: string, overrides: Partial<TrackFeatures> = {}): TrackFeatures => ({
   track_id,
-  low_midi: 48,
-  high_midi: 69,
-  tessitura_low_midi: 52,
-  tessitura_high_midi: 65,
-  difficulty: 0.5,
-  energy: 0.5,
   recognition: 0.5,
-  source: 'manual',
-  confidence: 0.9,
   ...overrides, // Partial<T> は「T のキーをすべて省略可能にした型」。指定したキーだけ上書きする
 });
 
@@ -51,8 +43,8 @@ export const CATALOG: Catalog = {
     features('k1'),
     features('k2'),
     features('k3'),
-    features('u1', { difficulty: 0.2 }),
-    features('u2', { low_midi: null, high_midi: null, tessitura_low_midi: null, tessitura_high_midi: null, confidence: 0 }),
+    features('u1'),
+    features('u2'),
   ],
 };
 

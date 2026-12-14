@@ -7,6 +7,7 @@ import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
+import { StatusText } from '@/components/StatusText';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
 import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
@@ -17,7 +18,7 @@ import { type SceneId, SCENES } from '@/recommend/scenes';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
-type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error'; message: string } | { kind: 'ready'; recs: Recommendation[] };
+type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error' } | { kind: 'ready'; recs: Recommendation[] };
 type UserData = Awaited<ReturnType<typeof loadRecommendUser>> | null; // null は最初の設定がまだ
 
 export default function Home() {
@@ -40,18 +41,19 @@ export default function Home() {
       if (reload || !userData.current) {
         userData.current = (async () => ((await isOnboarded(db)) ? loadRecommendUser(db) : null))();
       }
-      let data: UserData;
+      const pending = userData.current;
+      let recs: Recommendation[];
       try {
-        data = await userData.current;
+        const data = await pending;
+        if (gen !== generation.current) return; // あとから始まった load がある
+        if (!data) return setState({ kind: 'notOnboarded' });
+        recs = recommend(data.index, data.user, { scene: sceneRef.current, now: new Date(), exclude });
       } catch (e) {
-        userData.current = null; // 次は読み直す
-        if (gen === generation.current) setState({ kind: 'error', message: (e as Error).message });
+        if (userData.current === pending) userData.current = null; // 次は読み直す（あとから読み始めたものは捨てない）
+        console.warn('おすすめを作れませんでした', e);
+        if (gen === generation.current) setState({ kind: 'error' });
         return;
       }
-      if (gen !== generation.current) return; // あとから始まった load がある
-      if (!data) return setState({ kind: 'notOnboarded' });
-      const { index, user } = data;
-      const recs = recommend(index, user, { scene: sceneRef.current, now: new Date(), exclude });
       // 除いたはずの曲が出た ＝ 候補を一周した。出した曲の記録を最初からにする
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
       for (const r of recs) seen.current.add(r.track.id);
@@ -70,8 +72,10 @@ export default function Home() {
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
           // 履歴をつないでいない人も、最初の設定で選んだ人の似たアーティストは取る（取り直しは30日ごと）
-          if (!r.synced && (await staleSimilarReferences(db, new Date())).length === 0) return;
-          await runAutoAdd(db); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
+          // 自分のデータは上の load で読んだものを使う（同期で履歴が変わったときは読み直す）
+          const base = r.synced ? undefined : (await userData.current)?.base;
+          if (!r.synced && (await staleSimilarReferences(db, new Date(), base)).length === 0) return;
+          await runAutoAdd(db, base); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
           await load(new Set(), true);
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
@@ -83,9 +87,7 @@ export default function Home() {
   if (state.kind === 'error') {
     return (
       <View style={styles.errorBox}>
-        <Text style={styles.empty} role="alert">
-          おすすめを作れませんでした：{state.message}
-        </Text>
+        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" style={styles.empty} />
         <PrimaryButton label="もう一度" onPress={() => load(new Set(), true)} />
       </View>
     );

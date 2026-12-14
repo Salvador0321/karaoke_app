@@ -11,12 +11,14 @@ import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapte
 import { artistAliases } from '@/catalog';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { StatusText } from '@/components/StatusText';
+import { StatusText, useStatus } from '@/components/StatusText';
 import { getSetting, loadEvidence, setSetting } from '@/db/history';
 import { runAutoAdd } from '@/import/autoAdd';
 import { importHistoryFiles } from '@/import/fileImport';
 import { deriveHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
+
+const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
 export default function HistoryScreen() {
   const db = useSQLiteContext();
@@ -30,7 +32,7 @@ export default function HistoryScreen() {
   const [spotifyConnected, setSpotifyConnected] = useState(false);
   const [lbUser, setLbUser] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setMessage] = useStatus();
   const [summary, setSummary] = useState<{ matched: number; unmatched: string[]; unmatchedTotal: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -96,6 +98,9 @@ export default function HistoryScreen() {
       copyToCacheDirectory: true,
     });
     if (picked.canceled) return;
+    // 大きすぎるファイルは読むと画面が固まる・落ちるので断る（ふつうの再生履歴は数十 MB まで）
+    const tooBig = picked.assets.filter((a) => (a.size ?? 0) > MAX_FILE_BYTES).map((a) => a.name);
+    if (tooBig.length > 0) return setMessage(`大きすぎるので読めません（${MAX_FILE_BYTES / 1024 / 1024}MB まで）：${tooBig.join('、')}`);
     setBusy(true);
     try {
       // Web はブラウザの File、iPhone はキャッシュにコピーされたファイルから読む
@@ -198,7 +203,7 @@ export default function HistoryScreen() {
       </View>
 
       <PrimaryButton label={busy ? '読み込み中…' : '今すぐ読み込む'} onPress={sync} disabled={busy} />
-      <StatusText text={message} style={styles.message} />
+      <StatusText {...status} style={styles.message} />
 
       {summary && (
         <View style={styles.card}>

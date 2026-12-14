@@ -46,9 +46,10 @@ test('codeFromText：LINE の文章ごと貼っても、中身だけでも取り
 });
 
 test('長い名前は文字の途中で切らずに縮める', () => {
-  const name = 'あ'.repeat(30) + 'い'; // 3バイト×31 = 93バイト。60バイトなら20文字まで
+  // 'a'（1バイト）+ 'あ'（3バイト）×25。60バイトに切ると 'あ' の途中で切れるので、'あ' は19個まで
+  const name = 'a' + 'あ'.repeat(25);
   const back = decodeMember(encodeMember({ name, sing: new Set(), know: new Set(), artists: new Set() }));
-  expect(back.name).toBe('あ'.repeat(20));
+  expect(back.name).toBe('a' + 'あ'.repeat(19));
 });
 
 test('個数が上限を超えるリンクはエラー', () => {
@@ -56,4 +57,9 @@ test('個数が上限を超えるリンクはエラー', () => {
   const code = btoa(String.fromCharCode(...bytes)).replace(/=+$/, '');
   expect(() => decodeMember(code)).toThrow();
   expect(LIMITS.sing).toBeLessThan(65535);
+});
+
+test('名前の制御文字・文字の向きを変える文字は消す', () => {
+  const name = '\u0000all\u202eたろう';
+  expect(decodeMember(encodeMember({ name, sing: new Set(), know: new Set(), artists: new Set() })).name).toBe('allたろう');
 });

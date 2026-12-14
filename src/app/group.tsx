@@ -2,11 +2,11 @@ import * as Linking from 'expo-linking';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { artistNames } from '@/catalog';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { StatusText } from '@/components/StatusText';
+import { type ButtonRef, PrimaryButton } from '@/components/PrimaryButton';
+import { StatusText, useStatus } from '@/components/StatusText';
 import { addGroupMember, loadGroupMembers, ME, removeGroupMembers } from '@/db/group';
 import { getSetting, setSetting } from '@/db/history';
 import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser } from '@/group/member';
@@ -28,7 +28,7 @@ export default function GroupScreen() {
   const [nickname, setNickname] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
   const [picks, setPicks] = useState<GroupPick[]>([]);
-  const [message, setMessage] = useState('');
+  const [status, setMessage] = useStatus();
   const [pasted, setPasted] = useState('');
   const [myLink, setMyLink] = useState(''); // 作ったリンク（Web では画面にも出して、手でコピーできるようにする）
   const [confirming, setConfirming] = useState<string | null>(null); // 「外す」を確かめている人の名前。全員なら ALL
@@ -61,8 +61,10 @@ export default function GroupScreen() {
       const others = await loadGroupMembers(db);
       setMembers(others);
       const result = others.length > 0 ? recommendForGroup(index, [memberFromUser(ME, base), ...others], exclude) : [];
-      if (result.some((p) => exclude.has(p.track.id))) seen.current = new Set(); // 一周したので最初から
-      for (const p of result) seen.current.add(p.track.id);
+      // まだ出していない曲が足りず、出した曲で埋めた ＝ 一周した。埋めた曲から次の周を始める（すぐに同じ曲が続かないように）
+      const refilled = result.filter((p) => exclude.has(p.track.id));
+      if (refilled.length > 0) seen.current = new Set(refilled.map((p) => p.track.id));
+      else for (const p of result) seen.current.add(p.track.id);
       setPicks(result);
     },
     [db],
@@ -74,7 +76,7 @@ export default function GroupScreen() {
       seen.current = new Set();
       user.current = null; // 別の画面で好みが変わったかもしれないので読み直す
       refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`));
-    }, [db, refresh]),
+    }, [db, refresh, setMessage]),
   );
 
   async function shareMyList() {
@@ -142,11 +144,23 @@ export default function GroupScreen() {
     await refresh();
   }
 
+  // 確かめる行が出たら、そこの「外す」にフォーカスを移す（押したボタンが消えて、フォーカスが迷子にならないように）
+  const confirmButton = useRef<ButtonRef>(null);
+  useEffect(() => {
+    const target = confirmButton.current;
+    if (confirming === null || !target) return;
+    if (Platform.OS === 'web') (target as unknown as HTMLElement).focus(); // Web では中身は HTML の要素
+    else {
+      const node = findNodeHandle(target);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }
+  }, [confirming]);
+
   // 押し間違いで消えないよう、外す前に確かめる
   const confirmRow = (name?: string) => (
     <View style={styles.row}>
       <Text style={styles.note}>{name ? `${name}を外しますか？` : '全員外しますか？'}</Text>
-      <PrimaryButton label="外す" onPress={() => remove(name)} />
+      <PrimaryButton ref={confirmButton} label="外す" accessibilityLabel={name ? `${name}を外す` : '全員外す'} onPress={() => remove(name)} />
       <PrimaryButton label="やめる" variant="secondary" onPress={() => setConfirming(null)} />
     </View>
   );
@@ -155,7 +169,7 @@ export default function GroupScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'グループ' }} />
 
-      {typeof incoming === 'string' && <Text style={styles.error}>{incoming}</Text>}
+      <StatusText text={typeof incoming === 'string' ? incoming : null} style={styles.error} />
       {incoming !== null && typeof incoming !== 'string' && (
         <View style={[styles.card, styles.incoming]}>
           <Text style={styles.heading} accessibilityRole="header">
@@ -170,7 +184,7 @@ export default function GroupScreen() {
           </View>
         </View>
       )}
-      <StatusText text={message} style={styles.message} />
+      <StatusText {...status} style={styles.message} />
 
       <View style={styles.card}>
         <Text style={styles.heading} accessibilityRole="header">
@@ -242,15 +256,18 @@ export default function GroupScreen() {
         <Text style={styles.note}>
           リンクには、知っている曲・歌える曲・好きなアーティストと名前だけが入ります。再生履歴のファイルや回数は入りません。リンクを持っている人は誰でも中身を読めるので、送る相手に気をつけてください。
         </Text>
-        <Text style={styles.label}>名前（みんなに表示されます）</Text>
+        <Text style={styles.label} nativeID="nickname-label">
+          名前（みんなに表示されます）
+        </Text>
         <TextInput
           style={styles.input}
           value={nickname}
           onChangeText={setNickname}
           placeholder="例：たろう"
+          accessibilityLabelledBy="nickname-label" // 上の見える文字と入力欄を結びつける
+          accessibilityLabel="名前（みんなに表示されます）" // iOS 用（labelledBy は Web と Android だけ）
           placeholderTextColor="#5E5E68"
           maxLength={20}
-          accessibilityLabel="名前"
         />
         <PrimaryButton label={Platform.OS === 'web' ? 'リンクを作ってコピー' : 'リンクを作って送る'} onPress={shareMyList} />
         {myLink !== '' && (

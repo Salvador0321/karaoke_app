@@ -40,15 +40,23 @@ export function HeaderMenu() {
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.backdrop}>
           {/* 背景を押しても閉じる。読み上げでは下の「閉じる」を使うので、背景は読み上げの対象から外す */}
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessible={false} importantForAccessibility="no" />
-          <View style={[styles.menu, { marginTop: insets.top + 48 }]} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOpen(false)}
+            accessible={false}
+            accessibilityElementsHidden // iOS：読み上げから外す
+            importantForAccessibility="no-hide-descendants" // Android：同じ
+            focusable={false} // Web：Tab で止まらない
+            aria-hidden // Web：読み上げから外す
+          />
+          <View style={[styles.menu, { marginTop: insets.top + 48 }]} accessibilityViewIsModal aria-label="メニュー">
             {ITEMS.map((item) => {
               const current = item.href === pathname;
               return (
                 <Pressable
                   key={String(item.href)}
                   onPress={() => go(item.href)}
-                  accessibilityRole="link"
+                  accessibilityRole="button" // link にすると Web で Enter が効かない（href のない link になるため）
                   accessibilityState={{ selected: current }}
                   accessibilityLabel={current ? `${item.label}（今の画面）` : item.label}
                   style={({ pressed }) => [styles.item, pressed && styles.pressed]}

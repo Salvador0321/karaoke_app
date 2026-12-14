@@ -54,7 +54,9 @@ export async function importHistoryFiles(db: Db, files: readonly { name: string;
     const inFile = new Map<string, FilePlay[]>();
     for (const p of read.plays) {
       const key = `${p.playedAt.getTime()}\n${p.artistName}\n${p.title}`;
-      inFile.set(key, [...(inFile.get(key) ?? []), p]);
+      const same = inFile.get(key);
+      if (same) same.push(p);
+      else inFile.set(key, [p]);
     }
     const merged = bySource.get(read.source) ?? new Map<string, FilePlay[]>();
     for (const [key, plays] of inFile) if (plays.length > (merged.get(key)?.length ?? 0)) merged.set(key, plays);

@@ -55,9 +55,9 @@ describe('migrate', () => {
 
   test('途中で失敗したら、その版の変更は丸ごと取り消し、前の版のまま', async () => {
     const { raw, db } = openTestDb();
-    const before = LATEST_VERSION - 1;
+    // 表を作る版のうち最後のものを選び、その表を先に置いて失敗させる（あとから ALTER だけの版が増えても使える）
+    const before = MIGRATIONS.findLastIndex((m) => /CREATE TABLE \w+/.test(m));
     raw.exec(`${MIGRATIONS.slice(0, before).join('\n')} PRAGMA user_version = ${before};`);
-    // 最後の版が作る表と同じ名前の表を先に置いて、最後の版を失敗させる
     const lastTable = MIGRATIONS[before].match(/CREATE TABLE (\w+)/)![1];
     raw.exec(`CREATE TABLE ${lastTable} (x INTEGER)`);
     await expect(migrate(db)).rejects.toThrow();

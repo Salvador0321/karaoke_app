@@ -32,17 +32,10 @@ export interface TrackTag {
   weight: number;
 }
 
+/** 曲ごとの数値。音域・難しさなどは使わなくなったので、アプリには認知度だけ入れる（tools/build_catalog.py） */
 export interface TrackFeatures {
   track_id: string;
-  low_midi: number | null;
-  high_midi: number | null;
-  tessitura_low_midi: number | null;
-  tessitura_high_midi: number | null;
-  difficulty: number;
-  energy: number;
   recognition: number;
-  source: 'manual' | 'feedback' | 'estimate';
-  confidence: number;
 }
 
 export interface Catalog {

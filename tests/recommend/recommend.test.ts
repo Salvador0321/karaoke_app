@@ -71,10 +71,10 @@ describe('scoreTrack', () => {
   });
 
   test('理由は寄与の大きい順に最大2つ', () => {
-    expect(scoreTrack(index, track('k1'), user({ canSing: new Set(['k1']) }), opts).reasons).toEqual(['歌えると回答', '好きなアーティスト1の曲']);
+    expect(scoreTrack(index, track('k1'), user({ canSing: new Set(['k1']) }), opts).reasons).toEqual(['歌える曲', '好きなアーティスト1の曲']);
   });
 
-  test('再生履歴だけで familiarity が高い曲は「歌えると回答」にしない', () => {
+  test('再生履歴だけで familiarity が高い曲は「歌える曲」にしない', () => {
     expect(scoreTrack(index, track('k1'), user({ canSing: new Set() }), opts).reasons[0]).toBe('よく知っている曲');
   });
 

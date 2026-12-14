@@ -95,3 +95,12 @@ test('withHistory：回答と履歴を合わせ、同じものは大きいほう
   expect(merged.artistWeights.get('a01')).toBe(1);
   expect(merged.tagWeights.get('genre:ロック')).toBe(1);
 });
+
+test('deriveHistory：題名がそのまま同じ曲を、「(Remastered)」付きの曲より優先する', () => {
+  const artist = DUMMY_CATALOG.artists[0].id;
+  const t = (id: string, title: string) => ({ ...DUMMY_CATALOG.tracks[0], id, title, normalized_title: title, artist_ids: [artist] });
+  // 「(Remastered)」付きが先に並んでいても、「題名X」は「題名X」に当たる
+  const catalog = { ...DUMMY_CATALOG, tracks: [t('remaster', '題名X (Remastered 2020)'), t('plain', '題名X')], track_tags: [] };
+  const h = deriveHistory(indexCatalog(catalog), [track(DUMMY_CATALOG.artists[0].name, '題名X', 1)]);
+  expect([...h.familiarity.keys()]).toEqual(['plain']);
+});

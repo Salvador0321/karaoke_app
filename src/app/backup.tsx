@@ -6,13 +6,13 @@ import { useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { StatusText } from '@/components/StatusText';
+import { StatusText, useStatus } from '@/components/StatusText';
 import { exportBackup, restoreBackup } from '@/db/backup';
 import { refreshLocalCatalog } from '@/import/autoAdd';
 
 export default function BackupScreen() {
   const db = useSQLiteContext();
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setMessage] = useStatus();
   const [busy, setBusy] = useState(false);
   // 復元は今のデータを消すので、ファイルを選んだあとにもう一度確認する
   const [pending, setPending] = useState<{ json: unknown; createdAt: string } | null>(null);
@@ -110,7 +110,7 @@ export default function BackupScreen() {
         )}
       </View>
 
-      <StatusText text={message} style={styles.message} />
+      <StatusText {...status} style={styles.message} />
     </ScrollView>
   );
 }

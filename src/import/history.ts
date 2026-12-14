@@ -1,7 +1,7 @@
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import type { CatalogIndex } from '@/recommend/score';
 import { HISTORY } from '@/recommend/weights';
-import type { Catalog } from '@/types/catalog';
+import type { Catalog, Track } from '@/types/catalog';
 import type { UserSignals } from '@/types/recommend';
 
 /** 「この曲（アーティスト）を聴いていた」という証拠1件。各サービスのアダプタがこの形にそろえる */
@@ -90,20 +90,35 @@ export function artistResolver(catalog: Pick<Catalog, 'artists'>, aliases: Reado
  * 証拠をカタログと突き合わせて、曲の familiarity・アーティストとジャンルの好みにする。
  * 曲は MBID が一致すればそれ、なければ「アーティスト + 版の表記を外した曲名」を正規化して比べる。
  */
+// 索引ごとに1回だけ作る（索引はカタログが変わったときだけ作り直されるので、それに合わせて作り直される）
+const lookups = new WeakMap<CatalogIndex, { trackById: Map<string, Track>; trackByArtistTitle: Map<string, string> }>();
+
+function trackLookup(index: CatalogIndex) {
+  let found = lookups.get(index);
+  if (!found) {
+    const tracks = index.catalog.tracks;
+    const trackByArtistTitle = new Map<string, string>();
+    const put = (title: string, t: Track) => {
+      for (const a of t.artist_ids) if (!trackByArtistTitle.has(`${a}\n${title}`)) trackByArtistTitle.set(`${a}\n${title}`, t.id);
+    };
+    // 題名そのままを先に全部入れる。そのあと、履歴の題名は cleanTitle してから探すので、カタログの題名を cleanTitle したものも
+    // 空いているところにだけ入れる（「Lemon」がある人の「Lemon (Remastered)」が「Lemon」を横取りしないように）
+    for (const t of tracks) put(normalizeForSearch(t.title), t);
+    for (const t of tracks) put(normalizeForSearch(cleanTitle(t.title)), t);
+    found = { trackById: new Map(tracks.map((t) => [t.id, t])), trackByArtistTitle };
+    lookups.set(index, found);
+  }
+  return found;
+}
+
 export function deriveHistory(
   index: CatalogIndex,
   evidence: readonly Evidence[],
   aliases: ReadonlyMap<string, string> = new Map(),
 ): HistorySignals {
   const { catalog } = index;
-  const trackById = new Map(catalog.tracks.map((t) => [t.id, t]));
+  const { trackById, trackByArtistTitle } = trackLookup(index);
   const resolveArtist = artistResolver(catalog, aliases);
-  const trackByArtistTitle = new Map<string, string>();
-  for (const t of catalog.tracks) {
-    // 履歴の題名は cleanTitle してから探すので、カタログの題名も cleanTitle したもので引けるようにする（「(Remastered)」付きの題名など）
-    const keys = new Set([normalizeForSearch(t.title), normalizeForSearch(cleanTitle(t.title))]);
-    for (const a of t.artist_ids) for (const k of keys) if (!trackByArtistTitle.has(`${a}\n${k}`)) trackByArtistTitle.set(`${a}\n${k}`, t.id);
-  }
 
   const familiarity = new Map<string, number>();
   const artistWeights = new Map<string, number>();

@@ -99,7 +99,12 @@ export function decodeMember(code: string): Member {
   if (take(1)[0] !== VERSION) throw broken();
   const nameLength = take(1)[0];
   if (nameLength > LIMITS.nameBytes) throw broken();
-  const name = new TextDecoder().decode(take(nameLength)).trim() || '名前なし';
+  // 制御文字・文字の向きを変える文字は消す（見た目の偽装や、画面の内部の印とかぶるのを防ぐ）
+  const name =
+    new TextDecoder()
+      .decode(take(nameLength))
+      .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .trim() || '名前なし';
   const readList = (max: number) => {
     const [hi, lo] = take(2);
     const count = (hi << 8) | lo;

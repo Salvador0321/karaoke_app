@@ -151,7 +151,9 @@ def build(artist_rows, track_rows):
                         catalog["tags"].append({"id": tag_id, "name": name, "kind": kind})
                     catalog["track_tags"].append({"track_id": track_id, "tag_id": tag_id, "weight": weight})
 
-            catalog["track_features"].append(_parse_features(row))
+            # 音域などの列も書き方は確かめるが、アプリが使うのは認知度だけなので、それだけ入れる（catalog.json を軽くする）
+            features = _parse_features(row)
+            catalog["track_features"].append({"track_id": features["track_id"], "recognition": features["recognition"]})
 
             # 曲の ID が MusicBrainz の MBID そのものなので、別の対応表（external_ids）は持たない（アプリが軽くなる）
         except (CatalogError, ValueError, KeyError) as e:

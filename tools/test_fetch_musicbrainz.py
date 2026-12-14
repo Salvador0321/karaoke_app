@@ -99,9 +99,10 @@ class TestFetchMusicBrainz(unittest.TestCase):
         self.assertEqual((r2["low_note"], r2["source"], r2["confidence"]), ("", "estimate", "0"))
 
         # build_catalog でそのまま変換できる
-        catalog = bc.build(artist_rows, [{k: str(v) for k, v in r.items()} for r in track_rows])
-        self.assertEqual(catalog["track_features"][0]["low_midi"], 55)  # mid1G = G3
-        self.assertIsNone(catalog["track_features"][1]["low_midi"])
+        rows = [{k: str(v) for k, v in r.items()} for r in track_rows]
+        self.assertEqual(len(bc.build(artist_rows, rows)["track_features"]), 2)
+        self.assertEqual(bc._parse_features(rows[0])["low_midi"], 55)  # mid1G = G3
+        self.assertIsNone(bc._parse_features(rows[1])["low_midi"])
 
 
     def test_build_rows_skips_shared_recordings(self):

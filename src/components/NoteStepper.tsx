@@ -20,7 +20,7 @@ export function NoteStepper({ label, value, min, max, onChange, format }: Props)
       style={styles.row}
       accessible={!WEB}
       accessibilityRole={WEB ? undefined : 'adjustable'}
-      accessibilityLabel={label}
+      accessibilityLabel={WEB ? undefined : label} // Web では親は役割のない箱なので、名前はボタンの側に付ける
       accessibilityValue={{ text: name }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {

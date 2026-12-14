@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native';
 import { catalog } from '@/catalog';
 import { filterArtists, normalizeForSearch, rankArtistsByGenres } from '@/catalog/artistSearch';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { StatusText } from '@/components/StatusText';
+import { StatusText, useStatus } from '@/components/StatusText';
 import { SelectionScreen, toggle } from '@/components/SelectionScreen';
 import { addArtistByName, musicBrainzOptions, NO_CONTACT_MESSAGE, refreshLocalCatalog } from '@/import/autoAdd';
 import { loadArtistSelection, loadGenreSelection, saveArtistSelection } from '@/db/preferences';
@@ -21,7 +21,7 @@ export default function ArtistsStep() {
   const [saving, setSaving] = useState(false);
   const [genreIds, setGenreIds] = useState<string[]>([]);
   const [looking, setLooking] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setMessage] = useStatus();
 
   useEffect(() => {
     (async () => {
@@ -99,7 +99,7 @@ export default function ArtistsStep() {
             disabled={looking}
           />
         )}
-        <StatusText text={message} style={styles.message} />
+        <StatusText {...status} style={styles.message} />
       </SelectionScreen>
     </>
   );
