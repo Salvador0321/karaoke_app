@@ -70,12 +70,14 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
 
   const taste = TASTE_MIX.artist * artistMatch + TASTE_MIX.tags * tagSimilarity(index, track, user.tagWeights);
   const recognition = features?.recognition ?? track.popularity;
+  const familiarity = user.familiarity.get(track.id) ?? 0;
+  const feedback = user.feedback.get(track.id) ?? 0;
   const breakdown: ScoreBreakdown = {
-    familiarity: user.familiarity.get(track.id) ?? 0,
+    familiarity,
     taste,
-    scene: opts.scene ? sceneFit(opts.scene, index, track, { recognition, taste }, opts.now) : 0,
+    scene: opts.scene ? sceneFit(opts.scene, index, track, { recognition, taste, familiarity, feedback }, opts.now) : 0,
     recognition,
-    feedback: user.feedback.get(track.id) ?? 0,
+    feedback,
     repeatPenalty: REPEAT_PENALTY.max * Math.max(0, 1 - daysSinceSung / REPEAT_PENALTY.windowDays),
   };
 
