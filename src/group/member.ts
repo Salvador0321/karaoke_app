@@ -47,7 +47,7 @@ export function memberFromUser(name: string, user: Pick<UserSignals, 'familiarit
 /** 貼り付けた文字（リンク全体でも、中身だけでもよい）から中身を取り出す。見つからなければ null */
 export function codeFromText(text: string): string | null {
   const t = text.trim();
-  const inUrl = t.match(/[?&]m=([A-Za-z0-9_-]+)/);
+  const inUrl = t.match(/[?&#]m=([A-Za-z0-9_-]+)/); // Web は #m=、アプリは ?m=
   if (inUrl) return inUrl[1];
   return /^[A-Za-z0-9_-]{4,}$/.test(t) ? t : null;
 }
@@ -57,8 +57,18 @@ export function codeFromText(text: string): string | null {
 
 const VERSION = 1;
 
+/** UTF-8 で max バイトに収まるところまで、文字の途中で切らずに縮める */
+function fitBytes(text: string, max: number): string {
+  let out = '';
+  for (const ch of text) {
+    if (new TextEncoder().encode(out + ch).length > max) break;
+    out += ch;
+  }
+  return out;
+}
+
 export function encodeMember(m: Member): string {
-  const name = new TextEncoder().encode(m.name).slice(0, LIMITS.nameBytes);
+  const name = new TextEncoder().encode(fitBytes(m.name, LIMITS.nameBytes));
   const lists = [[...m.sing], [...m.know], [...m.artists]];
   const bytes: number[] = [VERSION, name.length, ...name];
   for (const list of lists) {

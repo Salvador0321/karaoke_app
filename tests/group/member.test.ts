@@ -40,6 +40,20 @@ test('壊れた・別物のリンクはエラー', () => {
 
 test('codeFromText：LINE の文章ごと貼っても、中身だけでも取り出せる', () => {
   expect(codeFromText('たろうの曲リストです\nhttps://example.com/group?m=AbC_-123 ')).toBe('AbC_-123');
+  expect(codeFromText('https://example.com/group#m=AbC_-123')).toBe('AbC_-123'); // Web のリンク
   expect(codeFromText('  AbC_-123 ')).toBe('AbC_-123');
   expect(codeFromText('こんにちは')).toBeNull();
+});
+
+test('長い名前は文字の途中で切らずに縮める', () => {
+  const name = 'あ'.repeat(30) + 'い'; // 3バイト×31 = 93バイト。60バイトなら20文字まで
+  const back = decodeMember(encodeMember({ name, sing: new Set(), know: new Set(), artists: new Set() }));
+  expect(back.name).toBe('あ'.repeat(20));
+});
+
+test('個数が上限を超えるリンクはエラー', () => {
+  const bytes = [1, 1, 0x41, 0xff, 0xff]; // 名前 A のあと、歌える曲が 65535 個とある
+  const code = btoa(String.fromCharCode(...bytes)).replace(/=+$/, '');
+  expect(() => decodeMember(code)).toThrow();
+  expect(LIMITS.sing).toBeLessThan(65535);
 });

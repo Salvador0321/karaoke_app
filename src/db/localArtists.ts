@@ -1,5 +1,6 @@
 import type { LocalArtist } from '@/adapters/musicbrainz';
 
+import { parseArray } from './json';
 import type { Db } from './types';
 
 export async function saveLocalArtist(db: Db, a: LocalArtist): Promise<void> {
@@ -26,7 +27,7 @@ export async function loadLocalArtists(db: Db): Promise<LocalArtist[]> {
     mbid: r.mbid,
     name: r.name,
     country: r.country,
-    genres: JSON.parse(r.genres_json) as LocalArtist['genres'],
-    singles: r.singles_json === null ? null : (JSON.parse(r.singles_json) as string[]),
+    genres: parseArray<LocalArtist['genres'][number]>(r.genres_json) ?? [],
+    singles: parseArray<string>(r.singles_json), // 壊れていたら null（＝まだ取っていない）にして取り直す
   }));
 }

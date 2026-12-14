@@ -1,5 +1,6 @@
 import { isSungResult, nextFamiliarity, nextFeedbackScore, type SungResult } from '@/recommend/feedback';
 
+import { inTransaction } from './tx';
 import type { Db } from './types';
 
 /** 歌ったキーとして記録できる幅（原キーから ±この半音数） */
@@ -8,6 +9,7 @@ export const MAX_SHIFT = 6;
 export interface SungEntry {
   trackId: string;
   keyShift: number;
+  scene?: string | null; // 歌ったときに選んでいた場面（? は省略してよい）
   result: SungResult;
   now: Date;
 }
@@ -20,16 +22,17 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<void> {
   }
   const at = entry.now.toISOString();
 
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     const prev = await db.getFirstAsync<{ familiarity: number; feedback_score: number | null }>(
       'SELECT familiarity, feedback_score FROM user_track_states WHERE track_id = ?',
       entry.trackId,
     );
     await db.runAsync(
-      'INSERT INTO sung_log (track_id, key_shift, result, created_at) VALUES (?, ?, ?, ?)',
+      'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at) VALUES (?, ?, ?, ?, ?)',
       entry.trackId,
       entry.keyShift,
       entry.result,
+      entry.scene ?? null,
       at,
     );
     await db.runAsync(

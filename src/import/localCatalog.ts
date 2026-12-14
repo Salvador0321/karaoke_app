@@ -16,7 +16,7 @@ export function buildLocalCatalog(
   localArtists: readonly LocalArtist[],
   evidence: readonly Evidence[],
 ): { extra: Catalog; aliases: Map<string, string> } {
-  const extra: Catalog = { artists: [], tracks: [], tags: [], track_tags: [], track_features: [], external_ids: [] };
+  const extra: Catalog = { artists: [], tracks: [], tags: [], track_tags: [], track_features: [] };
   const aliases = new Map(localArtists.flatMap((a) => (a.mbid ? [[a.lookupKey, a.mbid] as const] : [])));
 
   // アーティストとジャンルのタグ
@@ -40,12 +40,13 @@ export function buildLocalCatalog(
   const resolveArtist = artistResolver({ artists: [...base.artists, ...extra.artists] }, aliases);
   const trackIds = new Set(base.tracks.map((t) => t.id));
   const known = new Set(base.tracks.flatMap((t) => t.artist_ids.map((a) => `${a}\n${normalizeForSearch(t.title)}`)));
-  const addTrack = (artistId: string | undefined, rawTitle: string, recordingMbid: string | null, popularity: number) => {
+  const addTrack = (artistId: string | undefined, rawTitle: string, popularity: number) => {
     const title = cleanTitle(rawTitle);
     const normalized = normalizeForSearch(title);
     const key = `${artistId}\n${normalized}`;
     if (!artistId || normalized === '' || known.has(key)) return;
-    const id = recordingMbid ?? `local:${artistId}:${normalized}`; // 聴いた曲とシングルが同じ曲なら同じ ID になる
+    // 録音の MBID は履歴によって付いたり付かなかったりするので使わない。アーティストと曲名から作れば、いつ作っても同じ ID になる
+    const id = `local:${artistId}:${normalized}`;
     if (trackIds.has(id)) return;
     known.add(key);
     trackIds.add(id);
@@ -67,12 +68,12 @@ export function buildLocalCatalog(
 
   for (const e of evidence) {
     if (e.kind !== 'track' || (e.recordingMbid && trackIds.has(e.recordingMbid))) continue;
-    addTrack(resolveArtist(e), e.title, e.recordingMbid, LOCAL_TRACK.popularity);
+    addTrack(resolveArtist(e), e.title, LOCAL_TRACK.popularity);
   }
   const added = new Set(extra.artists.map((a) => a.id)); // 同梱カタログにいる人の曲は足さない（もう揃っている）
   for (const a of localArtists) {
     if (!a.mbid || !added.has(a.mbid)) continue;
-    for (const s of a.singles ?? []) for (const title of s.split(' / ')) addTrack(a.mbid, title, null, LOCAL_TRACK.singlePopularity);
+    for (const s of a.singles ?? []) for (const title of s.split(' / ')) addTrack(a.mbid, title, LOCAL_TRACK.singlePopularity);
   }
   return { extra, aliases };
 }

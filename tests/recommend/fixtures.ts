@@ -54,7 +54,6 @@ export const CATALOG: Catalog = {
     features('u1', { difficulty: 0.2 }),
     features('u2', { low_midi: null, high_midi: null, tessitura_low_midi: null, tessitura_high_midi: null, confidence: 0 }),
   ],
-  external_ids: [],
 };
 
 /** a1 とロックが好きで、k1 は歌える、k2・k3 は知っている */

@@ -61,7 +61,9 @@ export async function fetchSpotify(token: string, f: Fetch = fetch): Promise<{ t
   }
   return {
     top,
-    recent: recent.items.map((p) => ({ playedAt: p.played_at, artistName: p.track.artists[0]?.name ?? '', title: p.track.name })),
+    recent: recent.items
+      .filter((p) => p.track) // 消された曲などは track が null で来る
+      .map((p) => ({ playedAt: p.played_at, artistName: p.track.artists[0]?.name ?? '', title: p.track.name })),
   };
 }
 

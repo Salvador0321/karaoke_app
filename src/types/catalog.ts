@@ -45,17 +45,10 @@ export interface TrackFeatures {
   confidence: number;
 }
 
-export interface ExternalId {
-  track_id: string;
-  provider: string;
-  external_id: string;
-}
-
 export interface Catalog {
   artists: Artist[];
   tracks: Track[];
   tags: Tag[];
   track_tags: TrackTag[];
   track_features: TrackFeatures[];
-  external_ids: ExternalId[];
 }

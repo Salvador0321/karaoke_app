@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lyricsSearchUrl } from '@/adapters/lyricsSearch';
 import { artistNames } from '@/catalog';
+import type { SceneId } from '@/recommend/scenes';
 import type { Recommendation, Role } from '@/types/recommend';
 
 import { PrimaryButton } from './PrimaryButton';
@@ -14,7 +15,7 @@ const ROLE_LABEL: Record<Role, string> = {
   discovery: '発見枠',
 };
 
-export function RecommendationCard({ rec }: { rec: Recommendation }) {
+export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene: SceneId | null }) {
   const router = useRouter();
   const artist = artistNames(rec.track.artist_ids);
   const isMain = rec.role === 'main';
@@ -45,7 +46,7 @@ export function RecommendationCard({ rec }: { rec: Recommendation }) {
         <PrimaryButton
           label="歌った！"
           onPress={() =>
-            router.push({ pathname: '/sung/[trackId]', params: { trackId: rec.track.id } })
+            router.push({ pathname: '/sung/[trackId]', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } })
           }
         />
       </View>

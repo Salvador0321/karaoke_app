@@ -1,11 +1,12 @@
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { catalog } from '@/catalog';
 import { filterArtists, normalizeForSearch, rankArtistsByGenres } from '@/catalog/artistSearch';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { StatusText } from '@/components/StatusText';
 import { SelectionScreen, toggle } from '@/components/SelectionScreen';
 import { addArtistByName, musicBrainzOptions, NO_CONTACT_MESSAGE, refreshLocalCatalog } from '@/import/autoAdd';
 import { loadArtistSelection, loadGenreSelection, saveArtistSelection } from '@/db/preferences';
@@ -98,7 +99,7 @@ export default function ArtistsStep() {
             disabled={looking}
           />
         )}
-        {message && <Text style={styles.message}>{message}</Text>}
+        <StatusText text={message} style={styles.message} />
       </SelectionScreen>
     </>
   );

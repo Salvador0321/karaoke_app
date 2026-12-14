@@ -5,14 +5,16 @@ type Props = {
   onPress: () => void;
   disabled?: boolean; // ? は省略できる引数
   variant?: 'primary' | 'secondary';
+  accessibilityLabel?: string; // 見た目の文字だけでは何のボタンか分からないとき（「外す」→「たろうを外す」）
 };
 
-export function PrimaryButton({ label, onPress, disabled = false, variant = 'primary' }: Props) {
+export function PrimaryButton({ label, onPress, disabled = false, variant = 'primary', accessibilityLabel }: Props) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,

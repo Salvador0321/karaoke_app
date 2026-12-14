@@ -1,6 +1,8 @@
 import type { SceneId } from '@/recommend/scenes';
 import type { Recommendation, Role } from '@/types/recommend';
 
+import { inTransaction, insertRows } from './tx';
+import { parseArray } from './json';
 import type { Db } from './types';
 
 /** これより古い履歴は保存するときに消す */
@@ -25,19 +27,13 @@ export async function saveRecommendations(db: Db, recs: readonly Recommendation[
 
   const at = now.toISOString();
   const cutoff = new Date(now.getTime() - KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync('DELETE FROM recommendation_history WHERE created_at < ?', cutoff);
-    for (const r of recs) {
-      await db.runAsync(
-        'INSERT INTO recommendation_history (scene, track_id, role, score, reasons_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        scene,
-        r.track.id,
-        r.role,
-        r.score,
-        JSON.stringify(r.reasons),
-        at,
-      );
-    }
+    await insertRows(
+      db,
+      'INSERT INTO recommendation_history (scene, track_id, role, score, reasons_json, created_at)',
+      recs.map((r) => [scene, r.track.id, r.role, r.score, JSON.stringify(r.reasons), at]),
+    );
   });
   return true;
 }
@@ -63,7 +59,7 @@ export async function listRecommendationHistory(db: Db): Promise<HistoryBatch[]>
       batch = { createdAt: r.created_at, scene: r.scene, items: [] };
       batches.push(batch);
     }
-    batch.items.push({ trackId: r.track_id, role: r.role, reasons: JSON.parse(r.reasons_json) as string[] });
+    batch.items.push({ trackId: r.track_id, role: r.role, reasons: parseArray<string>(r.reasons_json) ?? [] });
   }
   return batches;
 }

@@ -43,14 +43,17 @@ export async function addMissingArtists(db: Db, opts: LookupOptions = {}): Promi
     }
     // 似たアーティストのうち、カタログにもまだいない人（似ている順に数組）
     const { similar } = await loadRecommendUser(db);
-    const localIds = new Set((await loadLocalArtists(db)).map((a) => a.mbid));
+    const locals = await loadLocalArtists(db);
+    const localIds = new Set(locals.map((a) => a.mbid));
+    const localKeys = new Set(locals.map((a) => a.lookupKey)); // 同じ表記の行を上書きすると、履歴の名前 → MBID の対応が変わってしまう
     const catalogIds = new Set(getCatalogIndex().catalog.artists.map((a) => a.id));
+    const keyOfSimilar = (id: string) => normalizeForSearch(similar.names.get(id) ?? id);
     const newSimilar = [...similar.weights]
-      .filter(([id]) => !catalogIds.has(id) && !localIds.has(id))
+      .filter(([id]) => !catalogIds.has(id) && !localIds.has(id) && !localKeys.has(keyOfSimilar(id)))
       .sort((a, b) => b[1] - a[1])
       .slice(0, SIMILAR.addPerRun);
     for (const [id] of newSimilar) {
-      await saveLocalArtist(db, await lookupArtistById(id, normalizeForSearch(similar.names.get(id) ?? id), opts));
+      await saveLocalArtist(db, await lookupArtistById(id, keyOfSimilar(id), opts));
       added++;
     }
     // シングル（代表曲）がまだの人。今回見つけた人と、この機能の前に追加した人
@@ -112,8 +115,17 @@ export async function refreshSimilarArtists(db: Db, now: Date, fetchFn: typeof f
   return [];
 }
 
-/** 画面から呼ぶ：似たアーティストを取り、自動追加して、カタログに合流させる */
-export async function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
+let running: Promise<{ added: number; errors: string[] }> | null = null;
+
+/** 画面から呼ぶ：似たアーティストを取り、自動追加して、カタログに合流させる。動いている最中に呼ばれたら、その結果を待つ */
+export function runAutoAdd(db: Db): Promise<{ added: number; errors: string[] }> {
+  running ??= autoAddOnce(db).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function autoAddOnce(db: Db): Promise<{ added: number; errors: string[] }> {
   const similarErrors = await refreshSimilarArtists(db, new Date());
   const opts = musicBrainzOptions();
   if (!opts) return { added: 0, errors: [...similarErrors, `自動追加：${NO_CONTACT_MESSAGE}`] };

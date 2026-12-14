@@ -10,6 +10,7 @@ export interface UserSignals {
   familiarity: ReadonlyMap<string, number>; // track_id → 0〜1
   feedback: ReadonlyMap<string, number>; // track_id → 0〜1
   lastSungAt: ReadonlyMap<string, Date>; // track_id → 最後に歌った日時
+  canSing?: ReadonlySet<string>; // 本人が「歌える」と答えた曲（再生履歴で familiarity が上がった曲と区別する）
   similarVia?: ReadonlyMap<string, string>; // 似たアーティストの artist_id → 元の好きなアーティスト名（? は「無くてもよい」）
 }
 

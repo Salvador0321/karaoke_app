@@ -27,6 +27,7 @@ export async function loadUserSignals(db: Db): Promise<UserSignals> {
     artistWeights: toMap(artists),
     tagWeights: toMap(tags),
     familiarity: toMap(familiarity),
+    canSing: new Set(familiarity.filter((r) => r.value >= 1).map((r) => r.id)),
     feedback: toMap(feedback),
     lastSungAt: new Map(sung.map((r) => [r.id, new Date(r.at)])),
   };

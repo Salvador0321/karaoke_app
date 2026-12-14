@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { StatusText } from '@/components/StatusText';
 import { exportBackup, restoreBackup } from '@/db/backup';
 import { refreshLocalCatalog } from '@/import/autoAdd';
 
@@ -80,7 +81,7 @@ export default function BackupScreen() {
 
       {Platform.OS === 'web' && (
         <View style={styles.card}>
-          <Text style={styles.heading}>まだなら、ホーム画面に追加して使ってください</Text>
+          <Text style={styles.heading} accessibilityRole="header">まだなら、ホーム画面に追加して使ってください</Text>
           <Text style={styles.hint}>
             iPhone の Safari は、しばらく開かなかったサイトのデータを消すことがあります。共有ボタン（□↑）→「ホーム画面に追加」で追加したアプリから開くと、消えにくくなります。
           </Text>
@@ -88,7 +89,7 @@ export default function BackupScreen() {
       )}
 
       <View style={styles.card}>
-        <Text style={styles.heading}>保存する</Text>
+        <Text style={styles.heading} accessibilityRole="header">保存する</Text>
         <Text style={styles.hint}>
           最初の設定・聴いている曲・歌った記録などを1つのファイルに保存します。ファイルは端末に残るだけで、どこにも送りません。Spotify のログイン情報は入れないので、復元したあとはもう一度 Spotify につないでください。
         </Text>
@@ -96,7 +97,7 @@ export default function BackupScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>復元する</Text>
+        <Text style={styles.heading} accessibilityRole="header">復元する</Text>
         <Text style={styles.hint}>保存したファイルを選ぶと、今のデータをファイルの中身で置き換えます。</Text>
         {pending ? (
           <>
@@ -109,7 +110,7 @@ export default function BackupScreen() {
         )}
       </View>
 
-      {message && <Text style={styles.message}>{message}</Text>}
+      <StatusText text={message} style={styles.message} />
     </ScrollView>
   );
 }

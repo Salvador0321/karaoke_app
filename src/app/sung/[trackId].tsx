@@ -8,6 +8,7 @@ import { NoteStepper } from '@/components/NoteStepper';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { MAX_SHIFT, recordSung } from '@/db/sungLog';
 import type { SungResult } from '@/recommend/feedback';
+import { SCENES } from '@/recommend/scenes';
 import { formatKeyShift } from '@/vocal/notes';
 
 const RESULTS: { result: SungResult; label: string }[] = [
@@ -20,7 +21,7 @@ export default function SungScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   // URL のパラメータは文字列で届く。[trackId] はファイル名の部分
-  const { trackId } = useLocalSearchParams<{ trackId: string }>();
+  const { trackId, scene } = useLocalSearchParams<{ trackId: string; scene?: string }>(); // scene はホームで選んでいた場面
   const track = catalog.tracks.find((t) => t.id === trackId);
   const [keyShift, setKeyShift] = useState(0); // 原キーから始める
   const [saving, setSaving] = useState(false);
@@ -33,7 +34,7 @@ export default function SungScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      await recordSung(db, { trackId: track!.id, keyShift, result, now: new Date() });
+      await recordSung(db, { trackId: track!.id, keyShift, result, scene: SCENES.some((s) => s.id === scene) ? scene : null, now: new Date() });
       router.back();
     } finally {
       setSaving(false);

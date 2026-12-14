@@ -96,3 +96,10 @@ test('importHistoryFiles：再生履歴が1件もなければ前回分を消さ�
   expect(r.imported).toEqual([]);
   expect((await loadEvidence(db)).map((e) => e.title)).toEqual(['前回']);
 });
+
+test('importHistoryFiles：同じ再生が2つのファイルにあっても1回と数える', async () => {
+  const { db } = await openMigratedDb();
+  const file = { name: 'StreamingHistory_music_0.json', text: JSON.stringify(basic) };
+  const r = await importHistoryFiles(db, [file, { ...file, name: 'コピー.json' }], NOW);
+  expect(r.imported).toEqual([{ service: 'Spotify', plays: 3, songs: 2 }]);
+});

@@ -100,7 +100,9 @@ export function deriveHistory(
   const resolveArtist = artistResolver(catalog, aliases);
   const trackByArtistTitle = new Map<string, string>();
   for (const t of catalog.tracks) {
-    for (const a of t.artist_ids) trackByArtistTitle.set(`${a}\n${normalizeForSearch(t.title)}`, t.id);
+    // 履歴の題名は cleanTitle してから探すので、カタログの題名も cleanTitle したもので引けるようにする（「(Remastered)」付きの題名など）
+    const keys = new Set([normalizeForSearch(t.title), normalizeForSearch(cleanTitle(t.title))]);
+    for (const a of t.artist_ids) for (const k of keys) if (!trackByArtistTitle.has(`${a}\n${k}`)) trackByArtistTitle.set(`${a}\n${k}`, t.id);
   }
 
   const familiarity = new Map<string, number>();

@@ -1,3 +1,4 @@
+import { inTransaction, insertRows } from './tx';
 import type { Db } from './types';
 
 // 回答ごとの familiarity（CLAUDE.md の定義）。as const で値を書き換えられない定数にする
@@ -7,11 +8,9 @@ export type Answer = keyof typeof FAMILIARITY; // 'canSing' | 'know' | 'unknown'
 const SOURCE = 'onboarding';
 
 async function replacePreferences(db: Db, table: 'artist_preferences' | 'tag_preferences', column: string, ids: readonly string[]) {
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync(`DELETE FROM ${table} WHERE source = ?`, SOURCE);
-    for (const id of ids) {
-      await db.runAsync(`INSERT OR REPLACE INTO ${table} (${column}, weight, source) VALUES (?, 1, ?)`, id, SOURCE);
-    }
+    await insertRows(db, `INSERT OR REPLACE INTO ${table} (${column}, weight, source)`, ids.map((id) => [id, 1, SOURCE]));
   });
 }
 
