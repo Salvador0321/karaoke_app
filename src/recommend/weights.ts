@@ -9,10 +9,13 @@ export const WEIGHTS = {
   feedback: 5,
 } as const;
 
-/** 場面モード：古さは発売から oldFrom 年で 0、oldFull 年で 1。盛り上げたいときのジャンル */
+/** 場面モード：古さは発売から oldFrom 年で 0、oldFull 年で 1。一人で（練習）の境目。盛り上げたいときのジャンル */
 export const SCENE = {
   oldFrom: 3,
   oldFull: 15,
+  soloSungWell: 0.6, // 歌った記録の評価（feedback）がこれ以上なら「もう歌える」（まあまあ = 0.6）
+  soloKnown: 0.5, // これ以上なら「知っている」
+  soloUnknown: 0.6, // 知らない曲の練習向き度（知っている曲より下）
   hypeGenres: ['ロック', 'パンク', 'メタル', 'ダンス', 'アニソン', 'アイドル', 'ヒップホップ'] as readonly string[],
 } as const;
 

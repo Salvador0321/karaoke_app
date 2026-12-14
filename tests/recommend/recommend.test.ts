@@ -52,9 +52,15 @@ describe('scoreTrack', () => {
     expect(scoreTrack(index, track('k1'), user(), work).breakdown.scene).toBeLessThan(0.5); // 2020年
   });
 
-  test('一人で：好みの一致がそのまま場面の点になる', () => {
-    const s = scoreTrack(index, track('k1'), user(), { ...opts, scene: 'solo' });
-    expect(s.breakdown.scene).toBe(s.breakdown.taste);
+  test('一人で（練習）：うまく歌えた曲は0、知っている曲が一番上、知らない曲はその間', () => {
+    const solo = { ...opts, scene: 'solo' as const };
+    // k1 は歌って「まあまあ」以上、k2 は知っている、u1 は知らない
+    const u = user({ familiarity: new Map([['k1', 1], ['k2', 0.75]]), feedback: new Map([['k1', 0.6]]) });
+    expect(scoreTrack(index, track('k1'), u, solo).breakdown.scene).toBe(0);
+    const known = scoreTrack(index, track('k2'), u, solo);
+    expect(known.breakdown.scene).toBe(known.breakdown.taste);
+    const unknown = scoreTrack(index, track('u1'), u, solo);
+    expect(unknown.breakdown.scene).toBeCloseTo(unknown.breakdown.taste * 0.6);
   });
 
   test('昨日歌った曲は減点、15日前なら減点なし', () => {
