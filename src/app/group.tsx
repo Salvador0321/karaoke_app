@@ -27,6 +27,7 @@ export default function GroupScreen() {
   const [picks, setPicks] = useState<GroupPick[]>([]);
   const [message, setMessage] = useState('');
   const [pasted, setPasted] = useState('');
+  const [myLink, setMyLink] = useState(''); // 作ったリンク（Web では画面にも出して、手でコピーできるようにする）
   const seen = useRef(new Set<string>()); // 「ほかの曲を出す」で同じ曲を出さないため
 
   // 届いたリンクを読めるか。読めなければエラー文
@@ -67,19 +68,17 @@ export default function GroupScreen() {
     const { base } = await loadRecommendUser(db);
     const url = Linking.createURL('/group', { queryParams: { m: encodeMember(memberFromUser(name, base)) } });
     const text = `${name}のカラオケの曲リストです。うたなびの「グループ」で、このメッセージを貼り付けてください\n${url}`;
+    if (Platform.OS !== 'web') {
+      await Share.share({ message: text }).catch(() => {}); // 共有メニューを閉じただけでもエラーになるので無視
+      return;
+    }
+    // Web：PC の共有画面には「コピー」がないので、共有メニューは使わずにコピーし、画面にも出す
+    setMyLink(text);
     try {
-      if (Platform.OS === 'web') {
-        // スマホのブラウザは共有メニュー、PC はクリップボードにコピー
-        if (navigator.share) await navigator.share({ text });
-        else {
-          await navigator.clipboard.writeText(text);
-          setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください');
-        }
-      } else {
-        await Share.share({ message: text });
-      }
+      await navigator.clipboard.writeText(text);
+      setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください');
     } catch {
-      // 共有メニューを閉じただけのときもここに来る。何もしない
+      setMessage('自動でコピーできませんでした。下のリンクを長押し（PC は選択して Ctrl+C）でコピーしてください');
     }
   }
 
@@ -195,7 +194,17 @@ export default function GroupScreen() {
           maxLength={20}
           accessibilityLabel="名前"
         />
-        <PrimaryButton label="リンクを作って送る" onPress={shareMyList} />
+        <PrimaryButton label={Platform.OS === 'web' ? 'リンクを作ってコピー' : 'リンクを作って送る'} onPress={shareMyList} />
+        {myLink !== '' && (
+          <TextInput
+            style={[styles.input, styles.link]}
+            value={myLink}
+            editable={false}
+            multiline
+            selectTextOnFocus // タップすると全体が選ばれて、すぐコピーできる
+            accessibilityLabel="作ったリンク"
+          />
+        )}
       </View>
     </ScrollView>
   );
@@ -218,5 +227,6 @@ const styles = StyleSheet.create({
   reason: { fontSize: 13, color: '#2B2A99', backgroundColor: '#ECECFC', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   memberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   member: { fontSize: 15, color: '#222222' },
+  link: { paddingVertical: 10, fontSize: 13 },
   input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
 });
