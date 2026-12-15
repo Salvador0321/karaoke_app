@@ -104,7 +104,7 @@ catalog.ts（カタログの形）、recommend.ts（UserSignals・スコアの�
 | ジャンルの日本語対応表（アプリと共有） | assets/catalog/genre-map.json |
 
 ## そのほか
-- Web の COOP/COEP ヘッダー：metro.config.js, app.json
+- Web の COOP/COEP・CSP ヘッダー：metro.config.js, app.json（開発中だけの CSP の変更は app.config.js）
 - ホーム画面用の manifest・アイコン：public/
 - Web 版の公開手順：docs/DEPLOY.md
 - テスト用の DB / 固定カタログ：tests/helpers/testDb.ts, tests/fixtures/, tests/recommend/fixtures.ts
