@@ -16,7 +16,8 @@ def rec(mbid, title, count):
 
 class TestFetchMusicBrainz(unittest.TestCase):
     def test_parse_seeds(self):
-        self.assertEqual(fm.parse_seeds("# コメント\nYOASOBI\n\n  Ado  \n"), ["YOASOBI", "Ado"])
+        self.assertEqual(fm.parse_seeds("# コメント\nYOASOBI\n\n  Ado  \nEve | db126b35-c95d-487b-86e4-20285d676928\n"),
+                         [("YOASOBI", None), ("Ado", None), ("Eve", "db126b35-c95d-487b-86e4-20285d676928")])
 
     def test_choose_artist_prefers_exact_name_and_japan(self):
         res = {"artists": [
@@ -133,7 +134,7 @@ class SeedsFromBackupTest(unittest.TestCase):
             {"name": "yama", "mbid": "m2"},           # 重複は1回
             {"name": "見つからなかった人", "mbid": None},
         ]}}
-        self.assertEqual(sb.new_seeds(backup, ["YOASOBI"]), ["yama"])
+        self.assertEqual(sb.new_seeds(backup, [("YOASOBI", None)]), ["yama"])
 
 
 class ReleaseYearsTest(unittest.TestCase):

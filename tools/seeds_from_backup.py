@@ -14,7 +14,7 @@ from fetch_musicbrainz import SEEDS_TXT, parse_seeds
 
 def new_seeds(backup, seeds):
     """バックアップの local_artists のうち、MusicBrainz で見つかっていて seeds にまだない人の名前（重複なし）"""
-    known = {normalize(s) for s in seeds}
+    known = {normalize(name) for name, _ in seeds}
     names = []
     for row in backup.get("tables", {}).get("local_artists", []):
         name = (row.get("name") or "").strip()

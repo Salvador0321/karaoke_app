@@ -57,7 +57,14 @@ EXCLUDE_TITLE = re.compile(
 # ---------- レスポンス → 行（通信しない純粋な関数。テストはここを見る） ----------
 
 def parse_seeds(text):
-    return [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    """1行に1組。「名前 | MBID」と書くと、検索せずにその人に決める（同じ名前の別人を拾うとき用）"""
+    seeds = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        name, _, mbid = (part.strip() for part in line.partition("|"))
+        seeds.append((name, mbid or None))
+    return seeds
 
 
 def choose_artist(search_json, query):
@@ -250,12 +257,15 @@ def search_query(name):
     return f'artist:"{escaped}" OR alias:"{escaped}"'
 
 
-def fetch_artist(client, name):
-    query = urllib.parse.urlencode({"query": search_query(name), "limit": 10, "fmt": "json"})
-    chosen = choose_artist(client.get_json(f"{MB_API}/artist/?{query}"), name)
-    if not chosen:
-        return None
-    mbid = chosen["id"]
+def fetch_artist(client, name, mbid=None):
+    if not mbid:
+        query = urllib.parse.urlencode({"query": search_query(name), "limit": 10, "fmt": "json"})
+        chosen = choose_artist(client.get_json(f"{MB_API}/artist/?{query}"), name)
+        if not chosen:
+            return None
+        mbid = chosen["id"]
+    elif not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", mbid):
+        raise ValueError(f"seed_artists.txt の MBID の形が正しくありません：{name} | {mbid}")
     detail = client.get_json(f"{MB_API}/artist/{mbid}?inc=genres&fmt=json")
     top = client.get_json(f"{LB_API}/popularity/top-recordings-for-artist/{mbid}")
     return {
@@ -297,10 +307,10 @@ def main():
 
     fetched, missing, failed, seen = [], [], [], set()
     seeds = parse_seeds(SEEDS_TXT.read_text(encoding="utf-8"))
-    for i, name in enumerate(seeds, start=1):
+    for i, (name, mbid) in enumerate(seeds, start=1):
         print(f"[{i}/{len(seeds)}] {name}", flush=True)
         try:
-            a = fetch_artist(client, name)
+            a = fetch_artist(client, name, mbid)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             # 1組の通信失敗で全体を止めない。取れた分はキャッシュにあるので、再実行すれば続きから取れる
             print(f"  通信に失敗したので飛ばします: {e}", flush=True)

@@ -1,4 +1,5 @@
 # MusicBrainz から集めるアーティスト（1行に1組）。# から始まる行は無視する。
+# 同じ名前の別人を拾うときは「名前 | MBID」と書くと、その人に決める（MBID は musicbrainz.org のアーティストの URL の最後）。
 # 足したら `python tools/fetch_musicbrainz.py` → `python tools/build_catalog.py` の順に実行する。
 YOASOBI
 Ado
@@ -90,3 +91,42 @@ UNISON SQUARE GARDEN
 SIX LOUNGE
 東京スカパラダイスオーケストラ
 シンガーズハイ
+# --- 2026-12-15 追加：「職場・年上と」向けの定番（90年代〜2000年代） ---
+福山雅治
+GLAY
+L'Arc~en~Ciel
+安室奈美恵
+浜崎あゆみ
+槇原敬之
+小田和正
+尾崎豊
+中森明菜
+松田聖子
+レミオロメン
+ORANGE RANGE
+MONGOL800
+ケツメイシ
+絢香
+JUJU
+一青窈
+Kiroro
+HY
+# --- 演歌・昭和歌謡（年上の人と） ---
+石川さゆり
+美空ひばり
+坂本冬美
+# --- アニソン・ボカロ ---
+水樹奈々
+ClariS
+DECO*27
+Eve | 66bdd1c9-d1c5-40b7-a487-5061fffbd87d
+# --- 最近の定番 ---
+Uru
+imase
+Number_i
+BE:FIRST
+Snow Man
+NiziU
+[Alexandros]
+10-FEET | e000f4d8-b722-4120-9b5d-0a13d6f39be3
+マキシマム ザ ホルモン
