@@ -1,7 +1,7 @@
 # Web 版を公開するときのメモ
 
 スマホ（主に iPhone の Safari）で使う Web アプリとして公開するときに、やることと注意点をまとめたもの。
-まだ公開していない（2026-12-08 時点）。公開するときは上から順に進める。
+まだ公開していない（2026-12-15 時点）。**開発者が「公開していい」と言うまで公開しない。** 公開するときは上から順に進める。
 
 ## 公開までの手順
 
@@ -14,16 +14,31 @@ Web 版の SQLite（expo-sqlite）は SharedArrayBuffer を使うので、ペー
   - `app.json` の `plugins` → `expo-router` → `headers`（公開先で付くヘッダー）
   - `metro.config.js` の `enhanceMiddleware`（開発サーバーで付くヘッダー）
 - 変更後の値：`Cross-Origin-Embedder-Policy: require-corp`（`Cross-Origin-Opener-Policy: same-origin` はそのまま）
-- `require-corp` でも、Spotify・ListenBrainz・MusicBrainz への通信は CORS に対応しているので動くはず（**未確認**）
-- 変えたら PC の Chrome でも一通り動くか確かめる（ログイン、読み込み、ファイル取り込み、自動追加）
+- `require-corp` で、PC の Chrome の開発サーバーでは Spotify ログイン・ListenBrainz・自動追加（MusicBrainz）・ファイル取り込みが動いた（2026-12-15）
 
-### 2. ホーム画面に追加したときの見た目を整える（済：manifest・アイコン・案内・バックアップ。アイコンはまだ Expo の初期のもの）
+### 2. ホーム画面に追加したときの見た目を整える（済：manifest・アイコン「うたなび」・案内・バックアップ）
 
 Safari は7日間開かれなかったサイトのデータを消すことがある。ホーム画面に追加した Web アプリは別扱いになると言われているので、ホーム画面に追加して使ってもらう前提にする。
 
 - アプリ名・アイコン・テーマ色：`public/manifest.json`・`public/icon-*.png`・`public/apple-touch-icon.png`、`src/app/+html.tsx` で読み込む
 - 案内とバックアップ：☰ →「データの保存と復元」（`src/app/backup.tsx`、`src/db/backup.ts`）。Spotify のログイン情報はファイルに入れない
-- 残り：アプリのアイコンを自分のものにする（`assets/images/icon.png` を差し替え、public/ の3つも作り直す）
+
+### 2.5. 出力の形式と安全用のヘッダー（済：2026-12-15、feature/deploy-prep）
+
+- **`app.json` の `web.output` は `static`**（前もって作った HTML を配るだけ）。`server` だとページを開くたびにサーバーで画面を作り、Expo Hosting の無料枠（1リクエストあたり CPU 10ms まで）を超えるおそれがある
+  - `static` では `/sung/<曲ID>` のような可変のパスを直接開くと 404 になるので、歌った記録の画面は `/sung?trackId=…` にした。**可変のパス（`[id].tsx`）の画面を足さない**
+- `app.json` の `headers` に足したもの（公開先と `npx expo serve` で付く。開発サーバーには付かない）
+  - `Content-Security-Policy`：スクリプトは自分のサイトからだけ、通信は自分のサイトと Spotify・ListenBrainz・MusicBrainz だけ、ほかのサイトに埋め込ませない
+  - `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`
+- **CSP の中の `sha256-…` は、Expo が HTML に入れる1行のスクリプト（`globalThis.__EXPO_ROUTER_HYDRATE__=true;`）を許すためのもの。** Expo を上げたらこの1行が変わっていないか確かめる（変わっていたら画面が出なくなる）：
+
+  ```powershell
+  npx expo export --platform web
+  Select-String -Path dist/index.html -Pattern '<script id="_R_">[^<]*' | ForEach-Object { $_.Matches.Value }
+  # → <script id="_R_">globalThis.__EXPO_ROUTER_HYDRATE__=true; なら OK。違ったら app.json の sha256 を作り直す
+  ```
+- 通信先を増やしたら（新しい API など）、CSP の `connect-src` にも足す
+- 本番と同じ形をこの PC で確かめる：`npx expo export --platform web` → `npx expo serve --port 8082` → Chrome で `http://127.0.0.1:8082`（8081 とはデータが別。Spotify のログインは Redirect URI が違うので試せない）
 
 ### 3. ホスティング先に公開する
 
@@ -31,8 +46,8 @@ Safari は7日間開かれなかったサイトのデータを消すことがあ
 
 | 候補 | 使えるか | メモ |
 |---|---|---|
-| EAS Hosting（Expo 公式） | ○（第一候補） | `app.json` の `headers` 設定がそのまま使える。`app.json` の `web.output` は今 `server` |
-| Cloudflare Pages / Netlify / Vercel | ○ | それぞれのヘッダー設定ファイルに COOP / COEP を書く。`web.output` を `single` か `static` にする必要がありそう |
+| EAS Hosting（Expo 公式） | ○（第一候補） | `app.json` の `headers` 設定がそのまま使える（`static` でも付く） |
+| Cloudflare Pages / Netlify / Vercel | ○ | `app.json` の `headers` は効かないので、それぞれのヘッダー設定ファイルに同じヘッダー（COOP / COEP / CSP など）を書く |
 | GitHub Pages | × | ヘッダーを付けられない |
 
 EAS Hosting の流れ（コマンドは公開する前に Expo の最新のドキュメントで確認する）：
@@ -44,7 +59,9 @@ npx expo export --platform web
 eas deploy                    # 本番にするときは --prod
 ```
 
-- **無料枠の上限は未確認**。公開する前に確かめる（運用費0円の前提）
+- **無料枠（2026-12-15 に expo.dev/pricing で確認）**：月 10 万リクエスト、CPU 100 万 ms（1リクエスト 10ms まで）、保存 1GB、別名（alias）5つ、独自ドメインなし。プレビューの公開（本番にしていないもの）は 30 日で消える
+  - 1回開くと HTML・JS・wasm などで数十リクエストになる。友達数人なら足りるが、人が増えたら数を見る
+  - **無料プランで上限を超えたときにどうなるか（止まるのか）はページに書いていない。** 支払い方法を登録しなければ請求は来ないはずだが、公開する前にアカウントの Billing の画面で確かめる
 - `.env` の `EXPO_PUBLIC_…` は `npx expo export` のときに JavaScript に埋め込まれる。**export する PC に `.env` があること**を確かめる
 - `EXPO_PUBLIC_…` に入れた値は、公開すると誰でもブラウザから読める。Spotify の Client ID と MusicBrainz の連絡先（GitHub の URL）は見られても問題ない値。**ListenBrainz のトークンなどの秘密の値は絶対に入れない**
 
@@ -61,22 +78,25 @@ eas deploy                    # 本番にするときは --prod
 - [ ] ListenBrainz のユーザー名で読み込める
 - [ ] 「今すぐ読み込む」でアーティストが自動追加される（MusicBrainz）
 - [ ] 「ファイルを選んで取り込む」で、ファイル アプリから JSON を選べる
-- [ ] ☰ メニュー、ほかの曲を出す、音域、歌った記録、十八番リストが動く
+- [ ] ☰ メニュー、場面、ほかの曲を出す、歌った記録、十八番リスト、おすすめの履歴、グループが動く
+- [ ] 歌った記録の画面で再読み込みしても開ける（`/sung?trackId=…`）
+- [ ] Safari の開発メニュー（Mac）か Chrome の DevTools で、CSP の違反（Refused to …）が出ていない
 - [ ] ホーム画面に追加して開いても同じように動き、データが残っている
 
 ## 注意点（覚えておくこと）
 
-- **同じ Wi-Fi で `http://192.168.…:8081` を iPhone で開いても SQLite は動かない**。SharedArrayBuffer は https（か localhost）でしか使えないため。iPhone での確認は公開後（https）にする
+- **同じ Wi-Fi で `http://192.168.…:8081` を iPhone の Safari で開いても SQLite は動かない**。SharedArrayBuffer は https（か localhost）でしか使えないため。Safari での確認は公開後（https）にする（Expo Go はアプリなので関係なく動く）
+- **2つのタブで同時に開くと、後のタブは DB を開けない**（「別のタブで開いています」と出る）。Web の SQLite は1つのタブしかファイルを持てないため
+- グループのリンクは Web では `#m=…`（# の後ろはサーバーに送られないので、公開先のログに曲リストが残らない）
 - Safari の「7日でデータを消す」は、ホーム画面に追加すれば対象外と言われているが、資料によって説明がばらつく。大事なデータが消えても困らないよう、バックアップの機能があるとよい
 - ブラウザからは User-Agent を付けられないので、MusicBrainz への問い合わせはブラウザの User-Agent になる（iPhone アプリ版なら連絡先入りの User-Agent を付ける）
 - 再生履歴・データファイル・マイクの音声は端末の外に送らない。公開しても、サーバーに履歴を置かない作りは変えない
-- 将来のマイクでの音域測定は、https なら Web でも使える
 
 ## まだ確かめていないこと
 
-- `require-corp` にしたとき、iPhone の Safari と PC の Chrome で全部の機能が動くか
+- `require-corp`・CSP にしたとき、iPhone の Safari で全部の機能が動くか（PC の Chrome の `npx expo serve` では確認する）
 - ホーム画面に追加した Web アプリで、データ（SQLite）が7日以上残るか
-- EAS Hosting の無料枠の上限と、今の `eas deploy` のやり方
+- 無料プランで上限を超えたときの動き（止まるのか）、今の `eas deploy` のやり方
 - iPhone の Safari で、ファイル アプリから JSON を選べるか
 
 ## 参考

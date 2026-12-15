@@ -46,7 +46,7 @@ export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene:
         <PrimaryButton
           label="歌った！"
           onPress={() =>
-            router.push({ pathname: '/sung/[trackId]', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } })
+            router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } })
           }
         />
       </View>

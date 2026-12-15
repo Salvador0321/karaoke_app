@@ -59,7 +59,7 @@ export default function RecommendationsScreen() {
                     <PrimaryButton
                       label="歌った！"
                       variant="secondary"
-                      onPress={() => router.push({ pathname: '/sung/[trackId]', params: { trackId: track.id } })}
+                      onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
                     />
                   </View>
                 );

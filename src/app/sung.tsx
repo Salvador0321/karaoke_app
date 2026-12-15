@@ -20,7 +20,7 @@ const RESULTS: { result: SungResult; label: string }[] = [
 export default function SungScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  // URL のパラメータは文字列で届く。[trackId] はファイル名の部分
+  // URL のパラメータ（/sung?trackId=…）は文字列で届く
   const { trackId, scene } = useLocalSearchParams<{ trackId: string; scene?: string }>(); // scene はホームで選んでいた場面
   const track = catalog.tracks.find((t) => t.id === trackId);
   const [keyShift, setKeyShift] = useState(0); // 原キーから始める
