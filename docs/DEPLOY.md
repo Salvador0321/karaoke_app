@@ -27,7 +27,8 @@ Safari は7日間開かれなかったサイトのデータを消すことがあ
 
 - **`app.json` の `web.output` は `static`**（前もって作った HTML を配るだけ）。`server` だとページを開くたびにサーバーで画面を作り、Expo Hosting の無料枠（1リクエストあたり CPU 10ms まで）を超えるおそれがある
   - `static` では `/sung/<曲ID>` のような可変のパスを直接開くと 404 になるので、歌った記録の画面は `/sung?trackId=…` にした。**可変のパス（`[id].tsx`）の画面を足さない**
-- `app.json` の `headers` に足したもの（公開先と `npx expo serve` で付く。開発サーバーには付かない）
+- `app.json` の `headers` に足したもの（公開先・`npx expo serve`・開発サーバーで付く）
+  - 開発サーバーは分割したコードを eval で読み込むので、`app.config.js` が**開発中だけ** CSP に `'unsafe-eval'` を足す（`npx expo export` では足さない）。CSP を書き換えるときは `app.json` を直す
   - `Content-Security-Policy`：スクリプトは自分のサイトからだけ、通信は自分のサイトと Spotify・ListenBrainz・MusicBrainz だけ、ほかのサイトに埋め込ませない
   - `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`
 - **CSP の中の `sha256-…` は、Expo が HTML に入れる1行のスクリプト（`globalThis.__EXPO_ROUTER_HYDRATE__=true;`）を許すためのもの。** Expo を上げたらこの1行が変わっていないか確かめる（変わっていたら画面が出なくなる）：
