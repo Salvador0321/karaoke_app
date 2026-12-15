@@ -312,6 +312,11 @@ def main():
             seen.add(a["artist"]["id"])
             fetched.append(a)
 
+    if failed:
+        # 一部が欠けた CSV で上書きすると、前に取れていたアーティストがカタログから消えてしまうので書かない
+        print("通信に失敗した（もう一度実行すると続きから取ります）:", "、".join(failed))
+        sys.exit("CSV は書き換えませんでした。もう一度実行してください。")
+
     print("曲の発売年を調べます", flush=True)
     years = fetch_release_years(client, {r["recording_mbid"] for a in fetched for r in a["recordings"]})
     artist_rows, track_rows = build_rows(fetched, ranges, years)
@@ -320,8 +325,6 @@ def main():
     print(f"アーティスト {len(artist_rows)}、曲 {len(track_rows)} を書き出しました。")
     if missing:
         print("見つからなかった（または曲がなかった）:", "、".join(missing))
-    if failed:
-        print("通信に失敗した（もう一度実行すると続きから取ります）:", "、".join(failed))
 
 
 if __name__ == "__main__":

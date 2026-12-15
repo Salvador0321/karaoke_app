@@ -3,6 +3,8 @@
 import { HISTORY } from '@/recommend/weights';
 import { type Evidence, playScore } from '@/import/history';
 
+import { isMbid } from './musicbrainz';
+
 const API = 'https://api.listenbrainz.org/1';
 const PAGE = 100;
 const ALL_TIME_PAGES = 5; // shortcut: 全期間は上位500曲まで。カタログが大きくなって取りこぼしが目立ったら増やす
@@ -44,7 +46,10 @@ export async function fetchListenBrainz(user: string, now: Date, f: Fetch = fetc
   ]);
   const allTime = allTimePages.flat();
 
-  const max = (xs: { listen_count: number }[]) => Math.max(0, ...xs.map((x) => x.listen_count));
+  // 回数が欠けていても NaN にしない（外から来るデータなので）
+  const count = (x: { listen_count?: number }) => (Number.isFinite(x.listen_count) ? (x.listen_count as number) : 0);
+  const max = (xs: { listen_count?: number }[]) => xs.reduce((m, x) => Math.max(m, count(x)), 0);
+  const [maxAll, maxMonth, maxArtists] = [max(allTime), max(month), max(artists)];
   const track = (r: LbRecording, score: number): Evidence => ({
     kind: 'track',
     artistName: r.artist_name,
@@ -54,15 +59,15 @@ export async function fetchListenBrainz(user: string, now: Date, f: Fetch = fetc
     score,
   });
   return [
-    ...allTime.map((r) => track(r, playScore(r.listen_count, max(allTime), null, now) * HISTORY.allTimeFactor)),
-    ...month.map((r) => track(r, playScore(r.listen_count, max(month), null, now))), // 先月聴いた曲は減衰なし
+    ...allTime.map((r) => track(r, playScore(count(r), maxAll, null, now) * HISTORY.allTimeFactor)),
+    ...month.map((r) => track(r, playScore(count(r), maxMonth, null, now))), // 先月聴いた曲は減衰なし
     ...artists.map((a) => ({
       kind: 'artist' as const, // as const で 'artist' という文字列そのものの型にする
       artistName: a.artist_name,
       title: '',
       artistMbid: a.artist_mbid ?? null,
       recordingMbid: null,
-      score: playScore(a.listen_count, max(artists), null, now) * HISTORY.allTimeFactor,
+      score: playScore(count(a), maxArtists, null, now) * HISTORY.allTimeFactor,
     })),
   ];
 }
@@ -84,7 +89,7 @@ export async function fetchSimilarArtists(mbid: string, limit: number, f: Fetch 
   if (!res.ok) throw new Error(`ListenBrainz（似たアーティスト）: ${res.status}`);
   const rows = (await res.json()) as { artist_mbid?: string; name?: string; score?: number }[];
   return rows
-    .filter((r) => typeof r.artist_mbid === 'string' && typeof r.name === 'string' && typeof r.score === 'number')
+    .filter((r) => typeof r.artist_mbid === 'string' && isMbid(r.artist_mbid) && typeof r.name === 'string' && typeof r.score === 'number')
     .slice(0, limit)
     .map((r) => ({ mbid: r.artist_mbid!, name: r.name!, score: r.score! })); // ! は「上の filter で確かめたので undefined ではない」
 }

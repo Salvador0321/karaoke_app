@@ -38,25 +38,38 @@ export function HeaderMenu() {
         <Text style={styles.icon}>☰</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        {/* 背景を押しても閉じる */}
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="メニューを閉じる">
-          <View style={[styles.menu, { marginTop: insets.top + 48 }]}>
+        <View style={styles.backdrop}>
+          {/* 背景を押しても閉じる。読み上げでは下の「閉じる」を使うので、背景は読み上げの対象から外す */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOpen(false)}
+            accessible={false}
+            accessibilityElementsHidden // iOS：読み上げから外す
+            importantForAccessibility="no-hide-descendants" // Android：同じ
+            focusable={false} // Web：Tab で止まらない
+            aria-hidden // Web：読み上げから外す
+          />
+          <View style={[styles.menu, { marginTop: insets.top + 48 }]} accessibilityViewIsModal aria-label="メニュー">
             {ITEMS.map((item) => {
               const current = item.href === pathname;
               return (
                 <Pressable
                   key={String(item.href)}
                   onPress={() => go(item.href)}
-                  accessibilityRole="button"
+                  accessibilityRole="button" // link にすると Web で Enter が効かない（href のない link になるため）
                   accessibilityState={{ selected: current }}
+                  accessibilityLabel={current ? `${item.label}（今の画面）` : item.label}
                   style={({ pressed }) => [styles.item, pressed && styles.pressed]}
                 >
                   <Text style={[styles.label, current && styles.current]}>{item.label}</Text>
                 </Pressable>
               );
             })}
+            <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+              <Text style={styles.close}>閉じる</Text>
+            </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );
@@ -71,4 +84,5 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: '#F0F0F4' },
   label: { fontSize: 16, color: '#222222' },
   current: { fontWeight: 'bold', color: '#3D3AD8' },
+  close: { fontSize: 16, color: '#5E5E68' },
 });

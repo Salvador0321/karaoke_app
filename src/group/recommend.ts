@@ -63,7 +63,8 @@ export function recommendForGroup(index: CatalogIndex, members: readonly Member[
     picks.push(s);
     s.track.artist_ids.forEach((a) => usedArtists.add(a));
   }
-  for (const s of pool) {
+  // それでも足りなければ（まだ出していない曲が少ないとき）、出したことのある曲でも埋める
+  for (const s of [...pool, ...scored]) {
     if (picks.length >= GROUP_PICKS) break;
     if (!picks.includes(s)) picks.push(s);
   }

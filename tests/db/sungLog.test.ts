@@ -14,10 +14,10 @@ describe('recordSung', () => {
   test('sung_log に記録し、曲の状態を更新する', async () => {
     const { raw, db } = await openMigratedDb();
     await saveTrackAnswer(db, 't001', 'unknown');
-    await recordSung(db, { trackId: 't001', keyShift: -2, result: 'great', now: day(1) });
+    await recordSung(db, { trackId: 't001', keyShift: -2, result: 'great', scene: 'friends', now: day(1) });
 
-    expect(raw.prepare('SELECT track_id, key_shift, result, created_at FROM sung_log').all()).toEqual([
-      { track_id: 't001', key_shift: -2, result: 'great', created_at: '2026-12-01T12:00:00.000Z' },
+    expect(raw.prepare('SELECT track_id, key_shift, result, scene, created_at FROM sung_log').all()).toEqual([
+      { track_id: 't001', key_shift: -2, result: 'great', scene: 'friends', created_at: '2026-12-01T12:00:00.000Z' },
     ]);
     expect(raw.prepare('SELECT familiarity, last_sung_at, feedback_score FROM user_track_states').get()).toEqual({
       familiarity: 1,

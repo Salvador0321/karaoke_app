@@ -7,6 +7,7 @@ import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
+import { StatusText } from '@/components/StatusText';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
 import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
@@ -17,7 +18,8 @@ import { type SceneId, SCENES } from '@/recommend/scenes';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
-type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'ready'; recs: Recommendation[] };
+type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error' } | { kind: 'ready'; recs: Recommendation[] };
+type UserData = Awaited<ReturnType<typeof loadRecommendUser>> | null; // null は最初の設定がまだ
 
 export default function Home() {
   const db = useSQLiteContext();
@@ -28,12 +30,30 @@ export default function Home() {
   const [scene, setScene] = useState<SceneId | null>(null);
   const sceneRef = useRef<SceneId | null>(null);
 
-  // exclude の曲を除いて推薦を作り直す
+  // DB から読んだ自分のデータ。場面を変えたり「ほかの曲を出す」を押したりするたびには読み直さない
+  const userData = useRef<Promise<UserData> | null>(null);
+  const generation = useRef(0); // 何回目の load か。古い load の結果で新しい結果を上書きしないため
+
+  // exclude の曲を除いて推薦を作り直す。reload なら DB から読み直す
   const load = useCallback(
-    async (exclude: ReadonlySet<string> = new Set()) => {
-      if (!(await isOnboarded(db))) return setState({ kind: 'notOnboarded' });
-      const { index, user } = await loadRecommendUser(db);
-      const recs = recommend(index, user, { scene: sceneRef.current, now: new Date(), exclude });
+    async (exclude: ReadonlySet<string> = new Set(), reload = false) => {
+      const gen = ++generation.current;
+      if (reload || !userData.current) {
+        userData.current = (async () => ((await isOnboarded(db)) ? loadRecommendUser(db) : null))();
+      }
+      const pending = userData.current;
+      let recs: Recommendation[];
+      try {
+        const data = await pending;
+        if (gen !== generation.current) return; // あとから始まった load がある
+        if (!data) return setState({ kind: 'notOnboarded' });
+        recs = recommend(data.index, data.user, { scene: sceneRef.current, now: new Date(), exclude });
+      } catch (e) {
+        if (userData.current === pending) userData.current = null; // 次は読み直す（あとから読み始めたものは捨てない）
+        console.warn('おすすめを作れませんでした', e);
+        if (gen === generation.current) setState({ kind: 'error' });
+        return;
+      }
       // 除いたはずの曲が出た ＝ 候補を一周した。出した曲の記録を最初からにする
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
       for (const r of recs) seen.current.add(r.track.id);
@@ -48,20 +68,30 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       seen.current = new Set();
-      load();
+      load(new Set(), true);
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
           // 履歴をつないでいない人も、最初の設定で選んだ人の似たアーティストは取る（取り直しは30日ごと）
-          if (!r.synced && (await staleSimilarReferences(db, new Date())).length === 0) return;
-          await runAutoAdd(db); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
-          await load();
+          // 自分のデータは上の load で読んだものを使う（同期で履歴が変わったときは読み直す）
+          const base = r.synced ? undefined : (await userData.current)?.base;
+          if (!r.synced && (await staleSimilarReferences(db, new Date(), base)).length === 0) return;
+          await runAutoAdd(db, base); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
+          await load(new Set(), true);
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
     }, [db, load]),
   );
 
-  if (state.kind === 'loading') return <ActivityIndicator style={styles.loading} size="large" />;
+  if (state.kind === 'loading') return <ActivityIndicator style={styles.loading} size="large" accessibilityLabel="読み込み中" />;
   if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/genres" />;
+  if (state.kind === 'error') {
+    return (
+      <View style={styles.errorBox}>
+        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" style={styles.empty} />
+        <PrimaryButton label="もう一度" onPress={() => load(new Set(), true)} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
@@ -86,7 +116,7 @@ export default function Home() {
       {state.recs.length === 0 ? (
         <Text style={styles.empty}>おすすめできる曲が見つかりませんでした。</Text>
       ) : (
-        state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} />)
+        state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} scene={scene} />)
       )}
     </ScrollView>
   );
@@ -97,5 +127,6 @@ const styles = StyleSheet.create({
   screen: { backgroundColor: '#F6F6F9' },
   content: { padding: 16, gap: 12 },
   scenes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  errorBox: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
   empty: { fontSize: 16, color: '#333333', textAlign: 'center', marginVertical: 24 },
 });

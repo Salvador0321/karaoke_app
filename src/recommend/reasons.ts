@@ -18,7 +18,7 @@ function reasonText(
 ): string {
   switch (factor) {
     case 'familiarity':
-      return b.familiarity >= 1 ? '歌えると回答' : 'よく知っている曲';
+      return user.canSing?.has(track.id) ? '歌える曲' : 'よく知っている曲'; // 「歌える」と答えたか、歌った記録が「よかった」
     case 'taste': {
       const likedArtist = track.artist_ids.find((id) => (user.artistWeights.get(id) ?? 0) > 0);
       const via = likedArtist && user.similarVia?.get(likedArtist);

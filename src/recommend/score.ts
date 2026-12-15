@@ -41,16 +41,24 @@ export function cosineSimilarity(a: ReadonlyMap<string, number>, b: ReadonlyMap<
 }
 
 /** ユーザーが好みを答えた種類（genre など）のタグだけで曲のタグを比べる。答えていない種類で類似度が薄まらないように */
+// ユーザーの好みのタグの種類は全曲で同じなので、好みの Map ごとに1回だけ数える
+const kindsCache = new WeakMap<ReadonlyMap<string, number>, Set<TagKind>>();
+
 function tagSimilarity(index: CatalogIndex, track: Track, userTags: ReadonlyMap<string, number>): number {
-  const kinds = new Set<TagKind>();
-  for (const id of userTags.keys()) {
-    const kind = index.tagsById.get(id)?.kind;
-    if (kind) kinds.add(kind);
+  let kinds = kindsCache.get(userTags);
+  if (!kinds) {
+    kinds = new Set<TagKind>();
+    for (const id of userTags.keys()) {
+      const kind = index.tagsById.get(id)?.kind;
+      if (kind) kinds.add(kind);
+    }
+    kindsCache.set(userTags, kinds);
   }
+  const userKinds = kinds;
   const trackTags = new Map(
     [...(index.tagsByTrack.get(track.id) ?? new Map<string, number>())].filter(([id]) => {
       const kind = index.tagsById.get(id)?.kind;
-      return kind !== undefined && kinds.has(kind);
+      return kind !== undefined && userKinds.has(kind);
     }),
   );
   return cosineSimilarity(userTags, trackTags);

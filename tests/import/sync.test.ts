@@ -90,3 +90,18 @@ test('Spotify のログインが切れていたら refresh token を消し、Lis
   const ev = await loadEvidence(db);
   expect(ev.find((e) => e.kind === 'track')).toMatchObject({ recordingMbid: 'r1', artistMbid: 'ax', score: 0.9 }); // 全期間は ×0.9
 });
+
+test('同時に呼ぶと1回だけ取りに行く。force は動いている同期のあとにもう一度取りに行く', async () => {
+  const { db } = await openMigratedDb();
+  await setSetting(db, 'spotify_refresh_token', 'RT1');
+  const { f, calls } = fakeFetch(SPOTIFY_ROUTES);
+  const opts = { spotifyClientId: 'cid', now: NOW, fetchFn: f };
+  const [a, b] = await Promise.all([syncHistory(db, opts), syncHistory(db, opts)]);
+  expect(a).toBe(b); // 2つ目は1つ目の結果を待っただけ
+  const once = calls.length;
+
+  calls.length = 0;
+  const [, forced] = await Promise.all([syncHistory(db, { ...opts, now: new Date(NOW.getTime() + 1000) }), syncHistory(db, { ...opts, force: true })]);
+  expect(forced.synced).toBe(true); // 間隔の中でも、force は取り込む
+  expect(calls.length).toBe(once);
+});

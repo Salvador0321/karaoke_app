@@ -27,7 +27,7 @@ export default function RepertoireScreen() {
     <>
       <Stack.Screen options={{ title: '十八番リスト' }} />
       {items === null ? (
-        <ActivityIndicator style={styles.loading} size="large" />
+        <ActivityIndicator style={styles.loading} size="large" accessibilityLabel="読み込み中" />
       ) : (
         <FlatList
           style={styles.screen}

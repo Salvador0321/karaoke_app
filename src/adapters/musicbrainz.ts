@@ -64,6 +64,12 @@ export function searchQuery(name: string): string {
   return `artist:"${cleaned}" OR alias:"${cleaned}"`;
 }
 
+/** URL の中に入れても壊れない ID か（英数字とハイフンだけ）。MBID はこの形。/ や ? が入った値で別の URL を叩かせない */
+export const isMbid = (s: string) => /^[0-9A-Za-z-]{1,64}$/.test(s);
+function checkMbid(s: string) {
+  if (!isMbid(s)) throw new Error(`MusicBrainz: ID の形が正しくありません（${s.slice(0, 40)}）`);
+}
+
 let lastRequestAt = 0; // アプリ全体で1秒に1回を守るため、モジュールで1つだけ持つ
 
 export interface LookupOptions {
@@ -78,9 +84,10 @@ async function getJson<T>(url: string, { fetchFn = fetch, userAgent, sleep = def
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (userAgent) headers['User-Agent'] = userAgent;
   for (let attempt = 0; ; attempt++) {
-    const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    lastRequestAt = Date.now();
+    // 待つ前に自分の番の時刻を取っておく（同時に呼ばれても、同じ時刻に2回送らない）
+    const at = Math.max(Date.now(), lastRequestAt + MIN_INTERVAL_MS);
+    lastRequestAt = at;
+    if (at > Date.now()) await sleep(at - Date.now());
     const res = await fetchFn(url, { headers });
     if (res.ok) return (await res.json()) as T;
     if (res.status !== 503 || attempt >= RETRY_WAIT_MS.length) throw new Error(`MusicBrainz: ${res.status}`);
@@ -95,6 +102,7 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  * 「シングルとして出た曲」を代表曲の代わりにする。リミックス・ライブなど（secondary-types がある）は除く。
  */
 export async function fetchSingles(mbid: string, opts: LookupOptions = {}): Promise<string[]> {
+  checkMbid(mbid);
   const params = new URLSearchParams({ artist: mbid, type: 'single', limit: '100', fmt: 'json' });
   const res = await getJson<{ 'release-groups'?: MbSingle[] }>(`${API}/release-group?${params}`, opts);
   return singleTitles(res['release-groups'] ?? []);
@@ -127,6 +135,7 @@ export async function lookupArtist(name: string, opts: LookupOptions = {}): Prom
 
 /** MBID が分かっている人の詳細とジャンルを取る（1回通信）。似たアーティストの自動追加で使う */
 export async function lookupArtistById(mbid: string, lookupKey: string, opts: LookupOptions = {}): Promise<LocalArtist> {
+  checkMbid(mbid); // URL に入れるので、外から来た値が MBID の形かを確かめる
   const detail = await getJson<MbArtist>(`${API}/artist/${mbid}?inc=genres&fmt=json`, opts);
   return {
     lookupKey,

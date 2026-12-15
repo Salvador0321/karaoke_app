@@ -47,7 +47,7 @@ export function memberFromUser(name: string, user: Pick<UserSignals, 'familiarit
 /** 貼り付けた文字（リンク全体でも、中身だけでもよい）から中身を取り出す。見つからなければ null */
 export function codeFromText(text: string): string | null {
   const t = text.trim();
-  const inUrl = t.match(/[?&]m=([A-Za-z0-9_-]+)/);
+  const inUrl = t.match(/[?&#]m=([A-Za-z0-9_-]+)/); // Web は #m=、アプリは ?m=
   if (inUrl) return inUrl[1];
   return /^[A-Za-z0-9_-]{4,}$/.test(t) ? t : null;
 }
@@ -57,8 +57,18 @@ export function codeFromText(text: string): string | null {
 
 const VERSION = 1;
 
+/** UTF-8 で max バイトに収まるところまで、文字の途中で切らずに縮める */
+function fitBytes(text: string, max: number): string {
+  let out = '';
+  for (const ch of text) {
+    if (new TextEncoder().encode(out + ch).length > max) break;
+    out += ch;
+  }
+  return out;
+}
+
 export function encodeMember(m: Member): string {
-  const name = new TextEncoder().encode(m.name).slice(0, LIMITS.nameBytes);
+  const name = new TextEncoder().encode(fitBytes(m.name, LIMITS.nameBytes));
   const lists = [[...m.sing], [...m.know], [...m.artists]];
   const bytes: number[] = [VERSION, name.length, ...name];
   for (const list of lists) {
@@ -89,7 +99,12 @@ export function decodeMember(code: string): Member {
   if (take(1)[0] !== VERSION) throw broken();
   const nameLength = take(1)[0];
   if (nameLength > LIMITS.nameBytes) throw broken();
-  const name = new TextDecoder().decode(take(nameLength)).trim() || '名前なし';
+  // 制御文字・文字の向きを変える文字は消す（見た目の偽装や、画面の内部の印とかぶるのを防ぐ）
+  const name =
+    new TextDecoder()
+      .decode(take(nameLength))
+      .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .trim() || '名前なし';
   const readList = (max: number) => {
     const [hi, lo] = take(2);
     const count = (hi << 8) | lo;

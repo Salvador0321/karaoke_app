@@ -12,7 +12,7 @@ const track = (n: number, artist: number) => ({
 const catalog: Catalog = {
   artists: [90, 91, 92].map((n) => ({ id: id(n), name: `歌手${n}`, normalized_name: `歌手${n}`, country: 'JP', debut_year: null })),
   tracks: [track(1, 90), track(2, 90), track(3, 91), track(4, 92), { ...track(5, 92), id: 'local:x:y' }],
-  tags: [], track_tags: [], track_features: [], external_ids: [],
+  tags: [], track_tags: [], track_features: [],
 };
 const index = indexCatalog(catalog);
 const member = (name: string, sing: number[], know: number[], artists: number[] = []): Member => ({
@@ -31,10 +31,10 @@ test('誰も知らなくても、好きなアーティストの曲は候補に�
   expect(picks.map((p) => [p.track.id, p.reasons[0]])).toEqual([[id(3), '2人中2人が好きなアーティスト']]);
 });
 
-test('同じアーティストは後回し、exclude の曲は出さない', () => {
+test('同じアーティストは後回し、exclude の曲は後ろ（5曲に足りないときだけ埋める）', () => {
   const ms = [member('あなた', [1, 2], [3])];
   expect(recommendForGroup(index, ms).map((p) => p.track.id)).toEqual([id(1), id(3), id(2)]);
-  expect(recommendForGroup(index, ms, new Set([id(1)])).map((p) => p.track.id)).toEqual([id(2), id(3)]);
+  expect(recommendForGroup(index, ms, new Set([id(1)])).map((p) => p.track.id)).toEqual([id(2), id(3), id(1)]);
 });
 
 test('メンバーがいなければ空', () => {

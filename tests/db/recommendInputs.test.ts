@@ -1,5 +1,6 @@
 import { saveArtistSelection, saveGenreSelection, saveTrackAnswer } from '@/db/preferences';
 import { loadUserSignals } from '@/db/recommendInputs';
+import { recordSung } from '@/db/sungLog';
 
 import { openMigratedDb } from '../helpers/testDb';
 
@@ -15,6 +16,15 @@ describe('loadUserSignals', () => {
     expect(u.tagWeights).toEqual(new Map([['genre:ロック', 1]]));
     expect(u.familiarity).toEqual(new Map([['t001', 1]]));
     expect(u.feedback.size).toBe(0);
+    expect(u.canSing).toEqual(new Set(['t001']));
+  });
+
+  test('canSing：「知ってる」だけの曲は入らず、歌った記録が「よかった」の曲は入る', async () => {
+    const { db } = await openMigratedDb();
+    await saveTrackAnswer(db, 't001', 'know');
+    await saveTrackAnswer(db, 't002', 'unknown');
+    await recordSung(db, { trackId: 't002', keyShift: 0, result: 'great', now: new Date('2026-12-01T00:00:00Z') });
+    expect((await loadUserSignals(db)).canSing).toEqual(new Set(['t002']));
   });
 
   test('歌った日時は sung_log と last_sung_at の新しいほう', async () => {

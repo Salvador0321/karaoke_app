@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#B0B0B8',
+    borderColor: '#8A8A94',
     backgroundColor: '#FFFFFF',
   },
   selected: { backgroundColor: '#3D3AD8', borderColor: '#3D3AD8' },

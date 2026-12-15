@@ -2,6 +2,8 @@ import { chooseArtist, fetchSingles, singleTitles, type LocalArtist, lookupArtis
 import { normalizeForSearch } from '@/catalog/artistSearch';
 import { replaceEvidence } from '@/db/history';
 import { loadLocalArtists, saveLocalArtist, saveSingles } from '@/db/localArtists';
+import { saveArtistSelection } from '@/db/preferences';
+import { saveSimilarArtists } from '@/db/similar';
 import { catalog } from '@/catalog';
 import { addArtistByName, addMissingArtists, refreshLocalCatalog } from '@/import/autoAdd';
 import { deriveHistory, type Evidence } from '@/import/history';
@@ -126,7 +128,7 @@ describe('buildLocalCatalog', () => {
     expect(extra.tracks.map((t) => [t.title, t.artist_ids[0]])).toEqual([['名前を呼ぶよ', 'mb-beaver']]);
     expect(extra.tags.map((t) => t.id)).toEqual(['genre:演歌']); // ロックは同梱にある
     expect(extra.track_tags.map((tt) => tt.tag_id).sort()).toEqual(['genre:ロック', 'genre:演歌']);
-    expect(extra.track_features[0]).toMatchObject({ source: 'estimate', confidence: 0 });
+    expect(Object.keys(extra.track_features[0]).sort()).toEqual(['recognition', 'track_id']);
   });
 
   test('別表記は同梱のアーティストにつなぎ、同梱にない曲だけ足す', () => {
@@ -238,4 +240,33 @@ test('refreshLocalCatalog：あとから取ったシングルも、アプリを�
   await saveSingles(db, 'mbLater', ['後から来た曲']);
   await refreshLocalCatalog(db);
   expect(catalog.tracks.some((t) => t.artist_ids[0] === 'mbLater' && t.title === '後から来た曲')).toBe(true);
+});
+
+test('addMissingArtists：似たアーティストと同じ表記の人がもう保存されていれば、調べ直さない（履歴の名前の対応を上書きしない）', async () => {
+  const { db } = await openMigratedDb();
+  await saveArtistSelection(db, ['00000000-0000-4000-8000-00000000aaaa']);
+  await saveSimilarArtists(db, '00000000-0000-4000-8000-00000000aaaa', [{ mbid: '00000000-0000-4000-8000-00000000bbbb', name: 'テスト似た人', score: 1 }], new Date());
+  await saveLocalArtist(db, { lookupKey: normalizeForSearch('テスト似た人'), mbid: 'テスト別の-id', name: 'テスト似た人', country: null, genres: [] });
+  const { f, calls } = fakeFetch([]);
+  await addMissingArtists(db, { fetchFn: f, sleep: noWait });
+  expect(calls.filter((u) => u.includes('00000000-0000-4000-8000-00000000bbbb'))).toEqual([]);
+  expect((await loadLocalArtists(db)).find((a) => a.lookupKey === normalizeForSearch('テスト似た人'))?.mbid).toBe('テスト別の-id');
+});
+
+test('refreshLocalCatalog：前の版の ID（録音の MBID）で残っている記録を、新しい ID に1回だけ付け替える', async () => {
+  const { raw, db } = await openMigratedDb();
+  await saveLocalArtist(db, { lookupKey: normalizeForSearch('テスト付け替え'), mbid: 'mbMove', name: 'テスト付け替え', country: 'JP', genres: [] });
+  await replaceEvidence(db, 'listenbrainz', [track('テスト付け替え', '移る曲', 0.9, 'rec-old')]);
+  raw.exec(`
+    INSERT INTO user_track_states (track_id, familiarity) VALUES ('rec-old', 1);
+    INSERT INTO sung_log (track_id, key_shift) VALUES ('rec-old', 0);
+  `);
+  await refreshLocalCatalog(db);
+  const newId = `local:mbMove:${normalizeForSearch('移る曲')}`;
+  expect(raw.prepare('SELECT track_id FROM user_track_states').all()).toEqual([{ track_id: newId }]);
+  expect(raw.prepare('SELECT track_id FROM sung_log').all()).toEqual([{ track_id: newId }]);
+
+  raw.exec("INSERT INTO user_track_states (track_id, familiarity) VALUES ('rec-old', 0.75)"); // 2回目は付け替えない
+  await refreshLocalCatalog(db);
+  expect(raw.prepare("SELECT COUNT(*) AS n FROM user_track_states WHERE track_id = 'rec-old'").get()).toEqual({ n: 1 });
 });

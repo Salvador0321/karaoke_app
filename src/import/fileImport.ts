@@ -42,18 +42,31 @@ function readHistoryFile(name: string, text: string): { source: FileSource; play
  */
 export async function importHistoryFiles(db: Db, files: readonly { name: string; text: string }[], now: Date): Promise<FileImportResult> {
   const skippedFiles: string[] = [];
-  const bySource = new Map<FileSource, FilePlay[]>();
+  // 同じ再生が2つのファイルに入っていても（同じファイルを2回選んだときなど）二重に数えない。
+  // 1つのファイルの中で同じ時刻に同じ曲が並ぶのは本当の再生（Apple Music の日ごとの集計など）なので、ファイルごとの数の多いほうを取る
+  const bySource = new Map<FileSource, Map<string, FilePlay[]>>();
   for (const f of files) {
     const read = readHistoryFile(f.name, f.text);
     if (!read) {
       skippedFiles.push(f.name);
       continue;
     }
-    bySource.set(read.source, [...(bySource.get(read.source) ?? []), ...read.plays]);
+    const inFile = new Map<string, FilePlay[]>();
+    for (const p of read.plays) {
+      const key = `${p.playedAt.getTime()}\n${p.artistName}\n${p.title}`;
+      const same = inFile.get(key);
+      if (same) same.push(p);
+      else inFile.set(key, [p]);
+    }
+    const merged = bySource.get(read.source) ?? new Map<string, FilePlay[]>();
+    for (const [key, plays] of inFile) if (plays.length > (merged.get(key)?.length ?? 0)) merged.set(key, plays);
+    bySource.set(read.source, merged);
+    await new Promise((resolve) => setTimeout(resolve, 0)); // ファイルごとに画面に順番を譲る（大きいファイルで固まらないように）
   }
 
   const imported: FileImportResult['imported'] = [];
-  for (const [source, plays] of bySource) {
+  for (const [source, merged] of bySource) {
+    const plays = [...merged.values()].flat();
     const evidence = filePlaysToEvidence(plays, now);
     await replaceEvidence(db, source, evidence);
     imported.push({ service: SERVICE_NAME[source], plays: plays.length, songs: evidence.length });

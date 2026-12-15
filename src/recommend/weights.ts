@@ -69,7 +69,7 @@ export const HISTORY = {
  * shortcut: 人気度が一律。ListenBrainz の人気度などを取れるようにしたら置き換える
  */
 // singlePopularity：聴いていないがシングルとして出ている曲（代表曲の代わり）。人気の数字がないので、聴いた曲より少し上の固定値
-export const LOCAL_TRACK = { popularity: 0.3, singlePopularity: 0.5, difficulty: 0.5, energy: 0.5 } as const;
+export const LOCAL_TRACK = { popularity: 0.3, singlePopularity: 0.5 } as const;
 
 /**
  * 似たアーティスト（ListenBrainz）。好きな人の上位 references 組それぞれに、似た人を similarPerArtist 組まで使う。

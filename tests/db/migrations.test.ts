@@ -53,6 +53,18 @@ describe('migrate', () => {
     expect(raw.prepare('SELECT COUNT(*) AS n FROM user_track_states').get()).toEqual({ n: 1 });
   });
 
+  test('途中で失敗したら、その版の変更は丸ごと取り消し、前の版のまま', async () => {
+    const { raw, db } = openTestDb();
+    // 表を作る版のうち最後のものを選び、その表を先に置いて失敗させる（あとから ALTER だけの版が増えても使える）
+    const before = MIGRATIONS.findLastIndex((m) => /CREATE TABLE \w+/.test(m));
+    raw.exec(`${MIGRATIONS.slice(0, before).join('\n')} PRAGMA user_version = ${before};`);
+    const lastTable = MIGRATIONS[before].match(/CREATE TABLE (\w+)/)![1];
+    raw.exec(`CREATE TABLE ${lastTable} (x INTEGER)`);
+    await expect(migrate(db)).rejects.toThrow();
+    expect(version(raw)).toBe(before);
+    expect(raw.prepare(`PRAGMA table_info(${lastTable})`).all()).toHaveLength(1); // 作りかけの列が残っていない
+  });
+
   test('profile は1行だけ', async () => {
     const { raw, db } = openTestDb();
     await migrate(db);

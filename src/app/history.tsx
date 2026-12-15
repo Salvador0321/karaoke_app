@@ -11,11 +11,14 @@ import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapte
 import { artistAliases } from '@/catalog';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { StatusText, useStatus } from '@/components/StatusText';
 import { getSetting, loadEvidence, setSetting } from '@/db/history';
 import { runAutoAdd } from '@/import/autoAdd';
 import { importHistoryFiles } from '@/import/fileImport';
 import { deriveHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
+
+const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
 export default function HistoryScreen() {
   const db = useSQLiteContext();
@@ -29,7 +32,7 @@ export default function HistoryScreen() {
   const [spotifyConnected, setSpotifyConnected] = useState(false);
   const [lbUser, setLbUser] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setMessage] = useStatus();
   const [summary, setSummary] = useState<{ matched: number; unmatched: string[]; unmatchedTotal: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -95,6 +98,9 @@ export default function HistoryScreen() {
       copyToCacheDirectory: true,
     });
     if (picked.canceled) return;
+    // 大きすぎるファイルは読むと画面が固まる・落ちるので断る（ふつうの再生履歴は数十 MB まで）
+    const tooBig = picked.assets.filter((a) => (a.size ?? 0) > MAX_FILE_BYTES).map((a) => a.name);
+    if (tooBig.length > 0) return setMessage(`大きすぎるので読めません（${MAX_FILE_BYTES / 1024 / 1024}MB まで）：${tooBig.join('、')}`);
     setBusy(true);
     try {
       // Web はブラウザの File、iPhone はキャッシュにコピーされたファイルから読む
@@ -130,10 +136,13 @@ export default function HistoryScreen() {
       <Stack.Screen options={{ title: '聴いている曲' }} />
       <Text style={styles.hint}>
         普段聴いている曲から、知っている曲と好きなアーティスト・ジャンルを推薦に使います。履歴はこの端末の中だけに保存します。
+        カタログにいないアーティストは、名前だけを MusicBrainz（音楽の公開データベース）に送って調べます。似たアーティストは ListenBrainz に好きなアーティストの ID を送って調べます。曲名や再生回数は送りません。
       </Text>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>Spotify</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          Spotify
+        </Text>
         {SPOTIFY_CLIENT_ID === '' ? (
           <Text style={styles.hint}>
             Client ID が未設定です。プロジェクト直下の .env に EXPO_PUBLIC_SPOTIFY_CLIENT_ID=… を書いて、開発サーバーを起動し直してください。
@@ -155,9 +164,11 @@ export default function HistoryScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>再生履歴のファイル</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          再生履歴のファイル
+        </Text>
         <Text style={styles.hint}>
-          各サービスから届いた ZIP を解凍し、次のファイルをまとめて選んでください。過去の再生回数とスキップから「よく聴いている曲」を決めます。サービスごとに前回の取り込み分を置き換えます。
+          各サービスから届いた ZIP を解凍し、次のファイルをまとめて選んでください。過去の再生回数とスキップから「よく聴いている曲」を決めます。サービスごとに前回の取り込み分を置き換えるので、1つずつではなく全部を一度に選んでください。
         </Text>
         <Text style={styles.hint}>
           ・Spotify：<ExportLink url="https://www.spotify.com/account/privacy/" label="プライバシー設定" />の「データをダウンロード」→ StreamingHistory_music_*.json（拡張版なら Streaming_History_Audio_*.json）
@@ -172,7 +183,9 @@ export default function HistoryScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>ListenBrainz</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          ListenBrainz
+        </Text>
         <Text style={styles.hint}>
           ListenBrainz の設定で Spotify などをつないでおくと、聴いた曲をずっと記録してくれます。ユーザー名だけで読み込めます（記録は ListenBrainz 上で公開されます）。
         </Text>
@@ -180,7 +193,7 @@ export default function HistoryScreen() {
           value={lbUser}
           onChangeText={setLbUser}
           placeholder="ListenBrainz のユーザー名"
-          placeholderTextColor="#767680"
+          placeholderTextColor="#5E5E68"
           accessibilityLabel="ListenBrainz のユーザー名"
           autoCapitalize="none"
           autoCorrect={false}
@@ -190,11 +203,13 @@ export default function HistoryScreen() {
       </View>
 
       <PrimaryButton label={busy ? '読み込み中…' : '今すぐ読み込む'} onPress={sync} disabled={busy} />
-      {message && <Text style={styles.message}>{message}</Text>}
+      <StatusText {...status} style={styles.message} />
 
       {summary && (
         <View style={styles.card}>
-          <Text style={styles.heading}>カタログとの突き合わせ</Text>
+          <Text style={styles.heading} accessibilityRole="header">
+          カタログとの突き合わせ
+        </Text>
           <Text style={styles.hint}>カタログにある曲のうち {summary.matched} 曲を「聴いている曲」として使っています。</Text>
           {summary.unmatched.length > 0 && (
             <Text style={styles.hint}>カタログにいないアーティスト（全 {summary.unmatchedTotal} 組、よく聴いている順に10組）：{summary.unmatched.join('、')}</Text>
@@ -221,7 +236,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 18, fontWeight: 'bold', color: '#222222' },
   hint: { fontSize: 14, lineHeight: 21, color: '#555555' },
   code: { fontSize: 13, fontFamily: 'Courier', color: '#222222', padding: 8, borderRadius: 8, backgroundColor: '#F0F0F4' },
-  input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
+  input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: '#8A8A94', backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
   link: { color: '#3B5BDB', textDecorationLine: 'underline' },
   message: { fontSize: 14, lineHeight: 21, color: '#333333' },
 });

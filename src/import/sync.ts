@@ -12,14 +12,29 @@ export interface SyncResult {
   errors: string[];
 }
 
+let running: Promise<SyncResult> | null = null;
+
 /**
  * つないであるサービス（Spotify / ListenBrainz）から再生履歴を取り込む。つないでいなければ何もしない。
  * 片方が失敗しても、もう片方は取り込む。
  */
-export async function syncHistory(
-  db: Db,
-  opts: { spotifyClientId: string; now: Date; force?: boolean; fetchFn?: typeof fetch },
-): Promise<SyncResult> {
+export function syncHistory(db: Db, opts: SyncOptions): Promise<SyncResult> {
+  // 2つの画面から同時に呼ばれると、Spotify のトークンの更新がぶつかって片方がログアウト扱いになるので、1つずつにする。
+  // ふつうの呼び出しは動いている同期の結果を待つだけ。force（「今すぐ」・ログイン直後）は、その後にもう一度取り込む
+  if (running && !opts.force) return running;
+  const run: Promise<SyncResult> = (running ?? Promise.resolve())
+    .catch(() => {})
+    .then(() => syncOnce(db, opts))
+    .finally(() => {
+      if (running === run) running = null;
+    });
+  running = run;
+  return run;
+}
+
+type SyncOptions = { spotifyClientId: string; now: Date; force?: boolean; fetchFn?: typeof fetch };
+
+async function syncOnce(db: Db, opts: SyncOptions): Promise<SyncResult> {
   const { spotifyClientId, now, force = false, fetchFn = fetch } = opts;
   const last = await getSetting(db, 'history_synced_at');
   if (!force && last && now.getTime() - new Date(last).getTime() < MIN_INTERVAL_MS) return { synced: false, errors: [] };

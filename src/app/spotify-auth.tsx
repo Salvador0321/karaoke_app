@@ -1,11 +1,12 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { PKCE_STORAGE_KEY, saveSpotifyLogin } from '@/adapters/spotifyLogin';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { StatusText } from '@/components/StatusText';
 import { syncHistory } from '@/import/sync';
 
 /**
@@ -25,7 +26,7 @@ export default function SpotifyAuthRedirect() {
       if (Platform.OS === 'web') {
         const saved = sessionStorage.getItem(PKCE_STORAGE_KEY);
         sessionStorage.removeItem(PKCE_STORAGE_KEY); // 合言葉は1回きり
-        if (error) throw new Error(error === 'access_denied' ? 'ログインがキャンセルされました' : error);
+        if (error) throw new Error(error === 'access_denied' ? 'ログインがキャンセルされました' : 'ログインできませんでした。もう一度お試しください');
         if (code && saved) {
           const pkce = JSON.parse(saved) as { verifier: string; state: string };
           if (state !== pkce.state) throw new Error('ログインの確認に失敗しました。もう一度試してください'); // 別のページから来た戻りは受け付けない
@@ -42,12 +43,12 @@ export default function SpotifyAuthRedirect() {
   if (message) {
     return (
       <View style={styles.center}>
-        <Text style={styles.message}>{message}</Text>
+        <StatusText text={message} style={styles.message} />
         <PrimaryButton label="戻る" onPress={() => router.replace('/history')} />
       </View>
     );
   }
-  return done ? <Redirect href="/history" /> : <ActivityIndicator style={styles.center} size="large" />;
+  return done ? <Redirect href="/history" /> : <ActivityIndicator style={styles.center} size="large" accessibilityLabel="読み込み中" />;
 }
 
 const styles = StyleSheet.create({

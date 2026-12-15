@@ -60,7 +60,7 @@ export function filePlaysToEvidence(plays: readonly FilePlay[], now: Date): Evid
     songs.set(key, s);
   }
   const listened = [...songs.values()].filter((s) => s.count > 0);
-  const max = Math.max(0, ...listened.map((s) => s.count));
+  const max = listened.reduce((m, s) => Math.max(m, s.count), 0); // ... で広げると、曲が多いとき（数万）に落ちる
   return listened
     .map((s) => ({
       kind: 'track' as const,

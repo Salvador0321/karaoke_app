@@ -1,4 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+// Web には「調整可能（上下スワイプ）」がないので、Web では −/＋ を普通のボタンとして読ませる
+const WEB = Platform.OS === 'web';
 
 type Props = {
   label: string;
@@ -15,9 +18,9 @@ export function NoteStepper({ label, value, min, max, onChange, format }: Props)
   return (
     <View
       style={styles.row}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
+      accessible={!WEB}
+      accessibilityRole={WEB ? undefined : 'adjustable'}
+      accessibilityLabel={WEB ? undefined : label} // Web では親は役割のない箱なので、名前はボタンの側に付ける
       accessibilityValue={{ text: name }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
@@ -27,20 +30,25 @@ export function NoteStepper({ label, value, min, max, onChange, format }: Props)
     >
       <Text style={styles.label}>{label}</Text>
       <View style={styles.controls}>
-        <StepButton text="−" disabled={value <= min} onPress={() => onChange(value - 1)} />
-        <Text style={styles.value}>{name}</Text>
-        <StepButton text="＋" disabled={value >= max} onPress={() => onChange(value + 1)} />
+        <StepButton text="−" a11yLabel={`${label}を下げる`} disabled={value <= min} onPress={() => onChange(value - 1)} />
+        <Text style={styles.value} accessibilityLiveRegion="polite">
+          {name}
+        </Text>
+        <StepButton text="＋" a11yLabel={`${label}を上げる`} disabled={value >= max} onPress={() => onChange(value + 1)} />
       </View>
     </View>
   );
 }
 
-function StepButton({ text, disabled, onPress }: { text: string; disabled: boolean; onPress: () => void }) {
+function StepButton({ text, a11yLabel, disabled, onPress }: { text: string; a11yLabel: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      importantForAccessibility="no" // 読み上げでは親の adjustable で操作するので、ボタン単体は読ませない
+      // アプリの読み上げでは親の adjustable で操作するので、ボタン単体は読ませない。Web ではボタンとして読ませる
+      {...(WEB
+        ? { accessibilityRole: 'button' as const, accessibilityLabel: a11yLabel, accessibilityState: { disabled } }
+        : { importantForAccessibility: 'no' as const })}
       style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dimmed]}
     >
       <Text style={styles.buttonText}>{text}</Text>

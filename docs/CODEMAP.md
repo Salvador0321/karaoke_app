@@ -23,6 +23,7 @@
 | ☰ メニュー（画面へのリンクはここに足す） | HeaderMenu.tsx |
 | おすすめの1曲カード（理由・歌詞検索リンク） | RecommendationCard.tsx |
 | 選択式の画面の共通部分 / チップ / ボタン / 歌ったキーの上下ボタン | SelectionScreen.tsx / ChoiceChip.tsx / PrimaryButton.tsx / NoteStepper.tsx |
+| 「保存しました」などの知らせ（読み上げにも伝える） | StatusText.tsx |
 
 ## 推薦（src/recommend/）
 | 機能 | ファイル |
@@ -66,6 +67,8 @@
 | 歌った記録・十八番 | sungLog.ts |
 | おすすめの履歴（recommendation_history。90日で消す） | recommendationHistory.ts |
 | バックアップの書き出し・復元（テーブルを足したら TABLES にも） | backup.ts |
+| まとめて書き込む（トランザクションを1つずつ順番に・複数行の INSERT） | tx.ts（書き込みのトランザクションは必ず inTransaction を使う） |
+| JSON の列を壊れていても落ちずに読む | json.ts |
 | DB の型 | types.ts |
 
 ## カタログ（src/catalog/）

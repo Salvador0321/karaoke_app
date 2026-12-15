@@ -1,5 +1,6 @@
 import type { SimilarArtist } from '@/adapters/listenbrainz';
 
+import { parseArray } from './json';
 import type { Db } from './types';
 
 export interface SimilarEntry {
@@ -22,6 +23,10 @@ export async function loadSimilarArtists(db: Db): Promise<Map<string, SimilarEnt
     'SELECT reference_mbid, similar_json, fetched_at FROM similar_artists',
   );
   return new Map(
-    rows.map((r) => [r.reference_mbid, { fetchedAt: new Date(r.fetched_at), similar: JSON.parse(r.similar_json) as SimilarArtist[] }]),
+    rows.map((r) => {
+      const similar = parseArray<SimilarArtist>(r.similar_json);
+      // 壊れていたら、ずっと前に取ったことにして取り直させる
+      return [r.reference_mbid, similar ? { fetchedAt: new Date(r.fetched_at), similar } : { fetchedAt: new Date(0), similar: [] }];
+    }),
   );
 }

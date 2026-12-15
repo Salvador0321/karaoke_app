@@ -46,13 +46,14 @@ class TestBuildCatalog(unittest.TestCase):
     def test_build_one_track(self):
         c = bc.build([ARTIST], [track()])
         self.assertEqual(c["tracks"][0]["artist_ids"], ["a01"])
-        self.assertEqual(c["track_features"][0]["low_midi"], 48)
+        self.assertEqual(c["track_features"][0], {"track_id": track()["id"], "recognition": 0.5})  # アプリには認知度だけ
+        self.assertEqual(bc._parse_features(track())["low_midi"], 48)
         self.assertEqual({t["id"] for t in c["tags"]}, {"genre:J-POP", "scene:友達"})
         self.assertEqual(c["track_tags"][1]["weight"], 1.0)  # 重みを省略すると 1.0
 
     def test_empty_range_is_null(self):
-        c = bc.build([ARTIST], [track(low_note="", high_note="", tessitura_low="", tessitura_high="")])
-        self.assertIsNone(c["track_features"][0]["low_midi"])
+        f = bc._parse_features(track(low_note="", high_note="", tessitura_low="", tessitura_high=""))
+        self.assertIsNone(f["low_midi"])
 
     def test_rejects_bad_rows(self):
         bad = [

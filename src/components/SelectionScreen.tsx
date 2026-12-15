@@ -24,14 +24,16 @@ export function SelectionScreen({ heading, hint = 'いくつでも選べます',
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading}>{heading}</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          {heading}
+        </Text>
         <Text style={styles.hint}>{hint}</Text>
         {search && (
           <TextInput
             value={search.value}
             onChangeText={search.onChange}
             placeholder={search.placeholder}
-            placeholderTextColor="#767680"
+            placeholderTextColor="#5E5E68"
             accessibilityLabel={search.placeholder}
             clearButtonMode="while-editing"
             autoCorrect={false}
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#B0B0B8',
+    borderColor: '#8A8A94',
     backgroundColor: '#FFFFFF',
     fontSize: 16,
     color: '#222222',

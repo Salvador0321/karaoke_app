@@ -11,7 +11,6 @@ export const bundledCatalog: Catalog = {
   tags: [...catalog.tags],
   track_tags: [...catalog.track_tags],
   track_features: [...catalog.track_features],
-  external_ids: [...catalog.external_ids],
 };
 
 const artistsById = new Map(catalog.artists.map((a) => [a.id, a]));
@@ -31,6 +30,7 @@ export const artistAliases = new Map<string, string>();
  * どの画面も同じ catalog を見ているので、合流させれば推薦・十八番・歌った記録にもそのまま出る
  */
 export function mergeLocalCatalog(extra: Catalog, aliases: ReadonlyMap<string, string>): void {
+  const before = catalog.artists.length + catalog.tags.length + catalog.tracks.length;
   for (const a of extra.artists) {
     if (artistsById.has(a.id)) continue;
     catalog.artists.push(a);
@@ -47,8 +47,13 @@ export function mergeLocalCatalog(extra: Catalog, aliases: ReadonlyMap<string, s
   catalog.tracks.push(...extra.tracks.filter((t) => added.has(t.id)));
   catalog.track_tags.push(...extra.track_tags.filter((tt) => added.has(tt.track_id)));
   catalog.track_features.push(...extra.track_features.filter((f) => added.has(f.track_id)));
-  for (const [k, v] of aliases) artistAliases.set(k, v);
-  version++;
+  let aliasChanged = false;
+  for (const [k, v] of aliases) {
+    if (artistAliases.get(k) !== v) aliasChanged = true;
+    artistAliases.set(k, v);
+  }
+  // 何も変わらなければ番号を変えない（索引の作り直しを省く）
+  if (aliasChanged || catalog.artists.length + catalog.tags.length + catalog.tracks.length !== before) version++;
 }
 
 export function artistNames(artistIds: string[]): string {
