@@ -17,6 +17,8 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 - [ ] Apple Music / YouTube Music の本物の書き出しファイルの取り込み
 
 ## ✅ 済
+- [x] カタログを増やす（35組追加 → 121組・1779曲。年上向けの定番・演歌・アニソン・最近の定番。seed_artists.txt で「名前 | MBID」と人を決められるように）
+- [x] 公開の準備の見直し（web.output を static に・CSP などのヘッダー・DEPLOY.md 更新）
 - [x] 実物での確認（PC の Web・iPhone。不具合なし。残りは公開後か、ファイルが手に入ってから）
 - [x] （iPhone で確認）iPhone の Expo Go で Spotify ログイン（Redirect URI の登録）
 - [x] （iPhone で確認）VoiceOver で ☰ メニューと知らせ（「保存しました」など）が読まれるか
