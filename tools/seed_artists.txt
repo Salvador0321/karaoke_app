@@ -130,3 +130,63 @@ NiziU
 [Alexandros]
 10-FEET | e000f4d8-b722-4120-9b5d-0a13d6f39be3
 マキシマム ザ ホルモン
+# --- 2026-12-15 追加：アイドル・グループ ---
+SixTONES
+King & Prince
+KinKi Kids
+SMAP
+AKB48
+櫻坂46
+日向坂46
+モーニング娘。
+Little Glee Monster
+Da-iCE
+EXILE
+三代目 J SOUL BROTHERS from EXILE TRIBE
+# --- 2000年代前後の J-POP ---
+倖田來未
+大塚愛
+加藤ミリヤ
+中島美嘉
+Every Little Thing
+久保田利伸
+徳永英明
+竹内まりや
+山下達郎
+# --- 年上向けの定番・ロック ---
+X JAPAN
+LUNA SEA
+THE YELLOW MONKEY
+ウルフルズ
+エレファントカシマシ
+ザ・ブルーハーツ
+BOØWY
+長渕剛
+井上陽水
+玉置浩二
+山口百恵
+氷川きよし
+五木ひろし
+天童よしみ
+# --- アニソン・ボカロ ---
+藍井エイル
+ReoNa
+fripSide
+坂本真綾
+結束バンド
+ピノキオピー
+# --- 最近の人・バンド ---
+milet
+Omoinotake
+須田景凪
+tuki.
+フレデリック
+THE ORAL CIGARETTES
+My Hair is Bad
+04 Limited Sazabys
+凛として時雨
+ELLEGARDEN
+# --- K-POP ---
+TWICE
+BTS
+LE SSERAFIM
