@@ -4,19 +4,23 @@ import { File as ExpoFile } from 'expo-file-system'; // ブラウザの File と
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES } from '@/adapters/spotify';
 import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapters/spotifyLogin';
 import { artistAliases } from '@/catalog';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
+import { Card } from '@/components/Card';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
+import { TextField } from '@/components/TextField';
 import { getSetting, loadEvidence, setSetting } from '@/db/history';
 import { runAutoAdd } from '@/import/autoAdd';
 import { importHistoryFiles } from '@/import/fileImport';
 import { deriveHistory } from '@/import/history';
 import { syncHistory } from '@/import/sync';
+import { colors, fontSize, radius, spacing, textStyles } from '@/theme';
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
@@ -132,14 +136,14 @@ export default function HistoryScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen>
       <Stack.Screen options={{ title: '聴いている曲' }} />
       <Text style={styles.hint}>
         普段聴いている曲から、知っている曲と好きなアーティスト・ジャンルを推薦に使います。履歴はこの端末の中だけに保存します。
         カタログにいないアーティストは、名前だけを MusicBrainz（音楽の公開データベース）に送って調べます。似たアーティストは ListenBrainz に好きなアーティストの ID を送って調べます。曲名や再生回数は送りません。
       </Text>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           Spotify
         </Text>
@@ -150,7 +154,7 @@ export default function HistoryScreen() {
         ) : spotifyConnected ? (
           <>
             <Text style={styles.hint}>接続中。アプリを開くたびに（1時間に1回まで）最近の再生とトップ曲を取り込みます。</Text>
-            <PrimaryButton label="接続を解除" variant="secondary" onPress={disconnectSpotify} disabled={busy} />
+            <PrimaryButton label="接続を解除" variant="outline" onPress={disconnectSpotify} disabled={busy} />
           </>
         ) : (
           <>
@@ -161,9 +165,9 @@ export default function HistoryScreen() {
             <PrimaryButton label="Spotify でログイン" onPress={loginSpotify} disabled={!request || busy} />
           </>
         )}
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           再生履歴のファイル
         </Text>
@@ -179,44 +183,42 @@ export default function HistoryScreen() {
         <Text style={styles.hint}>
           ・YouTube Music：<ExportLink url="https://takeout.google.com/" label="Google テイクアウト" />で「YouTube と YouTube Music」の履歴を「JSON」形式で書き出す（初期設定の HTML は読めません）→ watch-history.json
         </Text>
-        <PrimaryButton label="ファイルを選んで取り込む" variant="secondary" onPress={importFiles} disabled={busy} />
-      </View>
+        <PrimaryButton label="ファイルを選んで取り込む" variant="outline" onPress={importFiles} disabled={busy} />
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           ListenBrainz
         </Text>
         <Text style={styles.hint}>
           ListenBrainz の設定で Spotify などをつないでおくと、聴いた曲をずっと記録してくれます。ユーザー名だけで読み込めます（記録は ListenBrainz 上で公開されます）。
         </Text>
-        <TextInput
+        <TextField
           value={lbUser}
           onChangeText={setLbUser}
           placeholder="ListenBrainz のユーザー名"
-          placeholderTextColor="#5E5E68"
           accessibilityLabel="ListenBrainz のユーザー名"
           autoCapitalize="none"
           autoCorrect={false}
-          style={styles.input}
         />
-        <PrimaryButton label="保存して読み込む" variant="secondary" onPress={saveLbUser} disabled={busy} />
-      </View>
+        <PrimaryButton label="保存して読み込む" variant="outline" onPress={saveLbUser} disabled={busy} />
+      </Card>
 
       <PrimaryButton label={busy ? '読み込み中…' : '今すぐ読み込む'} onPress={sync} disabled={busy} />
       <StatusText {...status} style={styles.message} />
 
       {summary && (
-        <View style={styles.card}>
+        <Card>
           <Text style={styles.heading} accessibilityRole="header">
-          カタログとの突き合わせ
-        </Text>
+            カタログとの突き合わせ
+          </Text>
           <Text style={styles.hint}>カタログにある曲のうち {summary.matched} 曲を「聴いている曲」として使っています。</Text>
           {summary.unmatched.length > 0 && (
             <Text style={styles.hint}>カタログにいないアーティスト（全 {summary.unmatchedTotal} 組、よく聴いている順に10組）：{summary.unmatched.join('、')}</Text>
           )}
-        </View>
+        </Card>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
@@ -230,13 +232,16 @@ function ExportLink({ url, label }: { url: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 20, gap: 16 },
-  card: { gap: 10, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF' },
-  heading: { fontSize: 18, fontWeight: 'bold', color: '#222222' },
-  hint: { fontSize: 14, lineHeight: 21, color: '#555555' },
-  code: { fontSize: 13, fontFamily: 'Courier', color: '#222222', padding: 8, borderRadius: 8, backgroundColor: '#F0F0F4' },
-  input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: '#8A8A94', backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
-  link: { color: '#3B5BDB', textDecorationLine: 'underline' },
-  message: { fontSize: 14, lineHeight: 21, color: '#333333' },
+  heading: textStyles.heading,
+  hint: textStyles.note,
+  code: {
+    fontSize: fontSize.xs,
+    fontFamily: 'Courier',
+    color: colors.text,
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceMuted,
+  },
+  link: { color: colors.primary, textDecorationLine: 'underline' },
+  message: { ...textStyles.note, color: colors.text },
 });

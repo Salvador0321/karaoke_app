@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { colors, fontSize, spacing, touchTarget } from '@/theme';
+
 // Props の型。コンポーネントが受け取る値を宣言する
 type Props = {
   label: string;
@@ -24,15 +26,15 @@ export function ChoiceChip({ label, selected, onPress, single = false }: Props) 
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 44, // タップしやすい最小サイズ
+    minHeight: touchTarget,
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 22,
+    paddingHorizontal: spacing.lg,
+    borderRadius: touchTarget / 2, // 両端を半円にする
     borderWidth: 1,
-    borderColor: '#8A8A94',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: '#3D3AD8', borderColor: '#3D3AD8' },
-  label: { fontSize: 16, color: '#222222' },
-  selectedLabel: { color: '#FFFFFF', fontWeight: 'bold' },
+  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  label: { fontSize: fontSize.md, color: colors.text },
+  selectedLabel: { color: colors.onPrimary, fontWeight: 'bold' },
 });

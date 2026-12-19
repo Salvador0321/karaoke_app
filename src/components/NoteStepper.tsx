@@ -1,5 +1,11 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { colors, fontSize, spacing } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+
+const BUTTON_SIZE = 48;
+
 // Web には「調整可能（上下スワイプ）」がないので、Web では −/＋ を普通のボタンとして読ませる
 const WEB = Platform.OS === 'web';
 
@@ -30,17 +36,17 @@ export function NoteStepper({ label, value, min, max, onChange, format }: Props)
     >
       <Text style={styles.label}>{label}</Text>
       <View style={styles.controls}>
-        <StepButton text="−" a11yLabel={`${label}を下げる`} disabled={value <= min} onPress={() => onChange(value - 1)} />
+        <StepButton icon="minus" a11yLabel={`${label}を下げる`} disabled={value <= min} onPress={() => onChange(value - 1)} />
         <Text style={styles.value} accessibilityLiveRegion="polite">
           {name}
         </Text>
-        <StepButton text="＋" a11yLabel={`${label}を上げる`} disabled={value >= max} onPress={() => onChange(value + 1)} />
+        <StepButton icon="plus" a11yLabel={`${label}を上げる`} disabled={value >= max} onPress={() => onChange(value + 1)} />
       </View>
     </View>
   );
 }
 
-function StepButton({ text, a11yLabel, disabled, onPress }: { text: string; a11yLabel: string; disabled: boolean; onPress: () => void }) {
+function StepButton({ icon, a11yLabel, disabled, onPress }: { icon: IconName;a11yLabel: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -51,24 +57,23 @@ function StepButton({ text, a11yLabel, disabled, onPress }: { text: string; a11y
         : { importantForAccessibility: 'no' as const })}
       style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dimmed]}
     >
-      <Text style={styles.buttonText}>{text}</Text>
+      <Icon name={icon} size={fontSize.xl} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
-  label: { fontSize: 16, color: '#222222' },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  value: { fontSize: 22, fontWeight: 'bold', minWidth: 56, textAlign: 'center', color: '#222222' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
+  label: { fontSize: fontSize.md, color: colors.text },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  value: { fontSize: fontSize.xl, fontWeight: 'bold', minWidth: 56, textAlign: 'center', color: colors.text },
   button: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2, // 円にする
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ECECFC',
+    backgroundColor: colors.primarySoft,
   },
-  buttonText: { fontSize: 22, color: '#3D3AD8', fontWeight: 'bold' },
   dimmed: { opacity: 0.4 },
 });

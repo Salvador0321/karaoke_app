@@ -4,8 +4,11 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { lyricsSearchUrl } from '@/adapters/lyricsSearch';
 import { artistNames } from '@/catalog';
 import type { SceneId } from '@/recommend/scenes';
+import { colors, fontSize, radius, spacing, touchTarget } from '@/theme';
 import type { Recommendation, Role } from '@/types/recommend';
 
+import { Card } from './Card';
+import { Icon } from './Icon';
 import { PrimaryButton } from './PrimaryButton';
 
 // Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
@@ -21,7 +24,7 @@ export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene:
   const isMain = rec.role === 'main';
 
   return (
-    <View style={[styles.card, isMain && styles.mainCard]}>
+    <Card emphasized={isMain}>
       <Text style={[styles.role, isMain && styles.mainRole]}>{ROLE_LABEL[rec.role]}</Text>
       <Text style={[styles.title, isMain && styles.mainTitle]}>{rec.track.title}</Text>
       <Text style={styles.artist}>{artist}</Text>
@@ -41,7 +44,8 @@ export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene:
           onPress={() => Linking.openURL(lyricsSearchUrl(rec.track.title, artist))}
           style={styles.link}
         >
-          <Text style={styles.linkText}>歌詞を検索 ↗</Text>
+          <Text style={styles.linkText}>歌詞を検索</Text>
+          <Icon name="external" size={fontSize.md} />
         </Pressable>
         <PrimaryButton
           label="歌った！"
@@ -50,21 +54,26 @@ export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene:
           }
         />
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 6, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E2EA' },
-  mainCard: { padding: 20, borderColor: '#3D3AD8', borderWidth: 2 },
-  role: { fontSize: 13, fontWeight: 'bold', color: '#555555' },
-  mainRole: { color: '#3D3AD8' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#222222' },
-  mainTitle: { fontSize: 26 },
-  artist: { fontSize: 15, color: '#444444' },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  reason: { fontSize: 13, color: '#2B2A99', backgroundColor: '#ECECFC', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontSize: 15, color: '#3D3AD8', textDecorationLine: 'underline' },
+  role: { fontSize: fontSize.xs, fontWeight: 'bold', color: colors.textMuted },
+  mainRole: { color: colors.primary },
+  title: { fontSize: fontSize.xl, fontWeight: 'bold', color: colors.text },
+  mainTitle: { fontSize: fontSize.xxl },
+  artist: { fontSize: fontSize.sm, color: colors.textMuted },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  reason: {
+    fontSize: fontSize.xs,
+    color: colors.onPrimarySoft,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xs },
+  link: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  linkText: { fontSize: fontSize.sm, color: colors.primary, textDecorationLine: 'underline' },
 });

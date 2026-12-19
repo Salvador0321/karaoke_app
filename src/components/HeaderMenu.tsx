@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { colors, fontSize, radius, spacing } from '@/theme';
+
+import { Icon } from './Icon';
+
 // メニューに出す画面。Href は Expo Router が「実在する画面のパス」だけを受け付けるようにする型
 const ITEMS: { label: string; href: Href }[] = [
   { label: 'ホーム（今日のおすすめ）', href: '/' },
@@ -14,7 +18,7 @@ const ITEMS: { label: string; href: Href }[] = [
   { label: '最初の設定をやり直す', href: '/onboarding/genres' },
 ];
 
-/** ヘッダー右上の「☰」。押すと画面の一覧が開き、そこから移動する */
+/** ヘッダー右上のメニューボタン。押すと画面の一覧が開き、そこから移動する */
 export function HeaderMenu() {
   const router = useRouter();
   const pathname = usePathname(); // 今いる画面のパス（'/history' など）
@@ -35,7 +39,7 @@ export function HeaderMenu() {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="メニュー" hitSlop={8} style={styles.button}>
-        <Text style={styles.icon}>☰</Text>
+        <Icon name="menu" size={24} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.backdrop}>
@@ -76,13 +80,12 @@ export function HeaderMenu() {
 }
 
 const styles = StyleSheet.create({
-  button: { paddingHorizontal: 8, paddingVertical: 4 },
-  icon: { fontSize: 24, color: '#3D3AD8' },
-  backdrop: { flex: 1, alignItems: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.2)' },
-  menu: { minWidth: 240, marginRight: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFFFF' },
-  item: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 18 },
-  pressed: { backgroundColor: '#F0F0F4' },
-  label: { fontSize: 16, color: '#222222' },
-  current: { fontWeight: 'bold', color: '#3D3AD8' },
-  close: { fontSize: 16, color: '#5E5E68' },
+  button: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  backdrop: { flex: 1, alignItems: 'flex-end', backgroundColor: colors.backdrop },
+  menu: { minWidth: 240, marginRight: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.surface },
+  item: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.lg },
+  pressed: { backgroundColor: colors.surfaceMuted },
+  label: { fontSize: fontSize.md, color: colors.text },
+  current: { fontWeight: 'bold', color: colors.primary },
+  close: { fontSize: fontSize.md, color: colors.textMuted },
 });

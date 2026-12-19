@@ -1,14 +1,18 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { artistNames, catalog } from '@/catalog';
+import { Card } from '@/components/Card';
+import { EmptyState } from '@/components/EmptyState';
 import { NoteStepper } from '@/components/NoteStepper';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { Screen } from '@/components/Screen';
 import { MAX_SHIFT, recordSung } from '@/db/sungLog';
 import type { SungResult } from '@/recommend/feedback';
 import { SCENES } from '@/recommend/scenes';
+import { colors, fontSize, spacing } from '@/theme';
 import { formatKeyShift } from '@/vocal/notes';
 
 const RESULTS: { result: SungResult; label: string }[] = [
@@ -27,7 +31,7 @@ export default function SungScreen() {
   const [saving, setSaving] = useState(false);
 
   if (!track) {
-    return <Text style={styles.error}>曲が見つかりませんでした。</Text>;
+    return <EmptyState text="曲が見つかりませんでした。" />;
   }
 
   async function save(result: SungResult) {
@@ -42,14 +46,14 @@ export default function SungScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen>
       <Stack.Screen options={{ title: '歌った記録' }} />
       <View>
         <Text style={styles.title}>{track.title}</Text>
         <Text style={styles.artist}>{artistNames(track.artist_ids)}</Text>
       </View>
 
-      <View style={styles.card}>
+      <Card>
         <NoteStepper
           label="歌ったキー"
           value={keyShift}
@@ -58,7 +62,7 @@ export default function SungScreen() {
           onChange={setKeyShift}
           format={formatKeyShift}
         />
-      </View>
+      </Card>
 
       <Text style={styles.question}>どうだった？</Text>
       <View style={styles.buttons}>
@@ -68,21 +72,17 @@ export default function SungScreen() {
             label={label}
             onPress={() => save(result)}
             disabled={saving}
-            variant={result === 'hard' ? 'secondary' : 'primary'}
+            variant={result === 'hard' ? 'outline' : 'filled'}
           />
         ))}
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 20, gap: 16 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#222222' },
-  artist: { fontSize: 16, color: '#444444' },
-  card: { padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF' },
-  question: { fontSize: 16, color: '#333333' },
-  buttons: { gap: 10 },
-  error: { padding: 24, fontSize: 16 },
+  title: { fontSize: fontSize.xl, fontWeight: 'bold', color: colors.text },
+  artist: { fontSize: fontSize.md, color: colors.textMuted },
+  question: { fontSize: fontSize.md, color: colors.text },
+  buttons: { gap: spacing.md },
 });

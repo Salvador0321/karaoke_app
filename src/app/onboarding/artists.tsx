@@ -10,6 +10,7 @@ import { StatusText, useStatus } from '@/components/StatusText';
 import { SelectionScreen, toggle } from '@/components/SelectionScreen';
 import { addArtistByName, musicBrainzOptions, NO_CONTACT_MESSAGE, refreshLocalCatalog } from '@/import/autoAdd';
 import { loadArtistSelection, loadGenreSelection, saveArtistSelection } from '@/db/preferences';
+import { colors, spacing, textStyles } from '@/theme';
 import type { Artist } from '@/types/catalog';
 
 export default function ArtistsStep() {
@@ -94,7 +95,7 @@ export default function ArtistsStep() {
         {canLookUp && (
           <PrimaryButton
             label={looking ? '探しています…' : `「${query.trim()}」を MusicBrainz で探して追加`}
-            variant="secondary"
+            variant="outline"
             onPress={addFromMusicBrainz}
             disabled={looking}
           />
@@ -106,5 +107,5 @@ export default function ArtistsStep() {
 }
 
 const styles = StyleSheet.create({
-  message: { fontSize: 14, lineHeight: 21, color: '#333333', marginTop: 8 },
+  message: { ...textStyles.note, color: colors.text, marginTop: spacing.sm },
 });
