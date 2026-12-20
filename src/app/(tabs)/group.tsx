@@ -2,12 +2,13 @@ import * as Linking from 'expo-linking';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { artistNames } from '@/catalog';
 import { Card } from '@/components/Card';
+import { ConfirmRow } from '@/components/ConfirmRow';
 import { ListRow } from '@/components/ListRow';
-import { type ButtonRef, PrimaryButton } from '@/components/PrimaryButton';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
 import { TextField } from '@/components/TextField';
@@ -149,32 +150,14 @@ export default function GroupScreen() {
     await refresh();
   }
 
-  // 確かめる行が出たら、そこの「外す」にフォーカスを移す（押したボタンが消えて、フォーカスが迷子にならないように）
-  const confirmButton = useRef<ButtonRef>(null);
-  useEffect(() => {
-    const target = confirmButton.current;
-    if (confirming === null || !target) return;
-    if (Platform.OS === 'web') (target as unknown as HTMLElement).focus(); // Web では中身は HTML の要素
-    else {
-      const node = findNodeHandle(target);
-      if (node) AccessibilityInfo.setAccessibilityFocus(node);
-    }
-  }, [confirming]);
-
-  // 押し間違いで消えないよう、外す前に確かめる
   const confirmRow = (name?: string) => (
-    <View style={styles.row}>
-      <Text style={styles.note}>{name ? `${name}を外しますか？` : '全員外しますか？'}</Text>
-      <PrimaryButton
-        ref={confirmButton}
-        label="外す"
-        variant="destructive"
-        size="small"
-        accessibilityLabel={name ? `${name}を外す` : '全員外す'}
-        onPress={() => remove(name)}
-      />
-      <PrimaryButton label="やめる" variant="text" size="small" onPress={() => setConfirming(null)} />
-    </View>
+    <ConfirmRow
+      message={name ? `${name}を外しますか？` : '全員外しますか？'}
+      confirmLabel="外す"
+      accessibilityLabel={name ? `${name}を外す` : '全員外す'}
+      onConfirm={() => remove(name)}
+      onCancel={() => setConfirming(null)}
+    />
   );
 
   return (
