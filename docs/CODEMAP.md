@@ -26,6 +26,7 @@
 | 選択式の画面の共通部分 / チップ / ボタン / 歌ったキーの上下ボタン | SelectionScreen.tsx / ChoiceChip.tsx / PrimaryButton.tsx / NoteStepper.tsx |
 | 「保存しました」などの知らせ（読み上げにも伝える） | StatusText.tsx |
 | 画面の枠（スクロール・余白） / 白い箱 / 一覧の1行 / 入力欄 / 何もないときの文 | Screen.tsx / Card.tsx / ListRow.tsx / TextField.tsx / EmptyState.tsx |
+| 消す前に確かめる行（グループの「外す」・十八番の「取り消す」） | ConfirmRow.tsx |
 | アイコン（足すときは ICONS に） / 押すと開く説明 | Icon.tsx / Details.tsx |
 | 色・文字サイズ・余白（画面に直接書かず、ここから使う） | ../theme.ts |
 
@@ -68,7 +69,7 @@
 | 再生履歴の証拠（listening_evidence） | history.ts |
 | 自動追加したアーティスト（local_artists） | localArtists.ts |
 | 似たアーティスト（similar_artists） | similar.ts |
-| 歌った記録・十八番 | sungLog.ts |
+| 歌った記録・十八番・記録の取り消し | sungLog.ts |
 | おすすめの履歴（recommendation_history。90日で消す） | recommendationHistory.ts |
 | バックアップの書き出し・復元（テーブルを足したら TABLES にも） | backup.ts |
 | まとめて書き込む（トランザクションを1つずつ順番に・複数行の INSERT） | tx.ts（書き込みのトランザクションは必ず inTransaction を使う） |
