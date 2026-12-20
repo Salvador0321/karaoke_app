@@ -5,12 +5,13 @@ import { colors } from '@/theme';
 
 // iOS は SF Symbols、Android と Web は Material Symbols の名前。text は、アイコンを出せない環境で代わりに出す文字
 const ICONS = {
-  menu: { symbol: { ios: 'line.3.horizontal', android: 'menu', web: 'menu' }, text: '☰' },
   refresh: { symbol: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' }, text: '↻' },
   external: { symbol: { ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' }, text: '↗' },
   minus: { symbol: { ios: 'minus', android: 'remove', web: 'remove' }, text: '−' },
   plus: { symbol: { ios: 'plus', android: 'add', web: 'add' }, text: '＋' },
   next: { symbol: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }, text: '›' },
+  expand: { symbol: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }, text: '▾' },
+  collapse: { symbol: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }, text: '▴' },
   // 下部タブ
   recommend: { symbol: { ios: 'music.note', android: 'music_note', web: 'music_note' }, text: '♪' },
   group: { symbol: { ios: 'person.2', android: 'group', web: 'group' }, text: '人' },

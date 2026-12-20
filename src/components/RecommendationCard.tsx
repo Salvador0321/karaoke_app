@@ -11,11 +11,11 @@ import { Card } from './Card';
 import { Icon } from './Icon';
 import { PrimaryButton } from './PrimaryButton';
 
-// Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
-const ROLE_LABEL: Record<Role, string> = {
-  main: '本命',
-  safe: '安全枠',
-  discovery: '発見枠',
+// 枠の名前（使う人向けの言葉）。Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
+export const ROLE_LABEL: Record<Role, string> = {
+  main: '迷ったらこれ',
+  safe: '外さない',
+  discovery: '新しく挑戦',
 };
 
 export function RecommendationCard({ rec, scene }: { rec: Recommendation; scene: SceneId | null }) {

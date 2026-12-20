@@ -21,7 +21,7 @@ Web 版の SQLite（expo-sqlite）は SharedArrayBuffer を使うので、ペー
 Safari は7日間開かれなかったサイトのデータを消すことがある。ホーム画面に追加した Web アプリは別扱いになると言われているので、ホーム画面に追加して使ってもらう前提にする。
 
 - アプリ名・アイコン・テーマ色：`public/manifest.json`・`public/icon-*.png`・`public/apple-touch-icon.png`、`src/app/+html.tsx` で読み込む
-- 案内とバックアップ：☰ →「データの保存と復元」（`src/app/backup.tsx`、`src/db/backup.ts`）。Spotify のログイン情報はファイルに入れない
+- 案内とバックアップ：「設定」タブ →「データの保存と復元」（`src/app/backup.tsx`、`src/db/backup.ts`）。Spotify のログイン情報はファイルに入れない
 
 ### 2.5. 出力の形式と安全用のヘッダー（済：2026-12-15、feature/deploy-prep）
 
@@ -79,7 +79,7 @@ eas deploy                    # 本番にするときは --prod
 - [ ] ListenBrainz のユーザー名で読み込める
 - [ ] 「今すぐ読み込む」でアーティストが自動追加される（MusicBrainz）
 - [ ] 「ファイルを選んで取り込む」で、ファイル アプリから JSON を選べる
-- [ ] ☰ メニュー、場面、ほかの曲を出す、歌った記録、十八番リスト、おすすめの履歴、グループが動く
+- [ ] 下部タブ、場面、ほかの曲を出す、歌った記録、十八番リスト、おすすめの履歴、グループが動く
 - [ ] 歌った記録の画面で再読み込みしても開ける（`/sung?trackId=…`）
 - [ ] Safari の開発メニュー（Mac）か Chrome の DevTools で、CSP の違反（Refused to …）が出ていない
 - [ ] ホーム画面に追加して開いても同じように動き、データが残っている

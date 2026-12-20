@@ -8,12 +8,11 @@ import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ROLE_LABEL } from '@/components/RecommendationCard';
 import { screenStyles } from '@/components/Screen';
 import { type HistoryBatch, listRecommendationHistory } from '@/db/recommendationHistory';
 import { SCENES } from '@/recommend/scenes';
 import { colors, fontSize } from '@/theme';
-
-const ROLE_LABEL = { main: '本命', safe: '安全枠', discovery: '発見枠' } as const;
 
 const formatDateTime = (iso: string) => {
   const d = new Date(iso);
