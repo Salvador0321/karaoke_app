@@ -34,12 +34,12 @@ export default function BackupScreen() {
         a.download = name;
         a.click();
         URL.revokeObjectURL(url);
-        setMessage(`${name} を保存しました（iPhone なら「ファイル」アプリのダウンロードに入ります）`);
+        setMessage(`${name} を保存しました（iPhone なら「ファイル」アプリのダウンロードに入ります）`, 'success');
       } else {
         await Share.share({ message: text, title: name }); // iPhone アプリ版：共有メニューからファイルやメモに保存
       }
     } catch (e) {
-      setMessage(`保存に失敗しました：${(e as Error).message}`);
+      setMessage(`保存に失敗しました：${(e as Error).message}`, 'error');
     } finally {
       setBusy(false);
     }
@@ -55,7 +55,7 @@ export default function BackupScreen() {
       setPending({ json, createdAt });
       setMessage(null);
     } catch {
-      setMessage('ファイルを読めませんでした。このアプリで保存したファイルを選んでください');
+      setMessage('ファイルを読めませんでした。このアプリで保存したファイルを選んでください', 'error');
     }
   };
 
@@ -70,9 +70,9 @@ export default function BackupScreen() {
         return;
       }
       await refreshLocalCatalog(db);
-      setMessage(`${rows} 件のデータを読み込みました。アプリを開き直すと全部の画面に反映されます`);
+      setMessage(`${rows} 件のデータを読み込みました。アプリを開き直すと全部の画面に反映されます`, 'success');
     } catch (e) {
-      setMessage(`読み込めませんでした：${(e as Error).message}（今のデータはそのままです）`);
+      setMessage(`読み込めませんでした：${(e as Error).message}（今のデータはそのままです）`, 'error');
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export default function BackupScreen() {
         )}
       </Card>
 
-      <StatusText {...status} style={styles.message} />
+      <StatusText {...status} style={styles.hint} />
     </Screen>
   );
 }
@@ -121,6 +121,5 @@ export default function BackupScreen() {
 const styles = StyleSheet.create({
   heading: textStyles.heading,
   hint: textStyles.note,
-  warning: { ...textStyles.note, color: colors.error, fontWeight: 'bold' },
-  message: { ...textStyles.note, color: colors.text },
+  warning: { ...textStyles.note, color: colors.warning, fontWeight: 'bold' },
 });

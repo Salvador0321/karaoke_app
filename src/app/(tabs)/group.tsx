@@ -80,14 +80,14 @@ export default function GroupScreen() {
       getSetting(db, 'nickname').then((n) => setNickname(n ?? ''));
       seen.current = new Set();
       user.current = null; // 別の画面で好みが変わったかもしれないので読み直す
-      refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`));
+      refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`, 'error'));
     }, [db, refresh, setMessage]),
   );
 
   async function shareMyList() {
     const name = nickname.trim();
-    if (!name) return setMessage('先に名前を入れてください');
-    if (name === ME) return setMessage(`「${ME}」以外の名前にしてください`);
+    if (!name) return setMessage('先に名前を入れてください', 'warning');
+    if (name === ME) return setMessage(`「${ME}」以外の名前にしてください`, 'warning');
     await setSetting(db, 'nickname', name);
     const { base } = await loadRecommendUser(db);
     const code = encodeMember(memberFromUser(name, base));
@@ -102,9 +102,9 @@ export default function GroupScreen() {
     setMyLink(text);
     try {
       await navigator.clipboard.writeText(text);
-      setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください');
+      setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください', 'success');
     } catch {
-      setMessage('自動でコピーできませんでした。下のリンクを長押し（PC は選択して Ctrl+C）でコピーしてください');
+      setMessage('自動でコピーできませんでした。下のリンクを長押し（PC は選択して Ctrl+C）でコピーしてください', 'warning');
     }
   }
 
@@ -119,12 +119,12 @@ export default function GroupScreen() {
   async function add(code: string): Promise<boolean> {
     try {
       const { member, replaced } = await addGroupMember(db, code, new Date());
-      setMessage(replaced ? `${member.name}の曲リストを新しいものに入れ替えました` : `${member.name}をメンバーに足しました`);
+      setMessage(replaced ? `${member.name}の曲リストを新しいものに入れ替えました` : `${member.name}をメンバーに足しました`, 'success');
       seen.current = new Set();
       await refresh();
       return true;
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage((e as Error).message, 'error');
       return false;
     }
   }
@@ -137,14 +137,14 @@ export default function GroupScreen() {
   // 届いたリンクを貼り付けて足す（iPhone のホーム画面のアプリは Safari とデータが別なので、リンクを押すより確実）
   async function addPasted() {
     const code = codeFromText(pasted);
-    if (!code) return setMessage('リンクが見つかりませんでした。届いたメッセージをそのまま貼り付けてください');
+    if (!code) return setMessage('リンクが見つかりませんでした。届いたメッセージをそのまま貼り付けてください', 'warning');
     if (await add(code)) setPasted('');
   }
 
   async function remove(name?: string) {
     setConfirming(null);
     await removeGroupMembers(db, name);
-    setMessage(name ? `${name}を外しました` : '全員外しました');
+    setMessage(name ? `${name}を外しました` : '全員外しました', 'success');
     seen.current = new Set();
     await refresh();
   }
@@ -179,7 +179,7 @@ export default function GroupScreen() {
 
   return (
     <Screen>
-      <StatusText text={typeof incoming === 'string' ? incoming : null} style={styles.error} />
+      <StatusText text={typeof incoming === 'string' ? incoming : null} kind="error" style={styles.note} />
       {incoming !== null && typeof incoming !== 'string' && (
         <Card emphasized>
           <Text style={styles.heading} accessibilityRole="header">
@@ -194,7 +194,7 @@ export default function GroupScreen() {
           </View>
         </Card>
       )}
-      <StatusText {...status} style={styles.message} />
+      <StatusText {...status} style={styles.note} />
 
       <Card>
         <Text style={styles.heading} accessibilityRole="header">
@@ -269,7 +269,7 @@ export default function GroupScreen() {
           自分の曲リストを送る
         </Text>
         <Text style={styles.note}>
-          リンクには、知っている曲・歌える曲・好きなアーティストと名前だけが入ります。再生履歴のファイルや回数は入りません。リンクを持っている人は誰でも中身を読めるので、送る相手に気をつけてください。
+          リンクに入るのは名前・知っている曲・歌える曲・好きなアーティストだけです（再生履歴や回数は入りません）。リンクがあれば誰でも読めるので、送る相手に注意してください。
         </Text>
         <TextField
           label="名前（みんなに表示されます）"
@@ -297,8 +297,6 @@ export default function GroupScreen() {
 const styles = StyleSheet.create({
   heading: textStyles.heading,
   note: textStyles.note,
-  error: { ...textStyles.note, color: colors.error },
-  message: { ...textStyles.note, color: colors.success },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   reason: {

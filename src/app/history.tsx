@@ -61,7 +61,9 @@ export default function HistoryScreen() {
       const auto = r.synced ? await runAutoAdd(db) : { added: 0, errors: [] };
       const errors = [...r.errors, ...auto.errors];
       const done = auto.added > 0 ? `取り込みました（${auto.added} 組のアーティストをカタログに追加）` : '取り込みました';
-      setMessage(errors.length > 0 ? errors.join('\n') : r.synced ? done : 'つないでいるサービスがありません');
+      if (errors.length > 0) setMessage(errors.join('\n'), r.synced ? 'warning' : 'error'); // 一部でも取り込めたら注意
+      else if (r.synced) setMessage(done, 'success');
+      else setMessage('つないでいるサービスがありません');
       await refresh();
     } finally {
       setBusy(false);
@@ -72,13 +74,13 @@ export default function HistoryScreen() {
     if (Platform.OS !== 'web') {
       // iPhone：ログイン画面を開き、戻ってきたらもらったコードをトークンに換えて保存し、取り込む
       const result = await promptAsync();
-      if (result.type === 'error') return setMessage(`Spotify: ${result.error?.message ?? 'ログインに失敗しました'}`);
+      if (result.type === 'error') return setMessage(`Spotify: ${result.error?.message ?? 'ログインに失敗しました'}`, 'error');
       if (result.type !== 'success' || !request?.codeVerifier) return;
       try {
         await saveSpotifyLogin(db, result.params.code, request.codeVerifier);
         await sync();
       } catch (e) {
-        setMessage(`Spotify: ${(e as Error).message}`);
+        setMessage(`Spotify: ${(e as Error).message}`, 'error');
       }
       return;
     }
@@ -104,7 +106,7 @@ export default function HistoryScreen() {
     if (picked.canceled) return;
     // 大きすぎるファイルは読むと画面が固まる・落ちるので断る（ふつうの再生履歴は数十 MB まで）
     const tooBig = picked.assets.filter((a) => (a.size ?? 0) > MAX_FILE_BYTES).map((a) => a.name);
-    if (tooBig.length > 0) return setMessage(`大きすぎるので読めません（${MAX_FILE_BYTES / 1024 / 1024}MB まで）：${tooBig.join('、')}`);
+    if (tooBig.length > 0) return setMessage(`大きすぎるので読めません（${MAX_FILE_BYTES / 1024 / 1024}MB まで）：${tooBig.join('、')}`, 'warning');
     setBusy(true);
     try {
       // Web はブラウザの File、iPhone はキャッシュにコピーされたファイルから読む
@@ -113,17 +115,17 @@ export default function HistoryScreen() {
       );
       const r = await importHistoryFiles(db, files, new Date());
       if (r.imported.length === 0) {
-        setMessage('再生履歴が見つかりませんでした。下の説明にあるファイルを選んでください');
+        setMessage('再生履歴が見つかりませんでした。下の説明にあるファイルを選んでください', 'warning');
         return;
       }
       const auto = await runAutoAdd(db);
       const lines = r.imported.map((i) => `${i.service}：${i.plays} 回分の再生から ${i.songs} 曲を取り込みました`);
       if (auto.added > 0) lines.push(`${auto.added} 組のアーティストをカタログに追加しました`);
       if (r.skippedFiles.length > 0) lines.push(`再生履歴ではないので飛ばしたファイル：${r.skippedFiles.join('、')}`);
-      setMessage([...lines, ...auto.errors].join('\n'));
+      setMessage([...lines, ...auto.errors].join('\n'), r.skippedFiles.length > 0 || auto.errors.length > 0 ? 'warning' : 'success');
       await refresh();
     } catch (e) {
-      setMessage(`ファイルの読み込みに失敗しました：${(e as Error).message}`);
+      setMessage(`ファイルの読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {
       setBusy(false);
     }
@@ -131,7 +133,7 @@ export default function HistoryScreen() {
 
   const disconnectSpotify = async () => {
     await setSetting(db, 'spotify_refresh_token', null);
-    setMessage('Spotify との接続を解除しました（取り込んだ履歴は残ります）');
+    setMessage('Spotify との接続を解除しました（取り込んだ履歴は残ります）', 'success');
     await refresh();
   };
 
@@ -139,8 +141,7 @@ export default function HistoryScreen() {
     <Screen>
       <Stack.Screen options={{ title: '聴いている曲' }} />
       <Text style={styles.hint}>
-        普段聴いている曲から、知っている曲と好きなアーティスト・ジャンルを推薦に使います。履歴はこの端末の中だけに保存します。
-        カタログにいないアーティストは、名前だけを MusicBrainz（音楽の公開データベース）に送って調べます。似たアーティストは ListenBrainz に好きなアーティストの ID を送って調べます。曲名や再生回数は送りません。
+        聴いている曲を推薦に使います。履歴はこの端末の中だけに保存します。アーティストを調べるときに送るのは、名前（MusicBrainz へ）と好きなアーティストの ID（ListenBrainz へ）だけで、曲名や再生回数は送りません。
       </Text>
 
       <Card>
@@ -149,7 +150,9 @@ export default function HistoryScreen() {
         </Text>
         {SPOTIFY_CLIENT_ID === '' ? (
           <Text style={styles.hint}>
-            Client ID が未設定です。プロジェクト直下の .env に EXPO_PUBLIC_SPOTIFY_CLIENT_ID=… を書いて、開発サーバーを起動し直してください。
+            {__DEV__
+              ? 'Client ID が未設定です。プロジェクト直下の .env に EXPO_PUBLIC_SPOTIFY_CLIENT_ID=… を書いて、開発サーバーを起動し直してください。'
+              : 'Spotify 連携は現在使えません。'}
           </Text>
         ) : spotifyConnected ? (
           <>
@@ -158,10 +161,16 @@ export default function HistoryScreen() {
           </>
         ) : (
           <>
-            <Text style={styles.hint}>Spotify の開発者ダッシュボードの Redirect URIs に、次の URI を登録してください：</Text>
-            <Text selectable style={styles.code}>
-              {redirectUri}
-            </Text>
+            {__DEV__ ? (
+              <>
+                <Text style={styles.hint}>Spotify の開発者ダッシュボードの Redirect URIs に、次の URI を登録してください：</Text>
+                <Text selectable style={styles.code}>
+                  {redirectUri}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.hint}>ログインすると、最近の再生とトップ曲を取り込みます。</Text>
+            )}
             <PrimaryButton label="Spotify でログイン" onPress={loginSpotify} disabled={!request || busy} />
           </>
         )}
@@ -205,7 +214,7 @@ export default function HistoryScreen() {
       </Card>
 
       <PrimaryButton label={busy ? '読み込み中…' : '今すぐ読み込む'} onPress={sync} disabled={busy} />
-      <StatusText {...status} style={styles.message} />
+      <StatusText {...status} style={styles.hint} />
 
       {summary && (
         <Card>
@@ -243,5 +252,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   link: { color: colors.primary, textDecorationLine: 'underline' },
-  message: { ...textStyles.note, color: colors.text },
 });

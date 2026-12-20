@@ -15,7 +15,7 @@ import {
   loadGenreSelection,
   saveTrackAnswer,
 } from '@/db/preferences';
-import { colors, fontSize, spacing } from '@/theme';
+import { colors, fontSize, radius, spacing } from '@/theme';
 import type { Track } from '@/types/catalog';
 
 const ANSWERS: { answer: Answer; label: string }[] = [
@@ -68,6 +68,19 @@ export default function CardsStep() {
     <Screen safeBottom contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: `3/3 曲カード（${index + 1}/${tracks.length}）` }} />
       {track && (
+        <View
+          style={styles.progress}
+          accessible
+          role="progressbar"
+          aria-label={`曲カード ${tracks.length}枚中${index + 1}枚目`}
+          aria-valuemin={1}
+          aria-valuemax={tracks.length}
+          aria-valuenow={index + 1}
+        >
+          <View style={[styles.progressFill, { width: `${((index + 1) / tracks.length) * 100}%` }]} />
+        </View>
+      )}
+      {track && (
         <Card style={styles.card} accessible accessibilityLabel={`${track.title}、${artistNames(track.artist_ids)}`}>
           <Text style={styles.title}>{track.title}</Text>
           <Text style={styles.artist}>{artistNames(track.artist_ids)}</Text>
@@ -87,6 +100,7 @@ export default function CardsStep() {
             variant={a === 'unknown' ? 'outline' : 'filled'}
           />
         ))}
+        {track && <PrimaryButton label="1枚戻る" variant="text" onPress={() => setIndex(index - 1)} disabled={saving || index === 0} />}
       </View>
     </Screen>
   );
@@ -95,6 +109,8 @@ export default function CardsStep() {
 const styles = StyleSheet.create({
   loading: { flex: 1 },
   content: { flexGrow: 1 },
+  progress: { height: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.border, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: colors.primary },
   card: {
     flex: 1,
     justifyContent: 'center',

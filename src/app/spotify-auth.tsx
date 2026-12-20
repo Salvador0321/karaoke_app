@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CenteredScreen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
 import { syncHistory } from '@/import/sync';
-import { colors, fontSize, lineHeight } from '@/theme';
+import { fontSize, lineHeight } from '@/theme';
 
 /**
  * Spotify のログイン後の戻り先（リダイレクト URI）。
@@ -45,7 +45,7 @@ export default function SpotifyAuthRedirect() {
   if (message) {
     return (
       <CenteredScreen style={styles.error}>
-        <StatusText text={message} style={styles.message} />
+        <StatusText text={message} kind="error" style={styles.message} />
         <PrimaryButton label="戻る" onPress={() => router.replace('/history')} />
       </CenteredScreen>
     );
@@ -56,5 +56,5 @@ export default function SpotifyAuthRedirect() {
 const styles = StyleSheet.create({
   loading: { flex: 1 },
   error: { alignItems: 'center' },
-  message: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.text },
+  message: { fontSize: fontSize.md, lineHeight: lineHeight.md },
 });

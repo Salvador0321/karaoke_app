@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
@@ -17,7 +17,7 @@ import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
 import { type SceneId, SCENES } from '@/recommend/scenes';
-import { colors, fontSize, lineHeight, spacing } from '@/theme';
+import { fontSize, lineHeight, spacing } from '@/theme';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
@@ -91,7 +91,7 @@ export default function Home() {
   if (state.kind === 'error') {
     return (
       <CenteredScreen>
-        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" style={styles.error} />
+        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" kind="error" style={styles.error} />
         <PrimaryButton label="もう一度" onPress={() => load(new Set(), true)} />
       </CenteredScreen>
     );
@@ -99,23 +99,26 @@ export default function Home() {
 
   return (
     <Screen>
-      <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
-        {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
-          <ChoiceChip
-            key={s.label}
-            label={s.label}
-            single
-            selected={scene === s.id}
-            onPress={() => {
-              sceneRef.current = s.id;
-              setScene(s.id);
-              seen.current = new Set();
-              load();
-            }}
-          />
-        ))}
-      </View>
-      <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="outline" onPress={() => load(new Set(seen.current))} />
+      {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
+        <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
+          {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
+            <ChoiceChip
+              key={s.label}
+              label={s.label}
+              single
+              selected={scene === s.id}
+              onPress={() => {
+                sceneRef.current = s.id;
+                setScene(s.id);
+                seen.current = new Set();
+                load();
+              }}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={() => load(new Set(seen.current))} />
       {state.recs.length === 0 ? (
         <EmptyState text="おすすめできる曲が見つかりませんでした。" />
       ) : (
@@ -128,6 +131,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  scenes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  error: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.text, textAlign: 'center' },
+  sceneScroll: { flexGrow: 0, marginHorizontal: -spacing.lg },
+  scenes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  error: { fontSize: fontSize.md, lineHeight: lineHeight.md, textAlign: 'center' },
 });
