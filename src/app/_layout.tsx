@@ -1,7 +1,7 @@
 import { enableLegacyHeaderAppearance, Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
-import { useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, Text } from 'react-native';
 
 import { CenteredScreen } from '@/components/Screen';
 import { migrate } from '@/db/migrations';
@@ -22,26 +22,50 @@ async function init(db: Db) {
 // 不透明なヘッダーの下に中身を置く従来の見た目に戻す（他の iOS / Android は元からこの見た目）
 enableLegacyHeaderAppearance();
 
+const RETRY_MS = 250;
+const MAX_RETRIES = 12; // 開く時間も入れて約7秒（PC の Chrome）。本当に別のタブで開いているなら、ここであきらめて説明を出す
+
+/** Web で DB のファイルをほかのページがつかんでいるか（別のタブか、同じタブの片付け中の前のページ） */
+const isLocked = (e: Error) => Platform.OS === 'web' && /Access Handle|createSyncAccessHandle/i.test(e.message);
+
 /** DB を開けなかったときの説明。Web では同じアプリを2つのタブで開くと、2つ目は DB のファイルをつかめずに失敗する */
 function dbErrorText(e: Error): string {
-  if (Platform.OS === 'web' && /Access Handle|createSyncAccessHandle/i.test(e.message)) {
+  if (isLocked(e)) {
     return 'うたなびが別のタブ（またはウィンドウ）で開いています。ほかのタブを閉じてから、このページを再読み込みしてください。';
   }
   return `データを開けませんでした。アプリを開き直してください。\n（${e.message}）`;
 }
 
 export default function RootLayout() {
-  const [dbError, setDbError] = useState<string | null>(null);
+  const [dbError, setDbError] = useState<Error | null>(null);
+  const [retries, setRetries] = useState(0);
+  const retrying = dbError !== null && isLocked(dbError) && retries < MAX_RETRIES;
+
+  // ページを開き直した直後は、前のページがまだファイルを放していないことがあるので、少し待って開き直す。
+  // dbError を null に戻すと SQLiteProvider が作り直され、もう一度 DB を開く
+  useEffect(() => {
+    if (!retrying) return;
+    const timer = setTimeout(() => {
+      setRetries((n) => n + 1);
+      setDbError(null);
+    }, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [retrying, dbError]);
+
   if (dbError) {
     return (
       <CenteredScreen>
-        <Text style={styles.errorText}>{dbError}</Text>
+        {retrying ? (
+          <ActivityIndicator size="large" accessibilityLabel="読み込み中" />
+        ) : (
+          <Text style={styles.errorText}>{dbErrorText(dbError)}</Text>
+        )}
       </CenteredScreen>
     );
   }
   // SQLiteProvider は DB を開き、onInit（マイグレーション）が終わってから子の画面を表示する
   return (
-    <SQLiteProvider databaseName="karaoke.db" onInit={init} onError={(e) => setDbError(dbErrorText(e))}>
+    <SQLiteProvider databaseName="karaoke.db" onInit={init} onError={setDbError}>
       <Stack>
         {/* 下部タブの画面はまとめて1画面として扱う。ヘッダーはタブ側で出すので、ここでは消す。
             title は、上に重ねた画面の「戻る」ボタンの文字になる（iOS） */}
