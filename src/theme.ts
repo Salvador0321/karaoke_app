@@ -21,6 +21,28 @@ export const colors = {
   shadow: '#000000',
 } as const;
 
+/**
+ * おすすめの色。役割（本命・安全枠・発見枠）ごとに色の系統を分け、その中の1色を理由で選ぶ（recommendationTone.ts）。
+ * background は画面の背景（primary の文字を載せても読める薄さ）、accent は白いカードの枠と文字
+ */
+export const cardTones = {
+  main: [
+    { background: '#D9D8FB', accent: '#3D3AD8' },
+    { background: '#E6D6FA', accent: '#6B2FB3' },
+    { background: '#D3E3FC', accent: '#1F55A8' },
+  ],
+  safe: [
+    { background: '#CFEEDB', accent: '#1F6B3A' },
+    { background: '#CCEDEE', accent: '#0F6468' },
+    { background: '#E1EDC6', accent: '#4C661A' },
+  ],
+  discovery: [
+    { background: '#FCE3C4', accent: '#8A5A00' },
+    { background: '#FBD6DF', accent: '#A3284F' },
+    { background: '#FBD9CD', accent: '#A23C17' },
+  ],
+} as const;
+
 /** 文字サイズ */
 export const fontSize = {
   xs: 13, // タグ・細かい情報

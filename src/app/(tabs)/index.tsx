@@ -7,9 +7,12 @@ import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { RecommendationCard } from '@/components/RecommendationCard';
+import { RecommendationDeck } from '@/components/RecommendationDeck';
+import { recommendationTones } from '@/components/recommendationTone';
 import { CenteredScreen, Screen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
+import type { SwipeDirection } from '@/components/SwipeCard';
+import { ToneBackground } from '@/components/ToneBackground';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
 import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
@@ -17,12 +20,17 @@ import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
 import { type SceneId, SCENES } from '@/recommend/scenes';
-import { fontSize, lineHeight, spacing } from '@/theme';
+import { colors, fontSize, lineHeight, spacing } from '@/theme';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
-type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error' } | { kind: 'ready'; recs: Recommendation[] };
+type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error' } | ReadyState;
+// deckId はカードの束の番号（曲を出し直すと変わる）。position は何枚目を見ているか（recs.length なら全曲見終わった）
+type ReadyState = { kind: 'ready'; recs: Recommendation[]; deckId: number; position: number };
 type UserData = Awaited<ReturnType<typeof loadRecommendUser>> | null; // null は最初の設定がまだ
+
+const sameTracks = (a: Recommendation[], b: Recommendation[]) =>
+  a.length === b.length && a.every((r, i) => r.track.id === b[i].track.id);
 
 export default function Home() {
   const db = useSQLiteContext();
@@ -61,7 +69,11 @@ export default function Home() {
       // 除いたはずの曲が出た ＝ 候補を一周した。出した曲の記録を最初からにする
       if (recs.some((r) => exclude.has(r.track.id))) seen.current = new Set();
       for (const r of recs) seen.current.add(r.track.id);
-      setState({ kind: 'ready', recs });
+      setState((prev) => {
+        // 画面に戻ったときや同期後の読み直しで同じ曲が出たなら、見ていた位置を保つ
+        const keep = reload && prev.kind === 'ready' && sameTracks(prev.recs, recs);
+        return { kind: 'ready', recs, deckId: keep ? prev.deckId : gen, position: keep ? prev.position : 0 };
+      });
       saveRecommendations(db, recs, sceneRef.current, new Date()).catch((e) => console.warn('おすすめの履歴を保存できませんでした', e));
     },
     [db],
@@ -97,40 +109,58 @@ export default function Home() {
     );
   }
 
+  const { recs, deckId, position } = state;
+  const tones = recommendationTones(recs);
+  const finished = recs.length > 0 && position >= recs.length;
+  const showMore = () => load(new Set(seen.current));
+
+  // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、右（歌う）なら記録画面も開く
+  function handleSwiped(rec: Recommendation, direction: SwipeDirection) {
+    // めくっている間に曲が出し直されていたら、新しい束は進めない
+    setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1 } : s));
+    if (direction === 'right') {
+      router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } });
+    }
+  }
+
   return (
-    <Screen>
-      {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
-        <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
-          {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
-            <ChoiceChip
-              key={s.label}
-              label={s.label}
-              single
-              selected={scene === s.id}
-              onPress={() => {
-                sceneRef.current = s.id;
-                setScene(s.id);
-                seen.current = new Set();
-                load();
-              }}
-            />
-          ))}
-        </View>
-      </ScrollView>
-      <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={() => load(new Set(seen.current))} />
-      {state.recs.length === 0 ? (
-        <EmptyState text="おすすめできる曲が見つかりませんでした。" />
-      ) : (
-        state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} scene={scene} />)
-      )}
-      <PrimaryButton label="おすすめの履歴を見る" variant="text" onPress={() => router.push('/recommendations')} />
-    </Screen>
+    <ToneBackground color={tones.at(position)?.background ?? colors.background}>
+      <Screen style={styles.screen}>
+        {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
+          <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
+            {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
+              <ChoiceChip
+                key={s.label}
+                label={s.label}
+                single
+                selected={scene === s.id}
+                onPress={() => {
+                  sceneRef.current = s.id;
+                  setScene(s.id);
+                  seen.current = new Set();
+                  load();
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+        {/* 見終わったあとは、同じボタンを RecommendationDeck がカードの場所に大きく出す */}
+        {!finished && <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={showMore} />}
+        {recs.length === 0 ? (
+          <EmptyState text="おすすめできる曲が見つかりませんでした。" />
+        ) : (
+          <RecommendationDeck recs={recs} tones={tones} deckId={deckId} position={position} onSwiped={handleSwiped} onMore={showMore} />
+        )}
+        <PrimaryButton label="おすすめの履歴を見る" variant="text" onPress={() => router.push('/recommendations')} />
+      </Screen>
+    </ToneBackground>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
+  screen: { backgroundColor: 'transparent' }, // 後ろの ToneBackground の色を見せる
   sceneScroll: { flexGrow: 0, marginHorizontal: -spacing.lg },
   scenes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
   error: { fontSize: fontSize.md, lineHeight: lineHeight.md, textAlign: 'center' },
