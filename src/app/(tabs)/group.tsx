@@ -1,17 +1,22 @@
 import * as Linking from 'expo-linking';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { artistNames } from '@/catalog';
+import { Card } from '@/components/Card';
+import { ListRow } from '@/components/ListRow';
 import { type ButtonRef, PrimaryButton } from '@/components/PrimaryButton';
+import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
+import { TextField } from '@/components/TextField';
 import { addGroupMember, loadGroupMembers, ME, removeGroupMembers } from '@/db/group';
 import { getSetting, setSetting } from '@/db/history';
 import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser } from '@/group/member';
 import { type GroupPick, recommendForGroup } from '@/group/recommend';
 import { loadRecommendUser } from '@/import/userSignals';
+import { colors, fontSize, radius, spacing, textStyles } from '@/theme';
 
 /**
  * グループモード。自分の曲リストをリンクにして送り、届いたリンクを開くとメンバーに足される。
@@ -75,14 +80,14 @@ export default function GroupScreen() {
       getSetting(db, 'nickname').then((n) => setNickname(n ?? ''));
       seen.current = new Set();
       user.current = null; // 別の画面で好みが変わったかもしれないので読み直す
-      refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`));
+      refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`, 'error'));
     }, [db, refresh, setMessage]),
   );
 
   async function shareMyList() {
     const name = nickname.trim();
-    if (!name) return setMessage('先に名前を入れてください');
-    if (name === ME) return setMessage(`「${ME}」以外の名前にしてください`);
+    if (!name) return setMessage('先に名前を入れてください', 'warning');
+    if (name === ME) return setMessage(`「${ME}」以外の名前にしてください`, 'warning');
     await setSetting(db, 'nickname', name);
     const { base } = await loadRecommendUser(db);
     const code = encodeMember(memberFromUser(name, base));
@@ -97,9 +102,9 @@ export default function GroupScreen() {
     setMyLink(text);
     try {
       await navigator.clipboard.writeText(text);
-      setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください');
+      setMessage('リンクをコピーしました。LINE などに貼り付けて幹事に送ってください', 'success');
     } catch {
-      setMessage('自動でコピーできませんでした。下のリンクを長押し（PC は選択して Ctrl+C）でコピーしてください');
+      setMessage('自動でコピーできませんでした。下のリンクを長押し（PC は選択して Ctrl+C）でコピーしてください', 'warning');
     }
   }
 
@@ -114,12 +119,12 @@ export default function GroupScreen() {
   async function add(code: string): Promise<boolean> {
     try {
       const { member, replaced } = await addGroupMember(db, code, new Date());
-      setMessage(replaced ? `${member.name}の曲リストを新しいものに入れ替えました` : `${member.name}をメンバーに足しました`);
+      setMessage(replaced ? `${member.name}の曲リストを新しいものに入れ替えました` : `${member.name}をメンバーに足しました`, 'success');
       seen.current = new Set();
       await refresh();
       return true;
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage((e as Error).message, 'error');
       return false;
     }
   }
@@ -132,14 +137,14 @@ export default function GroupScreen() {
   // 届いたリンクを貼り付けて足す（iPhone のホーム画面のアプリは Safari とデータが別なので、リンクを押すより確実）
   async function addPasted() {
     const code = codeFromText(pasted);
-    if (!code) return setMessage('リンクが見つかりませんでした。届いたメッセージをそのまま貼り付けてください');
+    if (!code) return setMessage('リンクが見つかりませんでした。届いたメッセージをそのまま貼り付けてください', 'warning');
     if (await add(code)) setPasted('');
   }
 
   async function remove(name?: string) {
     setConfirming(null);
     await removeGroupMembers(db, name);
-    setMessage(name ? `${name}を外しました` : '全員外しました');
+    setMessage(name ? `${name}を外しました` : '全員外しました', 'success');
     seen.current = new Set();
     await refresh();
   }
@@ -160,18 +165,23 @@ export default function GroupScreen() {
   const confirmRow = (name?: string) => (
     <View style={styles.row}>
       <Text style={styles.note}>{name ? `${name}を外しますか？` : '全員外しますか？'}</Text>
-      <PrimaryButton ref={confirmButton} label="外す" accessibilityLabel={name ? `${name}を外す` : '全員外す'} onPress={() => remove(name)} />
-      <PrimaryButton label="やめる" variant="secondary" onPress={() => setConfirming(null)} />
+      <PrimaryButton
+        ref={confirmButton}
+        label="外す"
+        variant="destructive"
+        size="small"
+        accessibilityLabel={name ? `${name}を外す` : '全員外す'}
+        onPress={() => remove(name)}
+      />
+      <PrimaryButton label="やめる" variant="text" size="small" onPress={() => setConfirming(null)} />
     </View>
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: 'グループ' }} />
-
-      <StatusText text={typeof incoming === 'string' ? incoming : null} style={styles.error} />
+    <Screen>
+      <StatusText text={typeof incoming === 'string' ? incoming : null} kind="error" style={styles.note} />
       {incoming !== null && typeof incoming !== 'string' && (
-        <View style={[styles.card, styles.incoming]}>
+        <Card emphasized>
           <Text style={styles.heading} accessibilityRole="header">
             {incoming.name}の曲リストが届きました
           </Text>
@@ -180,13 +190,13 @@ export default function GroupScreen() {
           </Text>
           <View style={styles.row}>
             <PrimaryButton label="メンバーに足す" onPress={() => accept(m!)} />
-            <PrimaryButton label="やめる" variant="secondary" onPress={clearIncoming} />
+            <PrimaryButton label="やめる" variant="text" onPress={clearIncoming} />
           </View>
-        </View>
+        </Card>
       )}
-      <StatusText {...status} style={styles.message} />
+      <StatusText {...status} style={styles.note} />
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           みんなのおすすめ
         </Text>
@@ -195,9 +205,7 @@ export default function GroupScreen() {
         ) : (
           <>
             {picks.map((p) => (
-              <View key={p.track.id} style={styles.pick}>
-                <Text style={styles.title}>{p.track.title}</Text>
-                <Text style={styles.artist}>{artistNames(p.track.artist_ids)}</Text>
+              <ListRow key={p.track.id} title={p.track.title} subtitle={artistNames(p.track.artist_ids)} divider>
                 <View style={styles.tags}>
                   {p.reasons.map((r) => (
                     <Text key={r} style={styles.reason}>
@@ -205,74 +213,75 @@ export default function GroupScreen() {
                     </Text>
                   ))}
                 </View>
-              </View>
+              </ListRow>
             ))}
-            <PrimaryButton label="↻ ほかの曲を出す" variant="secondary" onPress={() => refresh(new Set(seen.current))} />
+            <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="outline" onPress={() => refresh(new Set(seen.current))} />
           </>
         )}
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           メンバー（{members.length + 1}人）
         </Text>
-        <Text style={styles.member}>・{ME}</Text>
+        <ListRow title={ME} />
         {members.map((mem) =>
           confirming === mem.name ? (
             <View key={mem.name}>{confirmRow(mem.name)}</View>
           ) : (
-            <View key={mem.name} style={styles.memberRow}>
-              <Text style={styles.member}>・{mem.name}</Text>
-              <PrimaryButton label="外す" variant="secondary" accessibilityLabel={`${mem.name}を外す`} onPress={() => setConfirming(mem.name)} />
-            </View>
+            <ListRow
+              key={mem.name}
+              title={mem.name}
+              trailing={
+                <PrimaryButton
+                  label="外す"
+                  variant="outline"
+                  size="small"
+                  accessibilityLabel={`${mem.name}を外す`}
+                  onPress={() => setConfirming(mem.name)}
+                />
+              }
+            />
           ),
         )}
         {members.length > 0 &&
-          (confirming === ALL ? confirmRow() : <PrimaryButton label="全員外す（解散）" variant="secondary" onPress={() => setConfirming(ALL)} />)}
-      </View>
+          (confirming === ALL ? confirmRow() : <PrimaryButton label="全員外す（解散）" variant="outline" onPress={() => setConfirming(ALL)} />)}
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           届いたリンクを足す
         </Text>
         <Text style={styles.note}>友達から届いたメッセージ（リンク）を、そのままコピーしてここに貼り付けてください。</Text>
-        <TextInput
-          style={styles.input}
+        <TextField
           value={pasted}
           onChangeText={setPasted}
           placeholder="ここに貼り付け"
-          placeholderTextColor="#5E5E68"
           autoCapitalize="none"
           autoCorrect={false}
           accessibilityLabel="届いたリンク"
         />
         <PrimaryButton label="メンバーに足す" onPress={addPasted} disabled={pasted.trim() === ''} />
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">
           自分の曲リストを送る
         </Text>
         <Text style={styles.note}>
-          リンクには、知っている曲・歌える曲・好きなアーティストと名前だけが入ります。再生履歴のファイルや回数は入りません。リンクを持っている人は誰でも中身を読めるので、送る相手に気をつけてください。
+          リンクに入るのは名前・知っている曲・歌える曲・好きなアーティストだけです（再生履歴や回数は入りません）。リンクがあれば誰でも読めるので、送る相手に注意してください。
         </Text>
-        <Text style={styles.label} nativeID="nickname-label">
-          名前（みんなに表示されます）
-        </Text>
-        <TextInput
-          style={styles.input}
+        <TextField
+          label="名前（みんなに表示されます）"
           value={nickname}
           onChangeText={setNickname}
           placeholder="例：たろう"
-          accessibilityLabelledBy="nickname-label" // 上の見える文字と入力欄を結びつける
-          accessibilityLabel="名前（みんなに表示されます）" // iOS 用（labelledBy は Web と Android だけ）
-          placeholderTextColor="#5E5E68"
           maxLength={20}
         />
         <PrimaryButton label={Platform.OS === 'web' ? 'リンクを作ってコピー' : 'リンクを作って送る'} onPress={shareMyList} />
         {myLink !== '' && (
-          <TextInput
-            style={[styles.input, styles.link]}
+          <TextField
+            style={styles.link}
             value={myLink}
             editable={false}
             multiline
@@ -280,29 +289,23 @@ export default function GroupScreen() {
             accessibilityLabel="作ったリンク"
           />
         )}
-      </View>
-    </ScrollView>
+      </Card>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 16, gap: 14 },
-  card: { gap: 8, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF' },
-  incoming: { borderWidth: 2, borderColor: '#3D3AD8' },
-  heading: { fontSize: 17, fontWeight: 'bold', color: '#222222' },
-  note: { fontSize: 14, color: '#444444', lineHeight: 20 },
-  error: { fontSize: 15, color: '#B00020' },
-  message: { fontSize: 15, color: '#1F6B3A' },
-  row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  pick: { gap: 2, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EEEEF2' },
-  title: { fontSize: 17, fontWeight: 'bold', color: '#222222' },
-  artist: { fontSize: 14, color: '#444444' },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  reason: { fontSize: 13, color: '#2B2A99', backgroundColor: '#ECECFC', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  memberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  member: { fontSize: 15, color: '#222222' },
-  label: { fontSize: 14, fontWeight: 'bold', color: '#222222' },
-  link: { paddingVertical: 10, fontSize: 13 },
-  input: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: '#8A8A94', backgroundColor: '#F0F0F4', fontSize: 16, color: '#222222' },
+  heading: textStyles.heading,
+  note: textStyles.note,
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  reason: {
+    fontSize: fontSize.xs,
+    color: colors.onPrimarySoft,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  link: { paddingVertical: spacing.sm, fontSize: fontSize.xs },
 });

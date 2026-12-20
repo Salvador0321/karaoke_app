@@ -1,13 +1,15 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { PKCE_STORAGE_KEY, saveSpotifyLogin } from '@/adapters/spotifyLogin';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { CenteredScreen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
 import { syncHistory } from '@/import/sync';
+import { fontSize, lineHeight } from '@/theme';
 
 /**
  * Spotify のログイン後の戻り先（リダイレクト URI）。
@@ -42,16 +44,17 @@ export default function SpotifyAuthRedirect() {
 
   if (message) {
     return (
-      <View style={styles.center}>
-        <StatusText text={message} style={styles.message} />
+      <CenteredScreen style={styles.error}>
+        <StatusText text={message} kind="error" style={styles.message} />
         <PrimaryButton label="戻る" onPress={() => router.replace('/history')} />
-      </View>
+      </CenteredScreen>
     );
   }
-  return done ? <Redirect href="/history" /> : <ActivityIndicator style={styles.center} size="large" accessibilityLabel="読み込み中" />;
+  return done ? <Redirect href="/history" /> : <ActivityIndicator style={styles.loading} size="large" accessibilityLabel="読み込み中" />;
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
-  message: { fontSize: 15, color: '#333333' },
+  loading: { flex: 1 },
+  error: { alignItems: 'center' },
+  message: { fontSize: fontSize.md, lineHeight: lineHeight.md },
 });

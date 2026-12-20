@@ -1,12 +1,14 @@
-import { Redirect, Stack, useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
+import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationCard } from '@/components/RecommendationCard';
+import { CenteredScreen, Screen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
@@ -15,6 +17,7 @@ import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
 import { type SceneId, SCENES } from '@/recommend/scenes';
+import { fontSize, lineHeight, spacing } from '@/theme';
 import type { Recommendation } from '@/types/recommend';
 
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
@@ -23,6 +26,7 @@ type UserData = Awaited<ReturnType<typeof loadRecommendUser>> | null; // null �
 
 export default function Home() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
   // これまでに出した曲（「ほかの曲を出す」で同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
   const seen = useRef(new Set<string>());
@@ -86,47 +90,48 @@ export default function Home() {
   if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/genres" />;
   if (state.kind === 'error') {
     return (
-      <View style={styles.errorBox}>
-        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" style={styles.empty} />
+      <CenteredScreen>
+        <StatusText text="おすすめを作れませんでした。もう一度試すか、アプリを開き直してください" kind="error" style={styles.error} />
         <PrimaryButton label="もう一度" onPress={() => load(new Set(), true)} />
-      </View>
+      </CenteredScreen>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
-      <Stack.Screen options={{ title: '今日のおすすめ' }} />
-      <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
-        {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
-          <ChoiceChip
-            key={s.label}
-            label={s.label}
-            single
-            selected={scene === s.id}
-            onPress={() => {
-              sceneRef.current = s.id;
-              setScene(s.id);
-              seen.current = new Set();
-              load();
-            }}
-          />
-        ))}
-      </View>
-      <PrimaryButton label="↻ ほかの曲を出す" variant="secondary" onPress={() => load(new Set(seen.current))} />
+    <Screen>
+      {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
+        <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
+          {[{ id: null, label: 'いつもの' }, ...SCENES].map((s) => (
+            <ChoiceChip
+              key={s.label}
+              label={s.label}
+              single
+              selected={scene === s.id}
+              onPress={() => {
+                sceneRef.current = s.id;
+                setScene(s.id);
+                seen.current = new Set();
+                load();
+              }}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={() => load(new Set(seen.current))} />
       {state.recs.length === 0 ? (
-        <Text style={styles.empty}>おすすめできる曲が見つかりませんでした。</Text>
+        <EmptyState text="おすすめできる曲が見つかりませんでした。" />
       ) : (
         state.recs.map((rec) => <RecommendationCard key={rec.track.id} rec={rec} scene={scene} />)
       )}
-    </ScrollView>
+      <PrimaryButton label="おすすめの履歴を見る" variant="text" onPress={() => router.push('/recommendations')} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 16, gap: 12 },
-  scenes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  errorBox: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  empty: { fontSize: 16, color: '#333333', textAlign: 'center', marginVertical: 24 },
+  sceneScroll: { flexGrow: 0, marginHorizontal: -spacing.lg },
+  scenes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  error: { fontSize: fontSize.md, lineHeight: lineHeight.md, textAlign: 'center' },
 });

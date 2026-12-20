@@ -104,7 +104,9 @@ export function musicBrainzOptions(): LookupOptions | null {
   return { userAgent: isWeb ? undefined : `KaraokeApp/0.1 ( ${MB_CONTACT} )` };
 }
 
-export const NO_CONTACT_MESSAGE = '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください';
+export const NO_CONTACT_MESSAGE = __DEV__
+  ? '.env に EXPO_PUBLIC_MB_CONTACT（連絡先）を書いてください'
+  : 'アーティストの追加検索は現在使えません';
 
 /** 似たアーティストの取得に失敗した時刻。通信できないあいだ、画面を開くたびに取りに行かないため */
 let similarFailedAt = 0;

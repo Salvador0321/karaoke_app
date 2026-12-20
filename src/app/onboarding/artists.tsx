@@ -10,6 +10,7 @@ import { StatusText, useStatus } from '@/components/StatusText';
 import { SelectionScreen, toggle } from '@/components/SelectionScreen';
 import { addArtistByName, musicBrainzOptions, NO_CONTACT_MESSAGE, refreshLocalCatalog } from '@/import/autoAdd';
 import { loadArtistSelection, loadGenreSelection, saveArtistSelection } from '@/db/preferences';
+import { spacing, textStyles } from '@/theme';
 import type { Artist } from '@/types/catalog';
 
 export default function ArtistsStep() {
@@ -47,21 +48,21 @@ export default function ArtistsStep() {
   /** カタログにいない人を MusicBrainz で探して追加し、選んだ状態にする（シングルも取るので数秒かかる） */
   async function addFromMusicBrainz() {
     const opts = musicBrainzOptions();
-    if (!opts) return setMessage(NO_CONTACT_MESSAGE);
+    if (!opts) return setMessage(NO_CONTACT_MESSAGE, 'warning');
     const name = query.trim();
     setLooking(true);
     setMessage(null);
     try {
       const found = await addArtistByName(db, name, opts);
-      if (!found.mbid) return setMessage(`「${name}」は MusicBrainz でも見つかりませんでした。綴りやカタカナ・英語の表記を変えて試してください`);
+      if (!found.mbid) return setMessage(`「${name}」は MusicBrainz でも見つかりませんでした。綴りやカタカナ・英語の表記を変えて試してください`, 'warning');
       const id = found.mbid;
       await refreshLocalCatalog(db);
       setRanked(rankArtistsByGenres(catalog, genreIds));
       setSelected((s) => new Set(s).add(id));
       setQuery('');
-      setMessage(`${found.name} を追加して選びました`);
+      setMessage(`${found.name} を追加して選びました`, 'success');
     } catch (e) {
-      setMessage(`通信に失敗しました（${(e as Error).message}）。少し待ってからもう一度押してください`);
+      setMessage(`通信に失敗しました（${(e as Error).message}）。少し待ってからもう一度押してください`, 'error');
     } finally {
       setLooking(false);
     }
@@ -94,7 +95,7 @@ export default function ArtistsStep() {
         {canLookUp && (
           <PrimaryButton
             label={looking ? '探しています…' : `「${query.trim()}」を MusicBrainz で探して追加`}
-            variant="secondary"
+            variant="outline"
             onPress={addFromMusicBrainz}
             disabled={looking}
           />
@@ -106,5 +107,5 @@ export default function ArtistsStep() {
 }
 
 const styles = StyleSheet.create({
-  message: { fontSize: 14, lineHeight: 21, color: '#333333', marginTop: 8 },
+  message: { ...textStyles.note, marginTop: spacing.sm },
 });

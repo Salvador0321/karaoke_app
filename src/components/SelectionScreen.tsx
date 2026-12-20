@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { colors, fontSize, spacing, textStyles } from '@/theme';
 
 import { ChoiceChip } from './ChoiceChip';
+import { EmptyState } from './EmptyState';
 import { PrimaryButton } from './PrimaryButton';
+import { Screen } from './Screen';
+import { TextField } from './TextField';
 
 type Props = {
   heading: string;
@@ -22,41 +26,41 @@ type Props = {
 /** ジャンル選択・アーティスト選択で共通の「チップを選んで次へ」画面 */
 export function SelectionScreen({ heading, hint = 'いくつでも選べます', options, selected, onToggle, onNext, saving, search, emptyText, children }: Props) {
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading} accessibilityRole="header">
-          {heading}
-        </Text>
-        <Text style={styles.hint}>{hint}</Text>
-        {search && (
-          <TextInput
-            value={search.value}
-            onChangeText={search.onChange}
-            placeholder={search.placeholder}
-            placeholderTextColor="#5E5E68"
-            accessibilityLabel={search.placeholder}
-            clearButtonMode="while-editing"
-            autoCorrect={false}
-            returnKeyType="search"
-            style={styles.search}
-          />
-        )}
-        <View style={styles.chips}>
-          {options.map((o) => (
-            <ChoiceChip key={o.id} label={o.label} selected={selected.has(o.id)} onPress={() => onToggle(o.id)} />
-          ))}
-        </View>
-        {options.length === 0 && emptyText && <Text style={styles.empty}>{emptyText}</Text>}
-        {children}
-      </ScrollView>
-      <View style={styles.footer}>
+    <Screen
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      footer={
         <PrimaryButton
           label={selected.size === 0 ? '1つ以上選んでください' : `次へ（${selected.size}件）`}
           onPress={onNext}
           disabled={selected.size === 0 || saving}
         />
+      }
+    >
+      <Text style={styles.heading} accessibilityRole="header">
+        {heading}
+      </Text>
+      <Text style={styles.hint}>{hint}</Text>
+      {search && (
+        <TextField
+          value={search.value}
+          onChangeText={search.onChange}
+          placeholder={search.placeholder}
+          accessibilityLabel={search.placeholder}
+          clearButtonMode="while-editing"
+          autoCorrect={false}
+          returnKeyType="search"
+          style={styles.search}
+        />
+      )}
+      <View style={styles.chips}>
+        {options.map((o) => (
+          <ChoiceChip key={o.id} label={o.label} selected={selected.has(o.id)} onPress={() => onToggle(o.id)} />
+        ))}
       </View>
-    </SafeAreaView>
+      {options.length === 0 && emptyText && <EmptyState text={emptyText} />}
+      {children}
+    </Screen>
   );
 }
 
@@ -69,22 +73,9 @@ export function toggle(set: ReadonlySet<string>, id: string): Set<string> {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F6F9' },
-  content: { padding: 20, gap: 8 },
-  heading: { fontSize: 22, fontWeight: 'bold', color: '#222222' },
-  hint: { fontSize: 14, color: '#555555', marginBottom: 8 },
-  search: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#8A8A94',
-    backgroundColor: '#FFFFFF',
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 8,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  empty: { fontSize: 15, color: '#555555', marginTop: 8 },
-  footer: { padding: 16 },
+  content: { gap: spacing.sm },
+  heading: { fontSize: fontSize.xl, fontWeight: 'bold', color: colors.text },
+  hint: { ...textStyles.note, marginBottom: spacing.sm },
+  search: { backgroundColor: colors.surface, marginBottom: spacing.sm }, // 背景が灰色なので、カードの中の入力欄と違って白にする
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

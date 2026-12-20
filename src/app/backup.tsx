@@ -3,12 +3,15 @@ import { File as ExpoFile } from 'expo-file-system'; // ブラウザの File と
 import { Stack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text } from 'react-native';
 
+import { Card } from '@/components/Card';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
 import { exportBackup, restoreBackup } from '@/db/backup';
 import { refreshLocalCatalog } from '@/import/autoAdd';
+import { colors, textStyles } from '@/theme';
 
 export default function BackupScreen() {
   const db = useSQLiteContext();
@@ -31,12 +34,12 @@ export default function BackupScreen() {
         a.download = name;
         a.click();
         URL.revokeObjectURL(url);
-        setMessage(`${name} を保存しました（iPhone なら「ファイル」アプリのダウンロードに入ります）`);
+        setMessage(`${name} を保存しました（iPhone なら「ファイル」アプリのダウンロードに入ります）`, 'success');
       } else {
         await Share.share({ message: text, title: name }); // iPhone アプリ版：共有メニューからファイルやメモに保存
       }
     } catch (e) {
-      setMessage(`保存に失敗しました：${(e as Error).message}`);
+      setMessage(`保存に失敗しました：${(e as Error).message}`, 'error');
     } finally {
       setBusy(false);
     }
@@ -52,7 +55,7 @@ export default function BackupScreen() {
       setPending({ json, createdAt });
       setMessage(null);
     } catch {
-      setMessage('ファイルを読めませんでした。このアプリで保存したファイルを選んでください');
+      setMessage('ファイルを読めませんでした。このアプリで保存したファイルを選んでください', 'error');
     }
   };
 
@@ -67,60 +70,56 @@ export default function BackupScreen() {
         return;
       }
       await refreshLocalCatalog(db);
-      setMessage(`${rows} 件のデータを読み込みました。アプリを開き直すと全部の画面に反映されます`);
+      setMessage(`${rows} 件のデータを読み込みました。アプリを開き直すと全部の画面に反映されます`, 'success');
     } catch (e) {
-      setMessage(`読み込めませんでした：${(e as Error).message}（今のデータはそのままです）`);
+      setMessage(`読み込めませんでした：${(e as Error).message}（今のデータはそのままです）`, 'error');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen>
       <Stack.Screen options={{ title: 'データの保存と復元' }} />
 
       {Platform.OS === 'web' && (
-        <View style={styles.card}>
+        <Card>
           <Text style={styles.heading} accessibilityRole="header">まだなら、ホーム画面に追加して使ってください</Text>
           <Text style={styles.hint}>
             iPhone の Safari は、しばらく開かなかったサイトのデータを消すことがあります。共有ボタン（□↑）→「ホーム画面に追加」で追加したアプリから開くと、消えにくくなります。
           </Text>
-        </View>
+        </Card>
       )}
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">保存する</Text>
         <Text style={styles.hint}>
           最初の設定・聴いている曲・歌った記録などを1つのファイルに保存します。ファイルは端末に残るだけで、どこにも送りません。Spotify のログイン情報は入れないので、復元したあとはもう一度 Spotify につないでください。
         </Text>
         <PrimaryButton label="ファイルに保存する" onPress={save} disabled={busy} />
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <Text style={styles.heading} accessibilityRole="header">復元する</Text>
         <Text style={styles.hint}>保存したファイルを選ぶと、今のデータをファイルの中身で置き換えます。</Text>
         {pending ? (
           <>
             <Text style={styles.warning}>{`${pending.createdAt.slice(0, 10)} に保存したデータで、今のデータを置き換えます。元に戻せません。`}</Text>
-            <PrimaryButton label="置き換える" onPress={restore} disabled={busy} />
-            <PrimaryButton label="やめる" variant="secondary" onPress={() => setPending(null)} disabled={busy} />
+            <PrimaryButton label="置き換える" variant="destructive" onPress={restore} disabled={busy} />
+            <PrimaryButton label="やめる" variant="text" onPress={() => setPending(null)} disabled={busy} />
           </>
         ) : (
-          <PrimaryButton label="ファイルを選ぶ" variant="secondary" onPress={pick} disabled={busy} />
+          <PrimaryButton label="ファイルを選ぶ" variant="outline" onPress={pick} disabled={busy} />
         )}
-      </View>
+      </Card>
 
-      <StatusText {...status} style={styles.message} />
-    </ScrollView>
+      <StatusText {...status} style={styles.hint} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 20, gap: 16 },
-  card: { gap: 10, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF' },
-  heading: { fontSize: 18, fontWeight: 'bold', color: '#222222' },
-  hint: { fontSize: 14, lineHeight: 21, color: '#555555' },
-  warning: { fontSize: 14, lineHeight: 21, color: '#B42318', fontWeight: 'bold' },
-  message: { fontSize: 14, lineHeight: 21, color: '#333333' },
+  heading: textStyles.heading,
+  hint: textStyles.note,
+  warning: { ...textStyles.note, color: colors.warning, fontWeight: 'bold' },
 });

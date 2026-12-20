@@ -4,6 +4,8 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { ReactNode } from 'react';
 
+import { colors } from '@/theme';
+
 export default function Root({ children }: { children: ReactNode }) {
   // Expo が差し込む部品（JS の読み込みなど）。全部入れないとアプリが動かない
   const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } = useServerDocumentContext();
@@ -18,7 +20,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="うたなび" />
-        <meta name="theme-color" content="#F6F6F9" />
+        <meta name="theme-color" content={colors.background} />
         <ScrollViewStyleReset />
         {headNodes}
       </head>

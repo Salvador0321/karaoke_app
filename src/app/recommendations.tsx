@@ -1,14 +1,18 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text } from 'react-native';
 
 import { artistNames, catalog } from '@/catalog';
+import { Card } from '@/components/Card';
+import { EmptyState } from '@/components/EmptyState';
+import { ListRow } from '@/components/ListRow';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ROLE_LABEL } from '@/components/RecommendationCard';
+import { screenStyles } from '@/components/Screen';
 import { type HistoryBatch, listRecommendationHistory } from '@/db/recommendationHistory';
 import { SCENES } from '@/recommend/scenes';
-
-const ROLE_LABEL = { main: '本命', safe: '安全枠', discovery: '発見枠' } as const;
+import { colors, fontSize } from '@/theme';
 
 const formatDateTime = (iso: string) => {
   const d = new Date(iso);
@@ -35,13 +39,13 @@ export default function RecommendationsScreen() {
         <ActivityIndicator style={styles.loading} size="large" accessibilityLabel="読み込み中" />
       ) : (
         <FlatList
-          style={styles.screen}
-          contentContainerStyle={styles.content}
+          style={screenStyles.screen}
+          contentContainerStyle={screenStyles.content}
           data={batches}
           keyExtractor={(b) => b.createdAt}
-          ListEmptyComponent={<Text style={styles.empty}>まだ履歴がありません。ホームでおすすめを出すとここに残ります。</Text>}
+          ListEmptyComponent={<EmptyState text="まだ履歴がありません。「おすすめ」タブで曲を出すとここに残ります。" />}
           renderItem={({ item: batch }) => (
-            <View style={styles.batch}>
+            <Card>
               <Text style={styles.when}>
                 {formatDateTime(batch.createdAt)} ・ {SCENES.find((s) => s.id === batch.scene)?.label ?? 'いつもの'}
               </Text>
@@ -49,22 +53,22 @@ export default function RecommendationsScreen() {
                 const track = trackById.get(item.trackId);
                 if (!track) return null; // 自動追加の曲がカタログから消えた場合
                 return (
-                  <View key={item.trackId} style={styles.row}>
-                    <View style={styles.body}>
-                      <Text style={styles.title}>{track.title}</Text>
-                      <Text style={styles.meta}>
-                        {artistNames(track.artist_ids)} ・ {ROLE_LABEL[item.role]}
-                      </Text>
-                    </View>
-                    <PrimaryButton
-                      label="歌った！"
-                      variant="secondary"
-                      onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
-                    />
-                  </View>
+                  <ListRow
+                    key={item.trackId}
+                    title={track.title}
+                    subtitle={`${artistNames(track.artist_ids)} ・ ${ROLE_LABEL[item.role]}`}
+                    trailing={
+                      <PrimaryButton
+                        label="歌った！"
+                        variant="outline"
+                        size="small"
+                        onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
+                      />
+                    }
+                  />
                 );
               })}
-            </View>
+            </Card>
           )}
         />
       )}
@@ -74,13 +78,5 @@ export default function RecommendationsScreen() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1 },
-  screen: { backgroundColor: '#F6F6F9' },
-  content: { padding: 16, gap: 14 },
-  empty: { fontSize: 15, color: '#444444', textAlign: 'center', marginTop: 32, lineHeight: 22 },
-  batch: { gap: 6, padding: 14, borderRadius: 14, backgroundColor: '#FFFFFF' },
-  when: { fontSize: 14, fontWeight: 'bold', color: '#3D3AD8' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  body: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: 'bold', color: '#222222' },
-  meta: { fontSize: 13, color: '#555555' },
+  when: { fontSize: fontSize.sm, fontWeight: 'bold', color: colors.primary },
 });

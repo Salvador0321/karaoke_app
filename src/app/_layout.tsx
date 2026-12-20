@@ -1,12 +1,16 @@
 import { enableLegacyHeaderAppearance, Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
-import { HeaderMenu } from '@/components/HeaderMenu';
+import { CenteredScreen } from '@/components/Screen';
 import { migrate } from '@/db/migrations';
 import type { Db } from '@/db/types';
 import { refreshLocalCatalog } from '@/import/autoAdd';
+import { colors, fontSize, lineHeight } from '@/theme';
+
+// /history などを URL から直接開いたとき（Spotify のログイン後も）に、下にタブの画面を敷いて「戻る」で行けるようにする
+export const unstable_settings = { anchor: '(tabs)' };
 
 // DB の準備：マイグレーションのあと、自動追加したアーティスト・曲をカタログに合流させる
 async function init(db: Db) {
@@ -30,25 +34,23 @@ export default function RootLayout() {
   const [dbError, setDbError] = useState<string | null>(null);
   if (dbError) {
     return (
-      <View style={styles.errorScreen}>
+      <CenteredScreen>
         <Text style={styles.errorText}>{dbError}</Text>
-      </View>
+      </CenteredScreen>
     );
   }
   // SQLiteProvider は DB を開き、onInit（マイグレーション）が終わってから子の画面を表示する
   return (
     <SQLiteProvider databaseName="karaoke.db" onInit={init} onError={(e) => setDbError(dbErrorText(e))}>
-      <Stack
-        // 最初の設定以外の画面には、右上に「☰」メニューを出す（route.name は 'index' や 'onboarding/genres' のような画面の名前）
-        screenOptions={({ route }) => ({
-          headerRight: route.name.startsWith('onboarding/') ? undefined : () => <HeaderMenu />,
-        })}
-      />
+      <Stack>
+        {/* 下部タブの画面はまとめて1画面として扱う。ヘッダーはタブ側で出すので、ここでは消す。
+            title は、上に重ねた画面の「戻る」ボタンの文字になる（iOS） */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'うたなび' }} />
+      </Stack>
     </SQLiteProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  errorScreen: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#F6F6F9' },
-  errorText: { fontSize: 16, lineHeight: 24, color: '#222222' },
+  errorText: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.text },
 });

@@ -1,7 +1,7 @@
 import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 import { saveArtistSelection, saveTrackAnswer } from '@/db/preferences';
 import { loadUserSignals } from '@/db/recommendInputs';
-import { listRepertoire, recordSung } from '@/db/sungLog';
+import { listRepertoire, recordSung, undoSung } from '@/db/sungLog';
 import type { SungResult } from '@/recommend/feedback';
 import { recommend } from '@/recommend/recommend';
 import { indexCatalog } from '@/recommend/score';
@@ -39,6 +39,30 @@ describe('recordSung', () => {
     await expect(recordSung(db, { trackId: 't001', keyShift: 7, result: 'great', now: day(1) })).rejects.toThrow();
     await expect(recordSung(db, { trackId: 't001', keyShift: 0, result: 'perfect' as SungResult, now: day(1) })).rejects.toThrow();
     expect(raw.prepare('SELECT COUNT(*) AS n FROM sung_log').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('undoSung', () => {
+  const states = 'SELECT familiarity, last_sung_at, feedback_score FROM user_track_states';
+
+  test('記録を消し、曲の状態を記録前に戻す。2回押しても変わらない', async () => {
+    const { raw, db } = await openMigratedDb();
+    await recordSung(db, { trackId: 't001', keyShift: 0, result: 'great', now: day(1) });
+    const before = raw.prepare(states).all();
+    const undo = await recordSung(db, { trackId: 't001', keyShift: 0, result: 'hard', now: day(2) });
+    expect(raw.prepare(states).all()).not.toEqual(before);
+
+    await undoSung(db, undo);
+    await undoSung(db, undo);
+    expect(raw.prepare(states).all()).toEqual(before);
+    expect(raw.prepare('SELECT result FROM sung_log').all()).toEqual([{ result: 'great' }]);
+  });
+
+  test('初めての曲なら、曲の状態ごと消える', async () => {
+    const { raw, db } = await openMigratedDb();
+    await undoSung(db, await recordSung(db, { trackId: 't001', keyShift: 0, result: 'great', now: day(1) }));
+    expect(raw.prepare(states).all()).toEqual([]);
+    expect(await listRepertoire(db)).toEqual([]);
   });
 });
 
