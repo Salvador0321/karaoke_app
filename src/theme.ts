@@ -23,7 +23,7 @@ export const colors = {
 
 /**
  * おすすめの色。役割（本命・安全枠・発見枠）ごとに色の系統を分け、その中の1色を理由で選ぶ（recommendationTone.ts）。
- * accent はカードの塗り（白い文字が 5:1 以上で読める濃さ）。
+ * accent は白いカードの枠と文字（白地で 5:1 以上読める濃さ）。
  * background は画面の背景で、accent を薄い灰色に 14% だけ混ぜたもの（primary や textMuted の文字も 5:1 以上で読める）
  */
 export const cardTones = {
