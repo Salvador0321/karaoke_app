@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
@@ -34,20 +35,27 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
   const card = useRef<SwipeCardHandle>(null);
   const x = useSharedValue(0); // 手前のカードの横の位置（SwipeCard が動かす）
 
-  // PC のブラウザでは矢印キーでもめくれる（← 歌った、→ 次へ、Backspace で取り消し）
+  // PC のブラウザでは矢印キーでもめくれる（← 歌った、→ 次へ、Backspace で取り消し）。
+  // タブを切り替えてもこの画面は残っているので、見えている間だけ受け付ける（useFocusEffect）
+  const undoRef = useRef({ canUndo, onUndo });
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('input, textarea')) return;
-      if (e.key === 'ArrowLeft') card.current?.swipe('left');
-      else if (e.key === 'ArrowRight') card.current?.swipe('right');
-      else if (e.key === 'Backspace' && canUndo) onUndo();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [canUndo, onUndo]);
+    undoRef.current = { canUndo, onUndo }; // 最新の値を、受け付け直さずに使うため
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') return;
+      const onKey = (e: KeyboardEvent) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('input, textarea')) return;
+        if (e.key === 'ArrowLeft') card.current?.swipe('left');
+        else if (e.key === 'ArrowRight') card.current?.swipe('right');
+        else if (e.key === 'Backspace' && undoRef.current.canUndo) undoRef.current.onUndo();
+        else return;
+        e.preventDefault();
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, []),
+  );
 
   if (position >= recs.length) return <ActivityIndicator style={styles.loading} accessibilityLabel="次の曲を読み込み中" />;
 

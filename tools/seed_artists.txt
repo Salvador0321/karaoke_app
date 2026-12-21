@@ -132,7 +132,7 @@ NiziU
 マキシマム ザ ホルモン
 # --- 2026-12-15 追加：アイドル・グループ ---
 SixTONES
-King & Prince
+King & Prince | 7a2a8791-91dd-4bea-95fa-d0bfc0f2c740
 KinKi Kids
 SMAP
 AKB48

@@ -55,6 +55,7 @@ export default function Home() {
   const [canUndo, setCanUndo] = useState(false);
   const [sungByTrack, setSungByTrack] = useState<ReadonlyMap<string, RepertoireItem>>(new Map());
   const [showHint, setShowHint] = useState(false); // 初めて開いたときだけ操作の説明を出す
+  const backFromSung = useRef(false); // 「歌った」で記録の画面を開いた。戻ってきたら続きから出す
   const resetPast = () => {
     past.current = [];
     setCanUndo(false);
@@ -97,9 +98,15 @@ export default function Home() {
   // あわせて、つないであるサービスから再生履歴を取り込み（1時間に1回まで）、取り込めたらもう一度計算する
   useFocusEffect(
     useCallback(() => {
-      seen.current = new Set();
-      resetPast(); // 歌った記録や設定から戻ったら、出し直すので戻れなくする
-      load(new Set(), true);
+      if (backFromSung.current) {
+        // 歌った記録から戻ったら、見ていた続きのカードをそのまま出す。次の束は記録を反映して作る（DB から読み直す）
+        backFromSung.current = false;
+        userData.current = null;
+      } else {
+        seen.current = new Set();
+        resetPast(); // 設定などから戻ったら、出し直すので戻れなくする
+        load(new Set(), true);
+      }
       // カードに出す「いつものキー・歌った回数」と、説明を見たことがあるか。読めなくてもおすすめは出す
       listRepertoire(db)
         .then((items) => setSungByTrack(new Map(items.map((r) => [r.trackId, r]))))
@@ -146,10 +153,11 @@ export default function Home() {
       setCanUndo(true);
     }
     // めくっている間に曲が出し直されていたら、新しい束は進めない
-    setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1 } : s));
+    setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1, enterFrom: undefined } : s)); // 次のカードは横からではなく、後ろからせり上がる
     // 束の最後の1枚なら、出した曲を除いて次の束を続けて出す（候補を一周したら最初から）
     if (position + 1 >= recs.length) showMore();
     if (direction === 'left') {
+      backFromSung.current = true;
       router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } });
     }
   }
