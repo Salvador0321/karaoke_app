@@ -38,7 +38,7 @@ APP = "KaraokeApp/0.1"
 MB_API = "https://musicbrainz.org/ws/2"
 LB_API = "https://api.listenbrainz.org/1"
 MIN_INTERVAL_SEC = 1.1  # MusicBrainz は平均1秒に1回まで。少し余裕を持たせる
-RETRIES = 3
+RETRIES = 6  # MusicBrainz の検索は混んでいると 503 を続けて返すので、多めに待ってやり直す
 TRACKS_PER_ARTIST = 15
 GENRES_PER_ARTIST = 3
 
@@ -227,6 +227,7 @@ class Client:
             headers["Authorization"] = f"Token {self.lb_token}"  # ListenBrainz の人気曲 API は認証が必須
         req = urllib.request.Request(url, headers=headers)
         for attempt in range(RETRIES):
+            wait = 5 * (attempt + 1)
             try:
                 with urllib.request.urlopen(req, timeout=60) as res:
                     data = json.loads(res.read().decode("utf-8"))
@@ -236,13 +237,17 @@ class Client:
                     sys.exit("ListenBrainz に認証で断られました。LB_TOKEN が正しいか確かめてください。")
                 if e.code not in (429, 500, 502, 503, 504) or attempt == RETRIES - 1:
                     raise
+                # サーバーが「何秒後に来て」と言ってきたら、それより早くは送らない
+                retry_after = e.headers.get("Retry-After", "")
+                if retry_after.isdigit():
+                    wait = max(wait, int(retry_after))
             except (urllib.error.URLError, TimeoutError, ConnectionError):
                 # タイムアウト・回線の切断など。最後の1回でも駄目なら呼び出し元に任せる
                 if attempt == RETRIES - 1:
                     raise
             finally:
                 self.last_request = time.monotonic()
-            time.sleep(5 * (attempt + 1))  # 混雑・速すぎ・通信エラー：少し待ってやり直す
+            time.sleep(wait)  # 混雑・速すぎ・通信エラー：少し待ってやり直す
         cache.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         return data
 

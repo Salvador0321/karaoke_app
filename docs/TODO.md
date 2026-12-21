@@ -4,7 +4,8 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 最終更新：2026-12-20
 
 ## 🚧 作業中
-（なし）
+- [ ] 発売年の取得が 503（MusicBrainz が混雑）で飛ばされる：やり直しを6回・Retry-After に従うように（feature/year-retry）
+- [ ] スワイプカード・ピル型タブ（feat/swipe-card）：develop を取り込み済み。見た目の確認待ち
 
 ## 📋 これから（上から順に）
 - [ ] （保留）カタログの差分配信：App Store 版を作るときに
