@@ -2,6 +2,7 @@ import { enableLegacyHeaderAppearance, Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CenteredScreen } from '@/components/Screen';
 import { migrate } from '@/db/migrations';
@@ -63,18 +64,22 @@ export default function RootLayout() {
       </CenteredScreen>
     );
   }
+  // GestureHandlerRootView は、おすすめカードのスワイプを受け取るのに必要（アプリ全体を1回だけ包む）
   // SQLiteProvider は DB を開き、onInit（マイグレーション）が終わってから子の画面を表示する
   return (
-    <SQLiteProvider databaseName="karaoke.db" onInit={init} onError={setDbError}>
-      <Stack>
-        {/* 下部タブの画面はまとめて1画面として扱う。ヘッダーはタブ側で出すので、ここでは消す。
-            title は、上に重ねた画面の「戻る」ボタンの文字になる（iOS） */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'うたなび' }} />
-      </Stack>
-    </SQLiteProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SQLiteProvider databaseName="karaoke.db" onInit={init} onError={setDbError}>
+        <Stack>
+          {/* 下部タブの画面はまとめて1画面として扱う。ヘッダーはタブ側で出すので、ここでは消す。
+              title は、上に重ねた画面の「戻る」ボタンの文字になる（iOS） */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'うたなび' }} />
+        </Stack>
+      </SQLiteProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   errorText: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.text },
 });
