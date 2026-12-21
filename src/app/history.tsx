@@ -11,6 +11,7 @@ import { PKCE_STORAGE_KEY, saveSpotifyLogin, spotifyRedirectUri } from '@/adapte
 import { artistAliases } from '@/catalog';
 import { getCatalogIndex } from '@/catalog/catalogIndex';
 import { Card } from '@/components/Card';
+import { Details } from '@/components/Details';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
@@ -115,7 +116,7 @@ export default function HistoryScreen() {
       );
       const r = await importHistoryFiles(db, files, new Date());
       if (r.imported.length === 0) {
-        setMessage('再生履歴が見つかりませんでした。下の説明にあるファイルを選んでください', 'warning');
+        setMessage('再生履歴が見つかりませんでした。下の「ファイルの取り出し方」にあるファイルを選んでください', 'warning');
         return;
       }
       const auto = await runAutoAdd(db);
@@ -141,8 +142,13 @@ export default function HistoryScreen() {
     <Screen>
       <Stack.Screen options={{ title: '聴いている曲' }} />
       <Text style={styles.hint}>
-        聴いている曲を推薦に使います。履歴はこの端末の中だけに保存します。アーティストを調べるときに送るのは、名前（MusicBrainz へ）と好きなアーティストの ID（ListenBrainz へ）だけで、曲名や再生回数は送りません。
+        ふだん聴いている曲をつなぐと、知っている曲と好みに合わせておすすめします。履歴はこの端末の中だけに保存します。
       </Text>
+      <Details label="外に送る情報について">
+        <Text style={styles.hint}>
+          アーティストを調べるときに送るのは、名前（MusicBrainz へ）と好きなアーティストの ID（ListenBrainz へ）だけです。曲名や再生回数は送りません。
+        </Text>
+      </Details>
 
       <Card>
         <Text style={styles.heading} accessibilityRole="header">
@@ -180,19 +186,22 @@ export default function HistoryScreen() {
         <Text style={styles.heading} accessibilityRole="header">
           再生履歴のファイル
         </Text>
-        <Text style={styles.hint}>
-          各サービスから届いた ZIP を解凍し、次のファイルをまとめて選んでください。過去の再生回数とスキップから「よく聴いている曲」を決めます。サービスごとに前回の取り込み分を置き換えるので、1つずつではなく全部を一度に選んでください。
-        </Text>
-        <Text style={styles.hint}>
-          ・Spotify：<ExportLink url="https://www.spotify.com/account/privacy/" label="プライバシー設定" />の「データをダウンロード」→ StreamingHistory_music_*.json（拡張版なら Streaming_History_Audio_*.json）
-        </Text>
-        <Text style={styles.hint}>
-          ・Apple Music：<ExportLink url="https://privacy.apple.com/" label="Apple のデータとプライバシー" />でデータを請求 → Apple Media Services の中の「Apple Music - Play History Daily Tracks.csv」
-        </Text>
-        <Text style={styles.hint}>
-          ・YouTube Music：<ExportLink url="https://takeout.google.com/" label="Google テイクアウト" />で「YouTube と YouTube Music」の履歴を「JSON」形式で書き出す（初期設定の HTML は読めません）→ watch-history.json
-        </Text>
+        <Text style={styles.hint}>過去の履歴全部から「よく聴いている曲」を決めます。届いたファイルは全部まとめて選んでください。</Text>
         <PrimaryButton label="ファイルを選んで取り込む" variant="outline" onPress={importFiles} disabled={busy} />
+        <Details label="ファイルの取り出し方">
+          <Text style={styles.hint}>
+            各サービスから届いた ZIP を解凍し、次のファイルを選びます。サービスごとに前回の取り込み分を置き換えるので、1つずつではなく全部を一度に選んでください。
+          </Text>
+          <Text style={styles.hint}>
+            ・Spotify：<ExportLink url="https://www.spotify.com/account/privacy/" label="プライバシー設定" />の「データをダウンロード」→ StreamingHistory_music_*.json（拡張版なら Streaming_History_Audio_*.json）
+          </Text>
+          <Text style={styles.hint}>
+            ・Apple Music：<ExportLink url="https://privacy.apple.com/" label="Apple のデータとプライバシー" />でデータを請求 → Apple Media Services の中の「Apple Music - Play History Daily Tracks.csv」
+          </Text>
+          <Text style={styles.hint}>
+            ・YouTube Music：<ExportLink url="https://takeout.google.com/" label="Google テイクアウト" />で「YouTube と YouTube Music」の履歴を「JSON」形式で書き出す（初期設定の HTML は読めません）→ watch-history.json
+          </Text>
+        </Details>
       </Card>
 
       <Card>
@@ -200,7 +209,7 @@ export default function HistoryScreen() {
           ListenBrainz
         </Text>
         <Text style={styles.hint}>
-          ListenBrainz の設定で Spotify などをつないでおくと、聴いた曲をずっと記録してくれます。ユーザー名だけで読み込めます（記録は ListenBrainz 上で公開されます）。
+          聴いた曲を記録してくれる無料サービスです。ユーザー名だけで読み込めます（記録は ListenBrainz 上で公開されます）。
         </Text>
         <TextField
           value={lbUser}
@@ -211,6 +220,9 @@ export default function HistoryScreen() {
           autoCorrect={false}
         />
         <PrimaryButton label="保存して読み込む" variant="outline" onPress={saveLbUser} disabled={busy} />
+        <Details label="ListenBrainz の使い方">
+          <Text style={styles.hint}>ListenBrainz の設定で Spotify などをつないでおくと、聴いた曲をずっと記録してくれます。</Text>
+        </Details>
       </Card>
 
       <PrimaryButton label={busy ? '読み込み中…' : '今すぐ読み込む'} onPress={sync} disabled={busy} />

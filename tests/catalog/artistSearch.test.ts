@@ -29,10 +29,35 @@ describe('filterArtists', () => {
 });
 
 describe('rankArtistsByGenres', () => {
-  test('選んだジャンルの曲が多いアーティストが先頭', () => {
-    // 固定カタログのロックは a02（ブルーサイダー）が3曲、a07（灰色ロケット）が2曲、a03 が1曲
+  // 小さな手作りカタログ：x1 は J-POP とロック両方、x2・x3 は J-POP だけ（x3 のほうが人気）、x4 はどちらもなし
+  const mini = {
+    artists: ['x1', 'x2', 'x3', 'x4'].map((id) => ({ id, name: id, normalized_name: id, country: 'JP', debut_year: null })),
+    tracks: [
+      { id: 't1', title: '', normalized_title: '', release_year: null, artist_ids: ['x1'], popularity: 0.1 },
+      { id: 't2', title: '', normalized_title: '', release_year: null, artist_ids: ['x1'], popularity: 0.1 },
+      { id: 't3', title: '', normalized_title: '', release_year: null, artist_ids: ['x2'], popularity: 0.3 },
+      { id: 't4', title: '', normalized_title: '', release_year: null, artist_ids: ['x3'], popularity: 0.9 },
+      { id: 't5', title: '', normalized_title: '', release_year: null, artist_ids: ['x4'], popularity: 1 },
+    ],
+    track_tags: [
+      { track_id: 't1', tag_id: 'jpop', weight: 1 },
+      { track_id: 't1', tag_id: 'rock', weight: 1 },
+      { track_id: 't2', tag_id: 'jpop', weight: 1 },
+      { track_id: 't3', tag_id: 'jpop', weight: 1 },
+      { track_id: 't4', tag_id: 'jpop', weight: 1 },
+      { track_id: 't5', tag_id: 'enka', weight: 1 },
+    ],
+  };
+
+  test('選んだジャンルに多く当てはまる人が先、同じなら人気の高い人が先', () => {
+    // 前は「当てはまる曲の数」で数えていたので、どの人もほぼ同点になり名前順と変わらなかった
+    expect(rankArtistsByGenres(mini, ['jpop', 'rock']).map((a) => a.id)).toEqual(['x1', 'x3', 'x2', 'x4']);
+  });
+
+  test('選んだジャンルの人が先頭', () => {
+    // 固定カタログのロックは a02（ブルーサイダー）・a07（灰色ロケット）・a03
     const ids = rankArtistsByGenres(catalog, ['genre:ロック']).map((a) => a.id);
-    expect(ids.slice(0, 3)).toEqual(['a02', 'a07', 'a03']);
+    expect(new Set(ids.slice(0, 3))).toEqual(new Set(['a02', 'a07', 'a03']));
     expect(ids).toHaveLength(catalog.artists.length); // 合わない人も消さずに後ろに並べる
   });
 

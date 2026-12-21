@@ -20,18 +20,27 @@ export function filterArtists<T extends Pick<Artist, 'name'>>(artists: readonly 
 }
 
 /**
- * 選んだジャンルの曲が多いアーティストほど前に並べる（同じなら名前順）。
+ * 選んだジャンルに多く当てはまるアーティストほど前に並べる。同じなら人気（いちばん人気の曲）の高い順、その次は名前順。
  * ジャンルを先に選んでもらうのは、この並びで探しやすくするため。
+ * 曲の数で数えると、どの人も曲数がほぼ同じなので同点になり、名前順と変わらなくなる。
  */
 export function rankArtistsByGenres(catalog: Pick<Catalog, 'artists' | 'tracks' | 'track_tags'>, genreTagIds: readonly string[]): Artist[] {
   const genres = new Set(genreTagIds);
-  const genreTracks = new Set(catalog.track_tags.filter((tt) => genres.has(tt.tag_id)).map((tt) => tt.track_id));
-
-  const hits = new Map<string, number>();
-  for (const t of catalog.tracks) {
-    if (!genreTracks.has(t.id)) continue;
-    for (const id of t.artist_ids) hits.set(id, (hits.get(id) ?? 0) + 1);
+  const tagsOfTrack = new Map<string, string[]>();
+  for (const tt of catalog.track_tags) {
+    if (genres.has(tt.tag_id)) tagsOfTrack.set(tt.track_id, [...(tagsOfTrack.get(tt.track_id) ?? []), tt.tag_id]);
   }
 
-  return [...catalog.artists].sort((a, b) => (hits.get(b.id) ?? 0) - (hits.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'ja'));
+  const matched = new Map<string, Set<string>>(); // アーティスト → 当てはまったジャンル
+  const popularity = new Map<string, number>();
+  for (const t of catalog.tracks) {
+    for (const id of t.artist_ids) {
+      popularity.set(id, Math.max(popularity.get(id) ?? 0, t.popularity));
+      for (const tag of tagsOfTrack.get(t.id) ?? []) matched.set(id, (matched.get(id) ?? new Set()).add(tag));
+    }
+  }
+
+  const score = (id: string) => matched.get(id)?.size ?? 0;
+  const pop = (id: string) => (score(id) > 0 ? popularity.get(id) ?? 0 : 0); // 合わない人は名前順のまま
+  return [...catalog.artists].sort((a, b) => score(b.id) - score(a.id) || pop(b.id) - pop(a.id) || a.name.localeCompare(b.name, 'ja'));
 }

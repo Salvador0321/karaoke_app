@@ -39,12 +39,13 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<SungUndo> {
       entry.trackId,
     );
     const inserted = await db.runAsync(
-      'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at, prev_familiarity) VALUES (?, ?, ?, ?, ?, ?)',
       entry.trackId,
       entry.keyShift,
       entry.result,
       entry.scene ?? null,
       at,
+      prev?.familiarity ?? 0,
     );
     await db.runAsync(
       `INSERT INTO user_track_states (track_id, familiarity, last_sung_at, feedback_score) VALUES (?, ?, ?, ?)
@@ -60,7 +61,7 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<SungUndo> {
   return undo;
 }
 
-/** recordSung を取り消す：足した行を消し、曲の状態を記録前に戻す */
+/** 記録した直後の取り消し：足した行を消し、曲の状態を記録前に戻す */
 export async function undoSung(db: Db, { logId, trackId, prev }: SungUndo): Promise<void> {
   await inTransaction(db, async () => {
     const deleted = await db.runAsync('DELETE FROM sung_log WHERE id = ? AND track_id = ?', logId, trackId);
@@ -76,6 +77,36 @@ export async function undoSung(db: Db, { logId, trackId, prev }: SungUndo): Prom
       prev.feedback_score,
       trackId,
     );
+  });
+}
+
+/** 十八番からの取り消し：その曲の最後の記録を1件消し、曲の状態を残りの記録から計算し直す */
+export async function undoLastSung(db: Db, trackId: string): Promise<void> {
+  await inTransaction(db, async () => {
+    const logs = await db.getAllAsync<{ id: number; result: string | null; created_at: string; prev_familiarity: number | null }>(
+      'SELECT id, result, created_at, prev_familiarity FROM sung_log WHERE track_id = ? ORDER BY created_at, id',
+      trackId,
+    );
+    const last = logs.pop(); // pop は最後の1件を配列から取り出す
+    if (!last) return;
+    await db.runAsync('DELETE FROM sung_log WHERE id = ?', last.id);
+
+    const score = logs.reduce<number | null>((prev, l) => (isSungResult(l.result) ? nextFeedbackScore(prev, l.result) : prev), null);
+    await db.runAsync(
+      'UPDATE user_track_states SET last_sung_at = ?, feedback_score = ? WHERE track_id = ?',
+      logs.at(-1)?.created_at ?? null, // at(-1) は最後の要素
+      score,
+      trackId,
+    );
+    // 知っている度は、この記録で決まった値のままのときだけ戻す（あとで曲カードに答え直していたら、その回答を残す）
+    if (last.prev_familiarity !== null && isSungResult(last.result)) {
+      await db.runAsync(
+        'UPDATE user_track_states SET familiarity = ? WHERE track_id = ? AND familiarity = ?',
+        last.prev_familiarity,
+        trackId,
+        nextFamiliarity(last.prev_familiarity, last.result),
+      );
+    }
   });
 }
 

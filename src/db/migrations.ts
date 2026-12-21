@@ -136,6 +136,9 @@ export const MIGRATIONS: readonly string[] = [
     fetched_at     TEXT NOT NULL
   );
   `,
+
+  // v8: 歌った記録を取り消すとき、「知っている度」を記録前に戻すための値。NULL は v7 までの記録（元の値が分からない）
+  `ALTER TABLE sung_log ADD COLUMN prev_familiarity REAL;`,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

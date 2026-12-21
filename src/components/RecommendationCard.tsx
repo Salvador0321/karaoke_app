@@ -8,11 +8,11 @@ import type { Recommendation, Role } from '@/types/recommend';
 import { Card } from './Card';
 import { Icon } from './Icon';
 
-// Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
-const ROLE_LABEL: Record<Role, string> = {
-  main: '本命',
-  safe: '安全枠',
-  discovery: '発見枠',
+// 枠の名前（使う人向けの言葉）。Record<キーの型, 値の型> は「すべての Role にラベルがある」ことを TypeScript に確認させる書き方
+export const ROLE_LABEL: Record<Role, string> = {
+  main: '迷ったらこれ',
+  safe: '外さない',
+  discovery: '新しく挑戦',
 };
 
 const HEIGHT_RATIO = 0.42; // 画面の高さに対するカードの高さ
