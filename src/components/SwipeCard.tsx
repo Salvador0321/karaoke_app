@@ -4,9 +4,9 @@ import { Platform, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
-  FadeIn,
   interpolate,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -35,11 +35,16 @@ type Props = {
   ref?: Ref<SwipeCardHandle>; // ヒントやキーボードから同じ動きでめくるため
 };
 
+const tick = () => Haptics.selectionAsync().catch(() => {});
+
 /** 左右にスワイプできる1枚。次の1枚を出すときは key を変えて作り直す */
 export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, children, ref }: Props) {
   const { width } = useWindowDimensions();
   const leaving = useSharedValue(false); // 画面の外へ出ている途中か（UI スレッドから見る用）
   const hasLeft = useRef(false); // 同じく JS から見る用。連打で2回めくらないため
+
+  // 0 → 1 で、後ろに重ねたカードの位置から手前にせり上がってくる（取り消しで戻るときは最初から 1）
+  const appear = useSharedValue(enterFrom ? 1 : 0);
 
   // 作られたときに位置を戻す。取り消しなら画面の外から真ん中へ戻ってくる
   useEffect(() => {
@@ -48,6 +53,7 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, child
       x.set(withSpring(0, { duration: 400, dampingRatio: 0.85 }));
     } else {
       x.set(0);
+      appear.set(withSpring(1, { duration: 350, dampingRatio: 0.8 }));
     }
     // 作られたときの1回だけ動かす（幅が変わっても動かし直さない）
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +73,14 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, child
   }
 
   useImperativeHandle(ref, () => ({ swipe: leave }));
+
+  // めくれる位置を越えた瞬間に、ごく軽く振動して知らせる（戻したらもう一度）
+  useAnimatedReaction(
+    () => Math.abs(x.get()) > width * THRESHOLD,
+    (over, wasOver) => {
+      if (over && wasOver === false && !leaving.get() && Platform.OS !== 'web') scheduleOnRN(tick);
+    },
+  );
 
   const pan = usePanGesture({
     // 横に動いたときだけ反応し、縦の動きは画面のスクロールに任せる
@@ -91,30 +105,37 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, child
     },
   });
 
+  const appearStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(appear.get(), [0, 1], [0.45, 1]), // 後ろのカードと同じ薄さから始める
+    transform: [{ translateY: (1 - appear.get()) * 12 }, { scale: 0.94 + appear.get() * 0.06 }],
+  }));
   const cardStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: x.get() },
       { rotate: `${interpolate(x.get(), [-width, width], [-MAX_ROTATION, MAX_ROTATION], Extrapolation.CLAMP)}deg` },
     ],
   }));
-  const leftStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(x.get(), [-width * THRESHOLD, 0], [1, 0], Extrapolation.CLAMP),
-  }));
-  const rightStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(x.get(), [0, width * THRESHOLD], [0, 1], Extrapolation.CLAMP),
-  }));
+  // はんこは、動かすほど濃く、少し大きい状態から押し付けるように縮む
+  const leftStyle = useAnimatedStyle(() => {
+    const t = interpolate(x.get(), [-width * THRESHOLD, 0], [1, 0], Extrapolation.CLAMP);
+    return { opacity: t, transform: [{ rotate: '12deg' }, { scale: 1.4 - t * 0.4 }] };
+  });
+  const rightStyle = useAnimatedStyle(() => {
+    const t = interpolate(x.get(), [0, width * THRESHOLD], [0, 1], Extrapolation.CLAMP);
+    return { opacity: t, transform: [{ rotate: '-12deg' }, { scale: 1.4 - t * 0.4 }] };
+  });
 
-  // entering（出てくるときの動き）と transform がぶつからないよう、View を分ける。取り消しで戻るときは横から入るのでフェードしない
+  // せり上がる動きと、指で動かす動きがぶつからないよう、View を分ける
   return (
-    <Animated.View entering={enterFrom ? undefined : FadeIn}>
+    <Animated.View style={appearStyle}>
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={[styles.card, cardStyle]}>
           {children}
           {/* はんこ風の飾り。同じ意味のヒントがあるので読み上げない。動かす向きと反対側の角に出す（先に画面の外へ隠れないように） */}
-          <Animated.View style={[styles.stamp, styles.atRight, styles.tiltRight, leftStyle]} aria-hidden>
+          <Animated.View style={[styles.stamp, styles.atRight, leftStyle]} aria-hidden>
             <Text style={[styles.stampText, styles.leftText]}>{leftLabel}</Text>
           </Animated.View>
-          <Animated.View style={[styles.stamp, styles.atLeft, styles.tiltLeft, rightStyle]} aria-hidden>
+          <Animated.View style={[styles.stamp, styles.atLeft, rightStyle]} aria-hidden>
             <Text style={[styles.stampText, styles.rightText]}>{rightLabel}</Text>
           </Animated.View>
         </Animated.View>
@@ -136,8 +157,6 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', top: spacing.xl, pointerEvents: 'none' },
   atLeft: { left: spacing.lg },
   atRight: { right: spacing.lg },
-  tiltLeft: { transform: [{ rotate: '-12deg' }] },
-  tiltRight: { transform: [{ rotate: '12deg' }] },
   stampText: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
