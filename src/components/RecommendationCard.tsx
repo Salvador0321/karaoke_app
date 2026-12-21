@@ -23,8 +23,8 @@ export function RecommendationCard({ rec, accent }: { rec: Recommendation; accen
   const artist = artistNames(rec.track.artist_ids);
 
   return (
-    <Card style={[styles.card, { minHeight: height * HEIGHT_RATIO, borderColor: accent }]}>
-      <Text style={[styles.role, { color: accent }]}>{ROLE_LABEL[rec.role]}</Text>
+    <Card style={[styles.card, { minHeight: height * HEIGHT_RATIO, backgroundColor: accent }]}>
+      <Text style={styles.role}>{ROLE_LABEL[rec.role]}</Text>
 
       <View style={styles.song}>
         <Text style={styles.title}>{rec.track.title}</Text>
@@ -33,7 +33,7 @@ export function RecommendationCard({ rec, accent }: { rec: Recommendation; accen
 
       <View style={styles.tags}>
         {rec.reasons.map((r) => (
-          <Text key={r} style={styles.reason}>
+          <Text key={r} style={[styles.reason, { color: accent }]}>
             {r}
           </Text>
         ))}
@@ -46,27 +46,29 @@ export function RecommendationCard({ rec, accent }: { rec: Recommendation; accen
         style={styles.link}
       >
         <Text style={styles.linkText}>歌詞を検索</Text>
-        <Icon name="external" size={fontSize.md} />
+        <Icon name="external" size={fontSize.md} color={colors.onPrimary} />
       </Pressable>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing.xl, gap: spacing.lg, borderWidth: 2 },
-  role: { fontSize: fontSize.md, fontWeight: 'bold', textAlign: 'center' },
+  // カードを曲の色で塗り、文字は白にする（色の濃さは theme.ts の cardTones で白が読めるようにしてある）
+  card: { padding: spacing.xl, gap: spacing.lg, borderWidth: 0 },
+  role: { fontSize: fontSize.md, fontWeight: 'bold', textAlign: 'center', color: colors.onPrimary, letterSpacing: 1 },
   song: { flexGrow: 1, justifyContent: 'center', gap: spacing.sm },
-  title: { fontSize: fontSize.xxl, fontWeight: 'bold', color: colors.text, textAlign: 'center' },
-  artist: { fontSize: fontSize.md, color: colors.textMuted, textAlign: 'center' },
+  title: { fontSize: fontSize.xxl, fontWeight: 'bold', color: colors.onPrimary, textAlign: 'center' },
+  artist: { fontSize: fontSize.md, color: colors.onPrimary, textAlign: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   reason: {
+    overflow: 'hidden', // iOS で角丸を効かせる
     fontSize: fontSize.xs,
-    color: colors.onPrimarySoft,
-    backgroundColor: colors.primarySoft,
+    fontWeight: 'bold',
+    backgroundColor: colors.surface, // 文字の色はカードの色（白地に 5:1 以上）
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
   },
   link: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  linkText: { fontSize: fontSize.sm, color: colors.primary, textDecorationLine: 'underline' },
+  linkText: { fontSize: fontSize.sm, color: colors.onPrimary, textDecorationLine: 'underline' },
 });

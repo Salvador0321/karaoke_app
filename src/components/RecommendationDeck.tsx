@@ -50,7 +50,7 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
   if (position >= recs.length) return <ActivityIndicator style={styles.loading} accessibilityLabel="次の曲を読み込み中" />;
 
   const rec = recs[position];
-  // 次の曲の色で後ろのカードの縁を塗る（束の最後なら、次の束の色は分からないので今の色）
+  // 次の曲の色で後ろのカードを塗る（束の最後なら、次の束の色は分からないので今の色）
   const nextAccent = (tones[position + 1] ?? tones[position]).accent;
   return (
     <View style={styles.deck}>
@@ -109,7 +109,7 @@ function BehindCard({ x, layer, front, accent }: { x: SharedValue<number>; layer
       transform: [{ translateY: layer.y + (to.y - layer.y) * t }, { scale: layer.scale + (to.scale - layer.scale) * t }],
     };
   });
-  return <Animated.View style={[styles.behind, { borderColor: accent }, style]} aria-hidden />;
+  return <Animated.View style={[styles.behind, { backgroundColor: accent }, style]} aria-hidden />;
 }
 
 const styles = StyleSheet.create({
@@ -119,9 +119,7 @@ const styles = StyleSheet.create({
   behind: {
     ...StyleSheet.absoluteFill,
     borderRadius: radius.lg,
-    borderWidth: 2,
-    backgroundColor: colors.surface,
-    opacity: 0.7,
+    opacity: 0.45, // 次の曲の色がうっすら見える
   },
   hints: { flexDirection: 'row', justifyContent: 'space-between' },
   hint: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
