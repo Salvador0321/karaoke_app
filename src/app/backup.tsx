@@ -13,6 +13,9 @@ import { exportBackup, restoreBackup } from '@/db/backup';
 import { refreshLocalCatalog } from '@/import/autoAdd';
 import { colors, textStyles } from '@/theme';
 
+/** Web でダウンロード用に作った URL を消すまでの時間 */
+const REVOKE_DELAY_MS = 60 * 1000;
+
 export default function BackupScreen() {
   const db = useSQLiteContext();
   const [status, setMessage] = useStatus();
@@ -33,7 +36,8 @@ export default function BackupScreen() {
         a.href = url;
         a.download = name;
         a.click();
-        URL.revokeObjectURL(url);
+        // すぐに消すと、ブラウザ（Safari など）がダウンロードを始める前に URL が無効になることがあるので、少し待ってから消す
+        setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
         setMessage(`${name} を保存しました（iPhone なら「ファイル」アプリのダウンロードに入ります）`, 'success');
       } else {
         await Share.share({ message: text, title: name }); // iPhone アプリ版：共有メニューからファイルやメモに保存

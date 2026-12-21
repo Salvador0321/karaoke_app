@@ -49,7 +49,7 @@ async function syncOnce(db: Db, opts: SyncOptions): Promise<SyncResult> {
       await setSetting(db, 'spotify_refresh_token', tokens.refreshToken); // Spotify は更新のたびに新しい refresh token を返すことがある
       const { top, recent } = await fetchSpotify(tokens.accessToken, fetchFn);
       await replaceEvidence(db, 'spotify_top', top);
-      await addSpotifyPlays(db, recent);
+      await addSpotifyPlays(db, recent, now);
       await replaceEvidence(db, 'spotify_recent', playsToEvidence(await loadSpotifyPlayCounts(db), now));
       synced = true;
     } catch (e) {

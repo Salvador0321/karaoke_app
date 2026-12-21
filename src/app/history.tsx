@@ -50,8 +50,8 @@ export default function HistoryScreen() {
   // 画面を開いたとき（戻ってきたときも）に読み直す
   useFocusEffect(
     useCallback(() => {
-      refresh();
-    }, [refresh]),
+      refresh().catch((e: Error) => setMessage(`読み込めませんでした：${e.message}`, 'error'));
+    }, [refresh, setMessage]),
   );
 
   const sync = async () => {
@@ -66,6 +66,8 @@ export default function HistoryScreen() {
       else if (r.synced) setMessage(done, 'success');
       else setMessage('つないでいるサービスがありません');
       await refresh();
+    } catch (e) {
+      setMessage(`読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {
       setBusy(false);
     }
@@ -93,8 +95,12 @@ export default function HistoryScreen() {
   };
 
   const saveLbUser = async () => {
-    await setSetting(db, 'listenbrainz_user', lbUser.trim() || null);
-    await sync();
+    try {
+      await setSetting(db, 'listenbrainz_user', lbUser.trim() || null);
+    } catch (e) {
+      return setMessage(`ユーザー名を保存できませんでした：${(e as Error).message}`, 'error');
+    }
+    await sync(); // sync の中の失敗は sync が画面に出す
   };
 
   // 再生履歴のファイル（Spotify・YouTube Music は JSON、Apple Music は CSV）を選んで取り込む。中身はこの端末の中だけで読む
