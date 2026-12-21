@@ -1,7 +1,8 @@
 # Web 版を公開するときのメモ
 
 スマホ（主に iPhone の Safari）で使う Web アプリとして公開するときに、やることと注意点をまとめたもの。
-まだ公開していない（2026-12-15 時点）。**開発者が「公開していい」と言うまで公開しない。** 公開するときは上から順に進める。
+**2026-12-21 に公開した：https://utanavi.expo.app**（EAS Hosting、プロジェクト ID は app.json の extra.eas.projectId）。
+更新して出し直すとき：`npx expo export --platform web` → `npx eas-cli deploy --prod`（出し直す前に開発者に確認する）。
 
 ## 公開までの手順
 
