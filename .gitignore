@@ -38,3 +38,11 @@ yarn-error.*
 # OS / エディタ
 .DS_Store
 Thumbs.db
+
+# Expo テンプレート由来
+.kotlin/
+*.orig.*
+.metro-health-check*
+
+# MusicBrainz / ListenBrainz の取得キャッシュ
+tools/.cache/

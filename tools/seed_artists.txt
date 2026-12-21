@@ -1,0 +1,192 @@
+# MusicBrainz から集めるアーティスト（1行に1組）。# から始まる行は無視する。
+# 同じ名前の別人を拾うときは「名前 | MBID」と書くと、その人に決める（MBID は musicbrainz.org のアーティストの URL の最後）。
+# 足したら `python tools/fetch_musicbrainz.py` → `python tools/build_catalog.py` の順に実行する。
+YOASOBI
+Ado
+米津玄師
+Official髭男dism
+King Gnu
+Mrs. GREEN APPLE
+back number
+あいみょん
+Vaundy
+LiSA
+優里
+Aimer
+RADWIMPS
+BUMP OF CHICKEN
+スピッツ
+Mr.Children
+サザンオールスターズ
+宇多田ヒカル
+椎名林檎
+aiko
+いきものがかり
+西野カナ
+星野源
+Superfly
+ONE OK ROCK
+SEKAI NO OWARI
+ゆず
+コブクロ
+嵐
+B'z
+GReeeeN
+緑黄色社会
+ずっと真夜中でいいのに。
+ヨルシカ
+Creepy Nuts
+藤井風
+sumika
+マカロニえんぴつ
+Saucy Dog
+乃木坂46
+秦基博
+平井堅
+MISIA
+中島みゆき
+松任谷由実
+DREAMS COME TRUE
+Perfume
+東京事変
+UVERworld
+ポルノグラフィティ
+ASIAN KUNG-FU GENERATION
+
+# Spotify の再生履歴で「カタログにいない」と出たアーティスト（2026-12-08）
+SUPER BEAVER
+クリープハイプ
+マルシィ
+WurtS
+菅田将暉
+セカンドバッカー
+Laughing Hick
+サカナクション
+indigo la End
+3markets[ ]
+# 自動追加から
+SPYAIR
+ねぐせ。
+ハルカミライ
+ヤングスキニー
+宮本浩次
+SHISHAMO
+Tani Yuuki
+GRe4N BOYZ
+サンボマスター
+DISH//
+Novelbright
+KANA-BOON
+なとり
+WANIMA
+go!go!vanillas
+パーカーズ
+スキマスイッチ
+ゲスの極み乙女
+ZARD
+reGretGirl
+UNISON SQUARE GARDEN
+斉藤和義
+ちゃんみな
+SIX LOUNGE
+東京スカパラダイスオーケストラ
+シンガーズハイ
+# --- 2026-12-15 追加：「職場・年上と」向けの定番（90年代〜2000年代） ---
+福山雅治
+GLAY
+L'Arc~en~Ciel
+安室奈美恵
+浜崎あゆみ
+槇原敬之
+小田和正
+尾崎豊
+中森明菜
+松田聖子
+レミオロメン
+ORANGE RANGE
+MONGOL800
+ケツメイシ
+絢香
+JUJU
+一青窈
+Kiroro
+HY
+# --- 演歌・昭和歌謡（年上の人と） ---
+石川さゆり
+美空ひばり
+坂本冬美
+# --- アニソン・ボカロ ---
+水樹奈々
+ClariS
+DECO*27
+Eve | 66bdd1c9-d1c5-40b7-a487-5061fffbd87d
+# --- 最近の定番 ---
+Uru
+imase
+Number_i
+BE:FIRST
+Snow Man
+NiziU
+[Alexandros]
+10-FEET | e000f4d8-b722-4120-9b5d-0a13d6f39be3
+マキシマム ザ ホルモン
+# --- 2026-12-15 追加：アイドル・グループ ---
+SixTONES
+King & Prince | 7a2a8791-91dd-4bea-95fa-d0bfc0f2c740
+KinKi Kids
+SMAP
+AKB48
+櫻坂46
+日向坂46
+モーニング娘。
+Little Glee Monster
+Da-iCE
+EXILE
+三代目 J SOUL BROTHERS from EXILE TRIBE
+# --- 2000年代前後の J-POP ---
+倖田來未
+大塚愛
+加藤ミリヤ
+中島美嘉
+Every Little Thing
+久保田利伸
+徳永英明
+竹内まりや
+山下達郎
+# --- 年上向けの定番・ロック ---
+X JAPAN
+LUNA SEA
+THE YELLOW MONKEY
+ウルフルズ
+エレファントカシマシ
+ザ・ブルーハーツ
+BOØWY
+長渕剛
+井上陽水
+玉置浩二
+山口百恵
+氷川きよし
+五木ひろし
+天童よしみ
+# --- アニソン・ボカロ ---
+藍井エイル
+ReoNa
+fripSide
+坂本真綾
+結束バンド
+ピノキオピー
+# --- 最近の人・バンド ---
+milet
+Omoinotake
+須田景凪
+tuki.
+フレデリック
+THE ORAL CIGARETTES
+My Hair is Bad
+04 Limited Sazabys
+凛として時雨
+ELLEGARDEN
+# --- K-POP ---
+TWICE
+BTS
+LE SSERAFIM
