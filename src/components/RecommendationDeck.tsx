@@ -30,6 +30,11 @@ const LAYERS = [
   { scale: 0.88, y: 24 },
 ];
 
+// 矢印キーなどを自分で使う操作要素。ここにフォーカスがあるときはカードをめくらない
+// （場面の選択〈radiogroup〉の矢印キーでの切り替えや、入力欄の文字消しを横取りしないため）
+const OWN_KEYS =
+  'input, textarea, select, [contenteditable="true"], [role="radiogroup"], [role="radio"], [role="tablist"], [role="tab"], [role="slider"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"]';
+
 /** おすすめを1枚ずつ出す。左へスワイプで次の曲、右へで「歌った」。見終わったら次の束は呼ぶ側が続けて出す */
 export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, sungByTrack, showHint, onSwiped, onUndo }: Props) {
   const card = useRef<SwipeCardHandle>(null);
@@ -45,7 +50,7 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
     useCallback(() => {
       if (Platform.OS !== 'web') return;
       const onKey = (e: KeyboardEvent) => {
-        if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('input, textarea')) return;
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.(OWN_KEYS)) return;
         if (e.key === 'ArrowLeft') card.current?.swipe('left');
         else if (e.key === 'ArrowRight') card.current?.swipe('right');
         else if (e.key === 'Backspace' && undoRef.current.canUndo) undoRef.current.onUndo();

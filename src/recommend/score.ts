@@ -3,7 +3,7 @@ import type { ScoreBreakdown, ScoredTrack, UserSignals } from '@/types/recommend
 
 import { buildReasons } from './reasons';
 import { type SceneId, sceneFit } from './scenes';
-import { REPEAT_PENALTY, TASTE_MIX, WEIGHTS } from './weights';
+import { FEEDBACK_NEUTRAL, REPEAT_PENALTY, TASTE_MIX, WEIGHTS } from './weights';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -79,7 +79,7 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
   const taste = TASTE_MIX.artist * artistMatch + TASTE_MIX.tags * tagSimilarity(index, track, user.tagWeights);
   const recognition = features?.recognition ?? track.popularity;
   const familiarity = user.familiarity.get(track.id) ?? 0;
-  const feedback = user.feedback.get(track.id) ?? 0;
+  const feedback = user.feedback.get(track.id) ?? FEEDBACK_NEUTRAL; // 歌っていない曲は中立（難しかった曲より上）
   const breakdown: ScoreBreakdown = {
     familiarity,
     taste,

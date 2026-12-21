@@ -3,7 +3,7 @@ import type { ScoreBreakdown, UserSignals } from '@/types/recommend';
 
 import { type SceneId, SCENES } from './scenes';
 import type { CatalogIndex } from './score';
-import { REASON_MIN_CONTRIBUTION, WEIGHTS } from './weights';
+import { FEEDBACK_NEUTRAL, REASON_MIN_CONTRIBUTION, WEIGHTS } from './weights';
 
 type Factor = keyof typeof WEIGHTS; // 'familiarity' | 'taste' | ...
 
@@ -48,7 +48,8 @@ export function buildReasons(
 ): string[] {
   const ranked = (Object.keys(WEIGHTS) as Factor[])
     .map((factor) => ({ factor, contribution: WEIGHTS[factor] * b[factor] }))
-    .filter((x) => x.contribution > 0)
+    // feedback は中立の値（歌っていない曲）以下なら「好評だった」とは言えないので理由にしない
+    .filter((x) => x.contribution > 0 && (x.factor !== 'feedback' || b.feedback > FEEDBACK_NEUTRAL))
     .sort((x, y) => y.contribution - x.contribution);
 
   const strong = ranked.filter((x) => x.contribution >= REASON_MIN_CONTRIBUTION).slice(0, 2);
