@@ -38,6 +38,7 @@ type Props = {
   ref?: Ref<SwipeCardHandle>; // ヒントやキーボードから同じ動きでめくるため
 };
 
+const NATIVE = Platform.OS !== 'web'; // 振動は iPhone などだけ（Web では何もしない）
 const tick = () => Haptics.selectionAsync().catch(() => {});
 
 /** 左右にスワイプできる1枚。次の1枚を出すときは key を変えて作り直す */
@@ -57,22 +58,27 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, wiggl
     } else {
       x.set(0);
       appear.set(withSpring(1, { duration: 350, dampingRatio: 0.8 }));
-      if (wiggle) {
-        // 左へ・右へ少し動かして戻す（はんこも少し見える）。「視差効果を減らす」がオンなら Reanimated が動きを省く
-        const nudge = width * 0.1;
-        const swing = withSequence(withTiming(-nudge, { duration: 300 }), withTiming(nudge, { duration: 450 }), withTiming(0, { duration: 300 }));
-        x.set(withDelay(500, withSequence(swing, withDelay(250, swing))));
-      }
     }
     // 作られたときの1回だけ動かす（幅が変わっても動かし直さない）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // wiggle が true になったら（カードが出たあとに true になっても）、左へ・右へ少し動かして戻す。はんこも少し見える。
+  // 「視差効果を減らす」がオンなら Reanimated が動きを省く
+  useEffect(() => {
+    if (!wiggle || hasLeft.current) return;
+    const nudge = width * 0.1;
+    const swing = withSequence(withTiming(-nudge, { duration: 300 }), withTiming(nudge, { duration: 450 }), withTiming(0, { duration: 300 }));
+    x.set(withDelay(500, withSequence(swing, withDelay(250, swing))));
+    // 揺らすのは wiggle が変わったときだけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wiggle]);
+
   function leave(direction: SwipeDirection) {
     if (hasLeft.current) return;
     hasLeft.current = true;
     leaving.set(true);
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); // 振動しなくてもめくる
+    if (NATIVE) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); // 振動しなくてもめくる
     x.set(
       withTiming((direction === 'right' ? 1 : -1) * width * OFFSCREEN, { duration: LEAVE_DURATION }, (finished) => {
         'worklet';
@@ -87,7 +93,7 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, wiggl
   useAnimatedReaction(
     () => Math.abs(x.get()) > width * THRESHOLD,
     (over, wasOver) => {
-      if (over && wasOver === false && !leaving.get() && Platform.OS !== 'web') scheduleOnRN(tick);
+      if (NATIVE && over && wasOver === false && !leaving.get()) scheduleOnRN(tick);
     },
   );
 
@@ -175,6 +181,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     backgroundColor: colors.surface, // 下の曲名と重なっても読めるように
   },
-  leftText: { color: colors.primary, borderColor: colors.primary },
-  rightText: { color: colors.textMuted, borderColor: colors.textMuted },
+  leftText: { color: colors.textMuted, borderColor: colors.textMuted }, // 次へ
+  rightText: { color: colors.primary, borderColor: colors.primary }, // 歌った！
 });
