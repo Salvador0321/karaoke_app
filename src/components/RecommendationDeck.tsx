@@ -17,6 +17,8 @@ type Props = {
   position: number; // 何枚目か。recs.length なら次の束を作っている途中
   enterFrom?: SwipeDirection; // 取り消しで戻したカードが入ってくる側
   canUndo: boolean;
+  sungByTrack: ReadonlyMap<string, { timesSung: number; usualKey: number }>; // 歌ったことのある曲の記録のまとめ
+  showHint: boolean; // 初めて開いたときだけ、操作の説明を出す
   onSwiped: (rec: Recommendation, direction: SwipeDirection) => void;
   onUndo: () => void;
 };
@@ -28,7 +30,7 @@ const LAYERS = [
 ];
 
 /** おすすめを1枚ずつ出す。右へスワイプで次の曲、左へで「歌った」。見終わったら次の束は呼ぶ側が続けて出す */
-export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, onSwiped, onUndo }: Props) {
+export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, sungByTrack, showHint, onSwiped, onUndo }: Props) {
   const card = useRef<SwipeCardHandle>(null);
   const x = useSharedValue(0); // 手前のカードの横の位置（SwipeCard が動かす）
 
@@ -68,12 +70,20 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
           ref={card}
           x={x}
           enterFrom={enterFrom}
+          wiggle={showHint}
           leftLabel="歌った！"
           rightLabel="次へ"
           onSwiped={(direction) => onSwiped(rec, direction)}
         >
-          <RecommendationCard rec={rec} accent={tones[position].accent} />
+          <RecommendationCard rec={rec} accent={tones[position].accent} sung={sungByTrack.get(rec.track.id)} />
         </SwipeCard>
+        {showHint && (
+          <View style={styles.coach}>
+            <Text style={styles.coachSide}>← 歌った</Text>
+            <Text style={styles.coachText}>カードを左右に{'\n'}動かして選べます</Text>
+            <Text style={styles.coachSide}>次へ →</Text>
+          </View>
+        )}
       </View>
       {/* スワイプの向きのヒント。見た目は文字だけだが、押しても同じ動きになる（画面読み上げ・キーボード用） */}
       <View style={styles.hints}>
@@ -123,6 +133,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     opacity: 0.7,
   },
+  // 初めてのときの説明。カードの下の端に重ねる
+  coach: {
+    position: 'absolute',
+    pointerEvents: 'none', // 下のカードの操作を邪魔しない
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: -spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.text,
+  },
+  coachSide: { fontSize: fontSize.md, fontWeight: 'bold', color: colors.onPrimary },
+  coachText: { fontSize: fontSize.xs, lineHeight: 18, textAlign: 'center', color: colors.onPrimary },
   hints: { flexDirection: 'row', justifyContent: 'space-between' },
   hint: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
   hintText: { fontSize: fontSize.md, color: colors.textMuted },

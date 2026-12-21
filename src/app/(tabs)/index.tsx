@@ -13,8 +13,10 @@ import { CenteredScreen, Screen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
 import type { SwipeDirection } from '@/components/SwipeCard';
 import { ToneBackground } from '@/components/ToneBackground';
+import { getSetting, setSetting } from '@/db/history';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
+import { listRepertoire, type RepertoireItem } from '@/db/sungLog';
 import { runAutoAdd, staleSimilarReferences } from '@/import/autoAdd';
 import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
@@ -51,6 +53,8 @@ export default function Home() {
   // めくる前の状態（「1枚戻す」で戻る先）。束をまたいでも戻れるよう、束ごと覚えておく
   const past = useRef<{ state: ReadyState; direction: SwipeDirection }[]>([]);
   const [canUndo, setCanUndo] = useState(false);
+  const [sungByTrack, setSungByTrack] = useState<ReadonlyMap<string, RepertoireItem>>(new Map());
+  const [showHint, setShowHint] = useState(false); // 初めて開いたときだけ操作の説明を出す
   const resetPast = () => {
     past.current = [];
     setCanUndo(false);
@@ -96,6 +100,13 @@ export default function Home() {
       seen.current = new Set();
       resetPast(); // 歌った記録や設定から戻ったら、出し直すので戻れなくする
       load(new Set(), true);
+      // カードに出す「いつものキー・歌った回数」と、説明を見たことがあるか。読めなくてもおすすめは出す
+      listRepertoire(db)
+        .then((items) => setSungByTrack(new Map(items.map((r) => [r.trackId, r]))))
+        .catch((e) => console.warn('歌った記録を読めませんでした', e));
+      getSetting(db, 'swipe_hint_seen')
+        .then((v) => setShowHint(v === null))
+        .catch(() => {});
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
           // 履歴をつないでいない人も、最初の設定で選んだ人の似たアーティストは取る（取り直しは30日ごと）
@@ -126,6 +137,10 @@ export default function Home() {
 
   // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、左（歌った）なら記録画面も開く
   function handleSwiped(rec: Recommendation, direction: SwipeDirection) {
+    if (showHint) {
+      setShowHint(false); // 1回めくれたら、もう説明は要らない
+      setSetting(db, 'swipe_hint_seen', '1').catch((e) => console.warn('説明を見たことを保存できませんでした', e));
+    }
     if (state.kind === 'ready') {
       past.current = [...past.current.slice(-(MAX_UNDO - 1)), { state: { ...state, enterFrom: undefined }, direction }];
       setCanUndo(true);
@@ -182,6 +197,8 @@ export default function Home() {
             position={position}
             enterFrom={enterFrom}
             canUndo={canUndo}
+            sungByTrack={sungByTrack}
+            showHint={showHint}
             onSwiped={handleSwiped}
             onUndo={undo}
           />

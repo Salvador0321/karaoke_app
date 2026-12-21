@@ -9,6 +9,8 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -31,6 +33,7 @@ type Props = {
   leftLabel: string; // 左へ動かしている間に出す文字
   rightLabel: string;
   enterFrom?: SwipeDirection; // 取り消しで戻ってきたカードは、出ていった側から入ってくる
+  wiggle?: boolean; // 初めて開いたとき、左右に少し揺れて「動かせる」ことを見せる
   children: ReactNode;
   ref?: Ref<SwipeCardHandle>; // ヒントやキーボードから同じ動きでめくるため
 };
@@ -38,7 +41,7 @@ type Props = {
 const tick = () => Haptics.selectionAsync().catch(() => {});
 
 /** 左右にスワイプできる1枚。次の1枚を出すときは key を変えて作り直す */
-export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, children, ref }: Props) {
+export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, wiggle, children, ref }: Props) {
   const { width } = useWindowDimensions();
   const leaving = useSharedValue(false); // 画面の外へ出ている途中か（UI スレッドから見る用）
   const hasLeft = useRef(false); // 同じく JS から見る用。連打で2回めくらないため
@@ -54,6 +57,12 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, child
     } else {
       x.set(0);
       appear.set(withSpring(1, { duration: 350, dampingRatio: 0.8 }));
+      if (wiggle) {
+        // 左へ・右へ少し動かして戻す（はんこも少し見える）。「視差効果を減らす」がオンなら Reanimated が動きを省く
+        const nudge = width * 0.1;
+        const swing = withSequence(withTiming(-nudge, { duration: 300 }), withTiming(nudge, { duration: 450 }), withTiming(0, { duration: 300 }));
+        x.set(withDelay(500, withSequence(swing, withDelay(250, swing))));
+      }
     }
     // 作られたときの1回だけ動かす（幅が変わっても動かし直さない）
     // eslint-disable-next-line react-hooks/exhaustive-deps

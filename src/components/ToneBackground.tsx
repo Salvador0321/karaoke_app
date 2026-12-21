@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -23,6 +23,13 @@ const LIGHTS = [
   { size: 70, top: '8%', left: '40%', drift: 10, ms: 7000, opacity: 0.5 },
 ] as const;
 
+// 光に混ぜて漂わせる音符（size は文字の大きさ）
+const NOTES = [
+  { glyph: '♪', size: 34, top: '12%', left: '76%', drift: 12, ms: 10000, opacity: 0.7 },
+  { glyph: '♫', size: 26, top: '78%', left: '8%', drift: 10, ms: 9000, opacity: 0.6 },
+  { glyph: '♪', size: 20, top: '40%', left: '88%', drift: 8, ms: 7500, opacity: 0.5 },
+] as const;
+
 /**
  * 画面いっぱいの背景。color が変わると前の色からなめらかに変わる。
  * 上は曲の色、下に行くほど白っぽくなるグラデーションを重ね、白い光の玉をゆっくり漂わせる
@@ -37,13 +44,19 @@ export function ToneBackground({ color, children }: { color: string; children: R
         {LIGHTS.map((light, i) => (
           <Light key={i} {...light} />
         ))}
+        {NOTES.map((note, i) => (
+          <Light key={`note${i}`} {...note} />
+        ))}
       </View>
       {children}
     </Animated.View>
   );
 }
 
-function Light({ size, top, left, drift, ms, opacity }: (typeof LIGHTS)[number]) {
+// glyph があれば丸の代わりに音符。`${number}%` は「数字のあとに % が付いた文字列」という型
+type LightProps = { size: number; top: `${number}%`; left: `${number}%`; drift: number; ms: number; opacity: number; glyph?: string };
+
+function Light({ size, top, left, drift, ms, opacity, glyph }: LightProps) {
   const reduceMotion = useReducedMotion(); // 端末の「視差効果を減らす」がオンなら動かさない
   const t = useSharedValue(0);
   useEffect(() => {
@@ -53,6 +66,13 @@ function Light({ size, top, left, drift, ms, opacity }: (typeof LIGHTS)[number])
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: (t.get() - 0.5) * drift * 2 }, { translateY: (0.5 - t.get()) * drift }],
   }));
+  if (glyph) {
+    return (
+      <Animated.View style={[styles.note, { top, left, opacity }, style]}>
+        <Text style={[styles.noteText, { fontSize: size, lineHeight: size * 1.2 }]}>{glyph}</Text>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View
       style={[styles.light, { width: size, height: size, borderRadius: size / 2, top, left, opacity }, style]}
@@ -65,4 +85,6 @@ const styles = StyleSheet.create({
   decor: { ...StyleSheet.absoluteFill, overflow: 'hidden', pointerEvents: 'none' },
   // ぼかしは端末によって重いので使わず、薄い白の丸を重ねて照明のボケに見せる
   light: { position: 'absolute', backgroundColor: colors.surface },
+  note: { position: 'absolute' },
+  noteText: { color: colors.surface },
 });
