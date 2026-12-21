@@ -111,14 +111,15 @@ export default function Home() {
 
   const { recs, deckId, position } = state;
   const tones = recommendationTones(recs);
-  const finished = recs.length > 0 && position >= recs.length;
   const showMore = () => load(new Set(seen.current));
 
-  // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、右（歌う）なら記録画面も開く
+  // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、左（歌った）なら記録画面も開く
   function handleSwiped(rec: Recommendation, direction: SwipeDirection) {
     // めくっている間に曲が出し直されていたら、新しい束は進めない
     setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1 } : s));
-    if (direction === 'right') {
+    // 束の最後の1枚なら、出した曲を除いて次の束を続けて出す（候補を一周したら最初から）
+    if (position + 1 >= recs.length) showMore();
+    if (direction === 'left') {
       router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } });
     }
   }
@@ -145,12 +146,11 @@ export default function Home() {
             ))}
           </View>
         </ScrollView>
-        {/* 見終わったあとは、同じボタンを RecommendationDeck がカードの場所に大きく出す */}
-        {!finished && <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={showMore} />}
+        <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={showMore} />
         {recs.length === 0 ? (
           <EmptyState text="おすすめできる曲が見つかりませんでした。" />
         ) : (
-          <RecommendationDeck recs={recs} tones={tones} deckId={deckId} position={position} onSwiped={handleSwiped} onMore={showMore} />
+          <RecommendationDeck recs={recs} tones={tones} deckId={deckId} position={position} onSwiped={handleSwiped} />
         )}
         <PrimaryButton label="おすすめの履歴を見る" variant="text" onPress={() => router.push('/recommendations')} />
       </Screen>
