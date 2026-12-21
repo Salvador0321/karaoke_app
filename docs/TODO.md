@@ -4,12 +4,11 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 最終更新：2026-12-20
 
 ## 🚧 作業中
-- [ ] Web 版の公開（2026-12-21 に開発者が OK。EAS Hosting）
+- [ ] 公開後の確認：Spotify の Redirect URI に https://utanavi.expo.app/spotify-auth を足す（開発者）→ iPhone の Safari で DEPLOY.md の「5. iPhone で確かめる」
 
 ## 📋 これから（上から順に）
 - [ ] （保留）カタログの差分配信：App Store 版を作るときに
 - [ ] （保留）グループモードを Supabase の部屋にする：全員の画面に同じおすすめを出したくなったら
-- [ ] Web 版の公開（**開発者が「公開していい」と言うまでしない**）
 
 ## 🔍 実物での確認待ち
 - [ ] グループのリンクを友達と送り合う（公開してから。今は PC の中で自分のリンクを開いて試せる）
@@ -17,6 +16,7 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 - [ ] Apple Music / YouTube Music の本物の書き出しファイルの取り込み
 
 ## ✅ 済
+- [x] Web 版を公開（2026-12-21、EAS Hosting、https://utanavi.expo.app）
 - [x] （本番用ビルドで確認済み）Expo の推奨バージョンに更新（expo-router 58.1・react-native 0.88.2 など。CSP の sha256 は変わらず）。
 - [x] 発売年を曲ごとに覚える（曲が増えると全曲を取り直していた）
 - [x] カタログを54組追加（175組・2589曲。発売年なしは2曲。King & Prince は MBID で本人に固定）
