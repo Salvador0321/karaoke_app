@@ -283,18 +283,38 @@ def fetch_artist(client, name, mbid=None):
 YEAR_BATCH = 50  # 1回の検索でまとめて調べる曲数（URL が長くなりすぎない数）
 
 
+def _known_years():
+    """これまでに調べた曲 → 発売年（調べたが日付がなかった曲は None）。
+    まだファイルがなければ、前の版が残した検索結果のキャッシュから作る（通信しない）"""
+    path = CACHE_DIR / "release_years.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    known = {}
+    for f in CACHE_DIR.glob("*.json"):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "recordings" in data:
+            known.update(release_years(data))
+    return known
+
+
 def fetch_release_years(client, recording_ids):
-    """曲の発売年を、録音検索で YEAR_BATCH 曲ずつまとめて取る（1曲ずつ引くより何十倍も速い）"""
-    ids = sorted(recording_ids)  # 並びを固定して、2回目はキャッシュに当たるようにする
-    years = {}
-    for i in range(0, len(ids), YEAR_BATCH):
-        batch = ids[i:i + YEAR_BATCH]
+    """曲の発売年を、録音検索で YEAR_BATCH 曲ずつまとめて取る（1曲ずつ引くより何十倍も速い）。
+    結果は曲ごとに覚えておき、まだ調べていない曲だけ問い合わせる（曲が増えても、前に調べた分は取り直さない）"""
+    path = CACHE_DIR / "release_years.json"
+    known = _known_years()
+    todo = sorted(r for r in recording_ids if r not in known)
+    for i in range(0, len(todo), YEAR_BATCH):
+        batch = todo[i:i + YEAR_BATCH]
         query = urllib.parse.urlencode({"query": " OR ".join(f"rid:{x}" for x in batch), "limit": 100, "fmt": "json"})
         try:
-            years.update(release_years(client.get_json(f"{MB_API}/recording/?{query}")))
+            found = release_years(client.get_json(f"{MB_API}/recording/?{query}"))
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             print(f"  発売年の取得に失敗したので飛ばします（再実行で続きから）: {e}", flush=True)
-    return years
+            continue
+        known.update({x: found.get(x) for x in batch})
+        CACHE_DIR.mkdir(exist_ok=True)
+        path.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")  # 1回ごとに保存（途中で止めても続きから）
+    return {r: known[r] for r in recording_ids if known.get(r)}
 
 
 def _write_csv(path, rows, fieldnames):

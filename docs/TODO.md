@@ -4,6 +4,7 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 最終更新：2026-12-20
 
 ## 🚧 作業中
+- [ ] 発売年を曲ごとに覚える（曲が増えると全曲を取り直していた）（feature/year-cache）
 - [ ] King & Prince を別のバンドと取り違えていた → seed に MBID を指定。開発者が fetch_musicbrainz.py → build_catalog.py をやり直してからカタログをコミット
 
 ## 📋 これから（上から順に）

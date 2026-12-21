@@ -166,3 +166,21 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(data, {"ok": 1})
         # Retry-After（30秒）が、ふだんの待ち時間（5秒・10秒）より優先される
         self.assertEqual([c.args[0] for c in sleep.call_args_list if c.args[0] >= 5], [30, 30])
+
+
+class FetchReleaseYearsTest(unittest.TestCase):
+    def test_only_asks_for_new_recordings(self):
+        asked = []
+
+        class FakeClient:
+            def get_json(self, url):
+                asked.append(url)
+                return {"recordings": [{"id": "r1", "first-release-date": "2001"}, {"id": "r3", "first-release-date": "2003-05"}]}
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(fm, "CACHE_DIR", pathlib.Path(d)):
+            self.assertEqual(fm.fetch_release_years(FakeClient(), {"r1", "r2"}), {"r1": 2001})
+            # 2回目は、前に調べた r1・r2（r2 は日付なし）を聞き直さず、増えた r3 だけ聞く
+            self.assertEqual(fm.fetch_release_years(FakeClient(), {"r1", "r2", "r3"}), {"r1": 2001, "r3": 2003})
+        self.assertEqual(len(asked), 2)
+        self.assertNotIn("r1", asked[1])
+        self.assertIn("r3", asked[1])
