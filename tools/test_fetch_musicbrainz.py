@@ -1,5 +1,10 @@
 """実行:  python -m unittest discover -s tools   （通信はしない）"""
+import io
+import pathlib
+import tempfile
 import unittest
+import urllib.error
+from unittest import mock
 
 import build_catalog as bc
 import fetch_musicbrainz as fm
@@ -146,3 +151,18 @@ class ReleaseYearsTest(unittest.TestCase):
             {"id": "r4", "first-release-date": ""},
         ]}
         self.assertEqual(fm.release_years(search), {"r1": 2019, "r2": 2005})
+
+
+class RetryTest(unittest.TestCase):
+    def test_busy_then_ok_waits_retry_after(self):
+        busy = urllib.error.HTTPError("u", 503, "busy", {"Retry-After": "30"}, io.BytesIO(b""))
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": 1}'
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(fm, "CACHE_DIR", pathlib.Path(d)), \
+                mock.patch("urllib.request.urlopen", side_effect=[busy, busy, ok]), \
+                mock.patch("time.sleep") as sleep:
+            data = fm.Client("contact", None).get_json(fm.MB_API + "/recording/?q")
+        self.assertEqual(data, {"ok": 1})
+        # Retry-After（30秒）が、ふだんの待ち時間（5秒・10秒）より優先される
+        self.assertEqual([c.args[0] for c in sleep.call_args_list if c.args[0] >= 5], [30, 30])
