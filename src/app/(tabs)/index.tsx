@@ -142,7 +142,7 @@ export default function Home() {
   const tones = recommendationTones(recs);
   const showMore = () => load(new Set(seen.current));
 
-  // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、左（歌った）なら記録画面も開く
+  // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、右（歌った）なら記録画面も開く
   function handleSwiped(rec: Recommendation, direction: SwipeDirection) {
     if (showHint) {
       setShowHint(false); // 1回めくれたら、もう説明は要らない
@@ -156,7 +156,7 @@ export default function Home() {
     setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1, enterFrom: undefined } : s)); // 次のカードは横からではなく、後ろからせり上がる
     // 束の最後の1枚なら、出した曲を除いて次の束を続けて出す（候補を一周したら最初から）
     if (position + 1 >= recs.length) showMore();
-    if (direction === 'left') {
+    if (direction === 'right') {
       backFromSung.current = true;
       router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } });
     }

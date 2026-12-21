@@ -30,12 +30,12 @@ const LAYERS = [
   { scale: 0.88, y: 24 },
 ];
 
-/** おすすめを1枚ずつ出す。右へスワイプで次の曲、左へで「歌った」。見終わったら次の束は呼ぶ側が続けて出す */
+/** おすすめを1枚ずつ出す。左へスワイプで次の曲、右へで「歌った」。見終わったら次の束は呼ぶ側が続けて出す */
 export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, sungByTrack, showHint, onSwiped, onUndo }: Props) {
   const card = useRef<SwipeCardHandle>(null);
   const x = useSharedValue(0); // 手前のカードの横の位置（SwipeCard が動かす）
 
-  // PC のブラウザでは矢印キーでもめくれる（← 歌った、→ 次へ、Backspace で取り消し）。
+  // PC のブラウザでは矢印キーでもめくれる（← 次へ、→ 歌った、Backspace で取り消し）。
   // タブを切り替えてもこの画面は残っているので、見えている間だけ受け付ける（useFocusEffect）
   const undoRef = useRef({ canUndo, onUndo });
   useEffect(() => {
@@ -79,24 +79,24 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
           x={x}
           enterFrom={enterFrom}
           wiggle={showHint}
-          leftLabel="歌った！"
-          rightLabel="次へ"
+          leftLabel="次へ"
+          rightLabel="歌った！"
           onSwiped={(direction) => onSwiped(rec, direction)}
         >
           <RecommendationCard rec={rec} accent={tones[position].accent} sung={sungByTrack.get(rec.track.id)} />
         </SwipeCard>
         {showHint && (
           <View style={styles.coach}>
-            <Text style={styles.coachSide}>← 歌った</Text>
+            <Text style={styles.coachSide}>← 次へ</Text>
             <Text style={styles.coachText}>カードを左右に{'\n'}動かして選べます</Text>
-            <Text style={styles.coachSide}>次へ →</Text>
+            <Text style={styles.coachSide}>歌った →</Text>
           </View>
         )}
       </View>
       {/* スワイプの向きのヒント。見た目は文字だけだが、押しても同じ動きになる（画面読み上げ・キーボード用） */}
       <View style={styles.hints}>
         <Pressable accessibilityRole="button" style={styles.hint} onPress={() => card.current?.swipe('left')}>
-          <Text style={[styles.hintText, styles.sung]}>← 歌った</Text>
+          <Text style={styles.hintText}>← 次へ</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -108,7 +108,7 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
           <Text style={styles.hintText}>↶ 戻す</Text>
         </Pressable>
         <Pressable accessibilityRole="button" style={styles.hint} onPress={() => card.current?.swipe('right')}>
-          <Text style={styles.hintText}>次へ →</Text>
+          <Text style={[styles.hintText, styles.sung]}>歌った →</Text>
         </Pressable>
       </View>
     </View>

@@ -181,6 +181,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     backgroundColor: colors.surface, // 下の曲名と重なっても読めるように
   },
-  leftText: { color: colors.primary, borderColor: colors.primary },
-  rightText: { color: colors.textMuted, borderColor: colors.textMuted },
+  leftText: { color: colors.textMuted, borderColor: colors.textMuted }, // 次へ
+  rightText: { color: colors.primary, borderColor: colors.primary }, // 歌った！
 });
