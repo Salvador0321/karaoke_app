@@ -9,8 +9,8 @@ const ICON_SIZE = 22;
 const TAB_HEIGHT = touchTarget + spacing.md; // アイコンと文字を縦に並べても窮屈にならない高さ
 const STITCH_INSET = 3; // ピルの縁から縫い目までの距離
 const SPRING = { duration: 350, dampingRatio: 0.8 }; // 少しだけ行き過ぎて戻る
-// iPhone の Safari（Web）では画面の下の端や Safari のボタンに近すぎて押しにくいので、そのぶん上げる
-const WEB_EXTRA_BOTTOM = Platform.OS === 'web' ? spacing.md : 0;
+// ホーム画面に追加した Web アプリでは、iPhone の下の横棒のぶんの余白（insets.bottom）が 0 で届くことがあるので、Web では最低これだけ空ける
+const WEB_MIN_BOTTOM = 24;
 
 /** 下部タブバー。選んでいるタブの後ろを、縫い目の付いたフェルト風のピルがすべって移動する */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -32,7 +32,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
       style={[
         styles.bar,
         {
-          paddingBottom: insets.bottom + spacing.xs + WEB_EXTRA_BOTTOM,
+          paddingBottom: (Platform.OS === 'web' ? Math.max(insets.bottom, WEB_MIN_BOTTOM) : insets.bottom) + spacing.xs,
           paddingLeft: insets.left + spacing.sm,
           paddingRight: insets.right + spacing.sm,
         },
