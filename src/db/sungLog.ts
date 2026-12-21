@@ -16,29 +16,20 @@ export interface SungEntry {
 
 type TrackState = { familiarity: number; last_sung_at: string | null; feedback_score: number | null };
 
-/** 記録を取り消すのに必要な情報 */
-export interface SungUndo {
-  logId: number; // 足した sung_log の行
-  trackId: string;
-  prev: TrackState | null; // 記録する前の曲の状態。null は行がなかった
-}
-
 /** 歌った記録を sung_log に足し、その曲の状態（最後に歌った日時・評価・知っている度）を更新する */
-export async function recordSung(db: Db, entry: SungEntry): Promise<SungUndo> {
+export async function recordSung(db: Db, entry: SungEntry): Promise<void> {
   if (!isSungResult(entry.result)) throw new Error(`結果が不正です: ${entry.result}`);
   if (!Number.isInteger(entry.keyShift) || Math.abs(entry.keyShift) > MAX_SHIFT) {
     throw new Error(`キーが不正です: ${entry.keyShift}`);
   }
   const at = entry.now.toISOString();
 
-  let undo!: SungUndo; // トランザクションの中で必ず入る（! は「あとで代入する」の印）
-
   await inTransaction(db, async () => {
     const prev = await db.getFirstAsync<TrackState>(
       'SELECT familiarity, last_sung_at, feedback_score FROM user_track_states WHERE track_id = ?',
       entry.trackId,
     );
-    const inserted = await db.runAsync(
+    await db.runAsync(
       'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at, prev_familiarity) VALUES (?, ?, ?, ?, ?, ?)',
       entry.trackId,
       entry.keyShift,
@@ -55,27 +46,6 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<SungUndo> {
       nextFamiliarity(prev?.familiarity ?? null, entry.result),
       at,
       nextFeedbackScore(prev?.feedback_score ?? null, entry.result),
-    );
-    undo = { logId: inserted.lastInsertRowId, trackId: entry.trackId, prev: prev ?? null };
-  });
-  return undo;
-}
-
-/** 記録した直後の取り消し：足した行を消し、曲の状態を記録前に戻す */
-export async function undoSung(db: Db, { logId, trackId, prev }: SungUndo): Promise<void> {
-  await inTransaction(db, async () => {
-    const deleted = await db.runAsync('DELETE FROM sung_log WHERE id = ? AND track_id = ?', logId, trackId);
-    if (deleted.changes === 0) return; // もう取り消してある
-    if (!prev) {
-      await db.runAsync('DELETE FROM user_track_states WHERE track_id = ?', trackId);
-      return;
-    }
-    await db.runAsync(
-      'UPDATE user_track_states SET familiarity = ?, last_sung_at = ?, feedback_score = ? WHERE track_id = ?',
-      prev.familiarity,
-      prev.last_sung_at,
-      prev.feedback_score,
-      trackId,
     );
   });
 }

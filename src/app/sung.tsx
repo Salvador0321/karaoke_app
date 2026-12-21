@@ -10,7 +10,7 @@ import { NoteStepper } from '@/components/NoteStepper';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
-import { MAX_SHIFT, recordSung, type SungUndo, undoSung } from '@/db/sungLog';
+import { MAX_SHIFT, recordSung } from '@/db/sungLog';
 import type { SungResult } from '@/recommend/feedback';
 import { SCENES } from '@/recommend/scenes';
 import { colors, fontSize, spacing, textStyles } from '@/theme';
@@ -29,8 +29,7 @@ export default function SungScreen() {
   const { trackId, scene } = useLocalSearchParams<{ trackId: string; scene?: string }>(); // scene はホームで選んでいた場面
   const track = catalog.tracks.find((t) => t.id === trackId);
   const [keyShift, setKeyShift] = useState(0); // 原キーから始める
-  const [saving, setSaving] = useState(false); // 保存中・取り消し中
-  const [saved, setSaved] = useState<SungUndo | null>(null); // 保存できたら、取り消し用の情報が入る
+  const [saving, setSaving] = useState(false);
   const [status, setMessage] = useStatus();
 
   if (!track) {
@@ -42,25 +41,11 @@ export default function SungScreen() {
     setSaving(true);
     setMessage(null);
     try {
-      setSaved(await recordSung(db, { trackId: track!.id, keyShift, result, scene: SCENES.some((s) => s.id === scene) ? scene : null, now: new Date() }));
-      setMessage('記録しました', 'success');
+      await recordSung(db, { trackId: track!.id, keyShift, result, scene: SCENES.some((s) => s.id === scene) ? scene : null, now: new Date() });
+      // 記録できたらそのまま戻る。間違えたときは十八番リストから取り消せる
+      router.back();
     } catch (e) {
       setMessage(`保存できませんでした：${(e as Error).message}`, 'error');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function undo() {
-    if (saving || !saved) return;
-    setSaving(true);
-    try {
-      await undoSung(db, saved);
-      setSaved(null);
-      setMessage('取り消しました。選び直せます');
-    } catch (e) {
-      setMessage(`取り消せませんでした：${(e as Error).message}`, 'error');
-    } finally {
       setSaving(false);
     }
   }
@@ -75,38 +60,29 @@ export default function SungScreen() {
 
       <StatusText {...status} style={styles.message} />
 
-      {saved ? (
-        <View style={styles.buttons}>
-          <PrimaryButton label="戻る" onPress={() => router.back()} disabled={saving} />
-          <PrimaryButton label="取り消す" variant="outline" onPress={undo} disabled={saving} />
-        </View>
-      ) : (
-        <>
-          <Card>
-            <NoteStepper
-              label="歌ったキー"
-              value={keyShift}
-              min={-MAX_SHIFT}
-              max={MAX_SHIFT}
-              onChange={setKeyShift}
-              format={formatKeyShift}
-            />
-          </Card>
+      <Card>
+        <NoteStepper
+          label="歌ったキー"
+          value={keyShift}
+          min={-MAX_SHIFT}
+          max={MAX_SHIFT}
+          onChange={setKeyShift}
+          format={formatKeyShift}
+        />
+      </Card>
 
-          <Text style={styles.question}>どうだった？</Text>
-          <View style={styles.buttons}>
-            {RESULTS.map(({ result, label }) => (
-              <PrimaryButton
-                key={result}
-                label={label}
-                onPress={() => save(result)}
-                disabled={saving}
-                variant={result === 'hard' ? 'outline' : 'filled'}
-              />
-            ))}
-          </View>
-        </>
-      )}
+      <Text style={styles.question}>どうだった？</Text>
+      <View style={styles.buttons}>
+        {RESULTS.map(({ result, label }) => (
+          <PrimaryButton
+            key={result}
+            label={label}
+            onPress={() => save(result)}
+            disabled={saving}
+            variant={result === 'hard' ? 'outline' : 'filled'}
+          />
+        ))}
+      </View>
     </Screen>
   );
 }
