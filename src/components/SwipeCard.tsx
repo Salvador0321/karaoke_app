@@ -1,10 +1,12 @@
-import { type ReactNode, type Ref, useImperativeHandle, useRef } from 'react';
-import { StyleSheet, Text, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef } from 'react';
+import { Platform, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   FadeIn,
   interpolate,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -17,32 +19,47 @@ import { colors, fontSize, radius, spacing } from '@/theme';
 export type SwipeDirection = 'left' | 'right';
 export type SwipeCardHandle = { swipe: (direction: SwipeDirection) => void };
 
-const THRESHOLD = 0.25; // 画面の幅のこの割合より動かして離したら、めくる
+export const THRESHOLD = 0.25; // 画面の幅のこの割合より動かして離したら、めくる
 const FLICK_VELOCITY = 800; // 距離が短くても、この速さ（1秒あたり）ではじいたらめくる
 const MAX_ROTATION = 10; // 度
 const LEAVE_DURATION = 220; // ミリ秒
+export const OFFSCREEN = 1.3; // 画面の外に出たときの位置（画面の幅の何倍か）
 
 type Props = {
+  x: SharedValue<number>; // 横にどれだけ動いたか。後ろに重ねたカードも、これを見て動く
   onSwiped: (direction: SwipeDirection) => void; // 画面の外へ出たあとに1回だけ呼ぶ
   leftLabel: string; // 左へ動かしている間に出す文字
   rightLabel: string;
+  enterFrom?: SwipeDirection; // 取り消しで戻ってきたカードは、出ていった側から入ってくる
   children: ReactNode;
-  ref?: Ref<SwipeCardHandle>; // ボタンから同じ動きでめくるため
+  ref?: Ref<SwipeCardHandle>; // ヒントやキーボードから同じ動きでめくるため
 };
 
-/** 左右にスワイプできる1枚。次の1枚を出すときは key を変えて作り直す（位置も最初に戻る） */
-export function SwipeCard({ onSwiped, leftLabel, rightLabel, children, ref }: Props) {
+/** 左右にスワイプできる1枚。次の1枚を出すときは key を変えて作り直す */
+export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, children, ref }: Props) {
   const { width } = useWindowDimensions();
-  const x = useSharedValue(0); // 横にどれだけ動いたか
   const leaving = useSharedValue(false); // 画面の外へ出ている途中か（UI スレッドから見る用）
-  const hasLeft = useRef(false); // 同じく JS から見る用。ボタンの連打で2回めくらないため
+  const hasLeft = useRef(false); // 同じく JS から見る用。連打で2回めくらないため
+
+  // 作られたときに位置を戻す。取り消しなら画面の外から真ん中へ戻ってくる
+  useEffect(() => {
+    if (enterFrom) {
+      x.set((enterFrom === 'right' ? 1 : -1) * width * OFFSCREEN);
+      x.set(withSpring(0, { duration: 400, dampingRatio: 0.85 }));
+    } else {
+      x.set(0);
+    }
+    // 作られたときの1回だけ動かす（幅が変わっても動かし直さない）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function leave(direction: SwipeDirection) {
     if (hasLeft.current) return;
     hasLeft.current = true;
     leaving.set(true);
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); // 振動しなくてもめくる
     x.set(
-      withTiming((direction === 'right' ? 1 : -1) * width * 1.3, { duration: LEAVE_DURATION }, (finished) => {
+      withTiming((direction === 'right' ? 1 : -1) * width * OFFSCREEN, { duration: LEAVE_DURATION }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(onSwiped, direction);
       }),
@@ -87,17 +104,17 @@ export function SwipeCard({ onSwiped, leftLabel, rightLabel, children, ref }: Pr
     opacity: interpolate(x.get(), [0, width * THRESHOLD], [0, 1], Extrapolation.CLAMP),
   }));
 
-  // entering（出てくるときの動き）と transform がぶつからないよう、View を分ける
+  // entering（出てくるときの動き）と transform がぶつからないよう、View を分ける。取り消しで戻るときは横から入るのでフェードしない
   return (
-    <Animated.View entering={FadeIn}>
+    <Animated.View entering={enterFrom ? undefined : FadeIn}>
       <GestureDetector gesture={pan} touchAction="pan-y">
-        <Animated.View style={cardStyle}>
+        <Animated.View style={[styles.card, cardStyle]}>
           {children}
-          {/* 飾り。同じ意味のボタンがあるので読み上げない。動かす向きと反対側の角に出す（先に画面の外へ隠れないように） */}
-          <Animated.View style={[styles.stamp, styles.atRight, leftStyle]} aria-hidden>
-            <Text style={styles.stampText}>{leftLabel}</Text>
+          {/* はんこ風の飾り。同じ意味のヒントがあるので読み上げない。動かす向きと反対側の角に出す（先に画面の外へ隠れないように） */}
+          <Animated.View style={[styles.stamp, styles.atRight, styles.tiltRight, leftStyle]} aria-hidden>
+            <Text style={[styles.stampText, styles.leftText]}>{leftLabel}</Text>
           </Animated.View>
-          <Animated.View style={[styles.stamp, styles.atLeft, rightStyle]} aria-hidden>
+          <Animated.View style={[styles.stamp, styles.atLeft, styles.tiltLeft, rightStyle]} aria-hidden>
             <Text style={[styles.stampText, styles.rightText]}>{rightLabel}</Text>
           </Animated.View>
         </Animated.View>
@@ -107,18 +124,29 @@ export function SwipeCard({ onSwiped, leftLabel, rightLabel, children, ref }: Pr
 }
 
 const styles = StyleSheet.create({
-  stamp: { position: 'absolute', top: spacing.lg, pointerEvents: 'none' },
+  // 色つきの背景から浮いて見えるよう、影を付ける
+  card: {
+    borderRadius: radius.lg,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  stamp: { position: 'absolute', top: spacing.xl, pointerEvents: 'none' },
   atLeft: { left: spacing.lg },
   atRight: { right: spacing.lg },
+  tiltLeft: { transform: [{ rotate: '-12deg' }] },
+  tiltRight: { transform: [{ rotate: '12deg' }] },
   stampText: {
-    overflow: 'hidden', // iOS で角丸を効かせる
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
+    borderWidth: 3,
     borderRadius: radius.sm,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.xl,
     fontWeight: 'bold',
-    color: colors.surface,
-    backgroundColor: colors.textMuted,
+    backgroundColor: colors.surface, // 下の曲名と重なっても読めるように
   },
-  rightText: { color: colors.onPrimary, backgroundColor: colors.primary },
+  leftText: { color: colors.primary, borderColor: colors.primary },
+  rightText: { color: colors.textMuted, borderColor: colors.textMuted },
 });

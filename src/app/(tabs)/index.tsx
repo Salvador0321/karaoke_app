@@ -26,8 +26,11 @@ import type { Recommendation } from '@/types/recommend';
 // 'loading' か、未設定か、推薦結果のどれか（| でつないだ型を「判別可能な共用体」と呼ぶ）
 type State = { kind: 'loading' } | { kind: 'notOnboarded' } | { kind: 'error' } | ReadyState;
 // deckId はカードの束の番号（曲を出し直すと変わる）。position は何枚目を見ているか（recs.length なら全曲見終わった）
-type ReadyState = { kind: 'ready'; recs: Recommendation[]; deckId: number; position: number };
+// enterFrom は「1枚戻す」で戻したカードが入ってくる側（? を付けた項目は、なくてもよい）
+type ReadyState = { kind: 'ready'; recs: Recommendation[]; deckId: number; position: number; enterFrom?: SwipeDirection };
 type UserData = Awaited<ReturnType<typeof loadRecommendUser>> | null; // null は最初の設定がまだ
+
+const MAX_UNDO = 20; // 何枚まで戻せるか
 
 const sameTracks = (a: Recommendation[], b: Recommendation[]) =>
   a.length === b.length && a.every((r, i) => r.track.id === b[i].track.id);
@@ -45,6 +48,13 @@ export default function Home() {
   // DB から読んだ自分のデータ。場面を変えたり「ほかの曲を出す」を押したりするたびには読み直さない
   const userData = useRef<Promise<UserData> | null>(null);
   const generation = useRef(0); // 何回目の load か。古い load の結果で新しい結果を上書きしないため
+  // めくる前の状態（「1枚戻す」で戻る先）。束をまたいでも戻れるよう、束ごと覚えておく
+  const past = useRef<{ state: ReadyState; direction: SwipeDirection }[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const resetPast = () => {
+    past.current = [];
+    setCanUndo(false);
+  };
 
   // exclude の曲を除いて推薦を作り直す。reload なら DB から読み直す
   const load = useCallback(
@@ -84,6 +94,7 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       seen.current = new Set();
+      resetPast(); // 歌った記録や設定から戻ったら、出し直すので戻れなくする
       load(new Set(), true);
       syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date() })
         .then(async (r) => {
@@ -109,12 +120,16 @@ export default function Home() {
     );
   }
 
-  const { recs, deckId, position } = state;
+  const { recs, deckId, position, enterFrom } = state;
   const tones = recommendationTones(recs);
   const showMore = () => load(new Set(seen.current));
 
   // カードが画面の外へ出たあとに呼ばれる。どちら向きでも次のカードへ進め、左（歌った）なら記録画面も開く
   function handleSwiped(rec: Recommendation, direction: SwipeDirection) {
+    if (state.kind === 'ready') {
+      past.current = [...past.current.slice(-(MAX_UNDO - 1)), { state: { ...state, enterFrom: undefined }, direction }];
+      setCanUndo(true);
+    }
     // めくっている間に曲が出し直されていたら、新しい束は進めない
     setState((s) => (s.kind === 'ready' && s.deckId === deckId && s.position === position ? { ...s, position: position + 1 } : s));
     // 束の最後の1枚なら、出した曲を除いて次の束を続けて出す（候補を一周したら最初から）
@@ -122,6 +137,15 @@ export default function Home() {
     if (direction === 'left') {
       router.push({ pathname: '/sung', params: scene ? { trackId: rec.track.id, scene } : { trackId: rec.track.id } });
     }
+  }
+
+  // 直前にめくったカードを、出ていった側から戻す
+  function undo() {
+    const last = past.current.pop();
+    if (!last) return;
+    generation.current++; // 作っている途中の次の束があれば、それは捨てる
+    setCanUndo(past.current.length > 0);
+    setState({ ...last.state, enterFrom: last.direction });
   }
 
   return (
@@ -140,6 +164,7 @@ export default function Home() {
                   sceneRef.current = s.id;
                   setScene(s.id);
                   seen.current = new Set();
+                  resetPast();
                   load();
                 }}
               />
@@ -150,7 +175,16 @@ export default function Home() {
         {recs.length === 0 ? (
           <EmptyState text="おすすめできる曲が見つかりませんでした。" />
         ) : (
-          <RecommendationDeck recs={recs} tones={tones} deckId={deckId} position={position} onSwiped={handleSwiped} />
+          <RecommendationDeck
+            recs={recs}
+            tones={tones}
+            deckId={deckId}
+            position={position}
+            enterFrom={enterFrom}
+            canUndo={canUndo}
+            onSwiped={handleSwiped}
+            onUndo={undo}
+          />
         )}
         <PrimaryButton label="おすすめの履歴を見る" variant="text" onPress={() => router.push('/recommendations')} />
       </Screen>
