@@ -3,7 +3,7 @@
 スマホ（主に iPhone の Safari）で使う Web アプリとして公開するときに、やることと注意点をまとめたもの。
 **2026-12-21 に公開した：https://utanavi.expo.app**（EAS Hosting、プロジェクト ID は app.json の extra.eas.projectId）。
 更新して出し直すとき：`npx expo export --platform web` → `npx eas-cli deploy --prod`（出し直す前に開発者に確認する）。
-出し直したあと、本番がまだ前の版を返すことがあった（2026-12-22）。`curl -s https://utanavi.expo.app/ | Select-String entry-` の名前が `dist/_expo/static/js/web/entry-*.js` と違ったら、`npx eas-cli deploy:alias --prod --id=<Deployment URL の -- の後ろ>` で本番に割り当て直す。
+出し直したあと、本番がまだ前の版を返すことがあった（2026-12-22）。`curl -s https://utanavi.expo.app/ | Select-String entry-` の名前が `dist/_expo/static/js/web/entry-*.js` と違ったら、`npx eas-cli deploy:alias --prod --id=<Deployment URL の -- の後ろ>` で本番に割り当て直す。割り当て直しても切り替わるまで数分かかることがある（2026-12-22 は5分ほど）ので、少し待ってから見直す。
 
 ## 公開までの手順
 
