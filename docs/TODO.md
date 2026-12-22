@@ -6,6 +6,7 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 ## 🚧 作業中
 - [ ] 公開後の確認：Spotify の Redirect URI に https://utanavi.expo.app/spotify-auth を足す（開発者）→ iPhone の Safari で DEPLOY.md の「5. iPhone で確かめる」
 - [ ] 再生履歴の「今すぐ読み込む」：アーティストの自動追加を裏で続け、すぐ結果を出す。MusicBrainz の混雑（503）は長めに待って3回やり直す（開発者の確認待ち）
+- [ ] ホームの「ほかの曲を出す」ボタンを外す（スワイプで次々出るので不要。開発者の確認待ち）
 
 ## 📋 これから（上から順に）
 - [ ] （保留）カタログの差分配信：App Store 版を作るときに
