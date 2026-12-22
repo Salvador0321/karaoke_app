@@ -38,6 +38,12 @@ export const KNOWN_THRESHOLD = 0.75;
 /** 歌った後の手応えを feedback_score（0〜1）に換算する値 */
 export const RESULT_SCORE = { great: 1, ok: 0.6, hard: 0.2 } as const;
 
+/**
+ * まだ歌っていない曲の feedback（評価がないので中立の値）。
+ * 0 にすると「難しかった（hard = 0.2）」曲のほうが未歌唱の曲より上になってしまうので、hard より上・ok より下にしておく
+ */
+export const FEEDBACK_NEUTRAL = 0.5;
+
 /** feedback_score を更新するとき、今回の結果をどれだけ重く見るか（残りは前回までの値） */
 export const FEEDBACK_SMOOTHING = 0.5;
 

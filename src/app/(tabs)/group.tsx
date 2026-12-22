@@ -1,3 +1,4 @@
+import { getRandomBytes } from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -12,9 +13,9 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
 import { TextField } from '@/components/TextField';
-import { addGroupMember, loadGroupMembers, ME, removeGroupMembers } from '@/db/group';
+import { addGroupMember, loadGroupMembers, loadOrCreateMyMemberId, ME, removeGroupMembers } from '@/db/group';
 import { getSetting, setSetting } from '@/db/history';
-import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser } from '@/group/member';
+import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser, memberKey } from '@/group/member';
 import { type GroupPick, recommendForGroup } from '@/group/recommend';
 import { loadRecommendUser } from '@/import/userSignals';
 import { colors, fontSize, radius, spacing, textStyles } from '@/theme';
@@ -23,7 +24,7 @@ import { colors, fontSize, radius, spacing, textStyles } from '@/theme';
  * グループモード。自分の曲リストをリンクにして送り、届いたリンクを開くとメンバーに足される。
  * 送るのは曲とアーティストの ID（短くしたもの）と名前だけ。サーバーには何も保存しない
  */
-const ALL = '\u0000all'; // 「全員」を表す印（名前とかぶらない文字）
+const ALL = '\u0000all'; // 「全員」を表す印（memberKey とかぶらない文字）
 
 export default function GroupScreen() {
   const db = useSQLiteContext();
@@ -37,7 +38,7 @@ export default function GroupScreen() {
   const [status, setMessage] = useStatus();
   const [pasted, setPasted] = useState('');
   const [myLink, setMyLink] = useState(''); // 作ったリンク（Web では画面にも出して、手でコピーできるようにする）
-  const [confirming, setConfirming] = useState<string | null>(null); // 「外す」を確かめている人の名前。全員なら ALL
+  const [confirming, setConfirming] = useState<string | null>(null); // 「外す」を確かめている人の memberKey。全員なら ALL
   const seen = useRef(new Set<string>()); // 「ほかの曲を出す」で同じ曲を出さないため
   // 自分のデータは画面を開いたときに1回だけ読む（「ほかの曲を出す」のたびに読み直さない）
   const user = useRef<Awaited<ReturnType<typeof loadRecommendUser>> | null>(null); // Awaited<ReturnType<…>> は「その関数が返す Promise の中身の型」
@@ -91,7 +92,9 @@ export default function GroupScreen() {
     if (name === ME) return setMessage(`「${ME}」以外の名前にしてください`, 'warning');
     await setSetting(db, 'nickname', name);
     const { base } = await loadRecommendUser(db);
-    const code = encodeMember(memberFromUser(name, base));
+    // ID を入れておくと、受け取った人は名前が同じ別の人と区別でき、名前を変えて送り直しても同じ人として置き換わる
+    const id = await loadOrCreateMyMemberId(db, getRandomBytes);
+    const code = encodeMember(memberFromUser(name, base, id));
     // Web は # の後ろに入れる（サーバーのログに残らない）。アプリ（Expo Go）は # を読めないので ?m=
     const url = Platform.OS === 'web' ? `${Linking.createURL('/group')}#m=${code}` : Linking.createURL('/group', { queryParams: { m: code } });
     const text = `${name}のカラオケの曲リストです。うたなびの「グループ」で、このメッセージを貼り付けてください\n${url}`;
@@ -142,20 +145,20 @@ export default function GroupScreen() {
     if (await add(code)) setPasted('');
   }
 
-  async function remove(name?: string) {
+  async function remove(member?: Member) {
     setConfirming(null);
-    await removeGroupMembers(db, name);
-    setMessage(name ? `${name}を外しました` : '全員外しました', 'success');
+    await removeGroupMembers(db, member);
+    setMessage(member ? `${member.name}を外しました` : '全員外しました', 'success');
     seen.current = new Set();
     await refresh();
   }
 
-  const confirmRow = (name?: string) => (
+  const confirmRow = (member?: Member) => (
     <ConfirmRow
-      message={name ? `${name}を外しますか？` : '全員外しますか？'}
+      message={member ? `${member.name}を外しますか？` : '全員外しますか？'}
       confirmLabel="外す"
-      accessibilityLabel={name ? `${name}を外す` : '全員外す'}
-      onConfirm={() => remove(name)}
+      accessibilityLabel={member ? `${member.name}を外す` : '全員外す'}
+      onConfirm={() => remove(member)}
       onCancel={() => setConfirming(null)}
     />
   );
@@ -209,11 +212,11 @@ export default function GroupScreen() {
         </Text>
         <ListRow title={ME} />
         {members.map((mem) =>
-          confirming === mem.name ? (
-            <View key={mem.name}>{confirmRow(mem.name)}</View>
+          confirming === memberKey(mem) ? (
+            <View key={memberKey(mem)}>{confirmRow(mem)}</View>
           ) : (
             <ListRow
-              key={mem.name}
+              key={memberKey(mem)}
               title={mem.name}
               trailing={
                 <PrimaryButton
@@ -221,7 +224,7 @@ export default function GroupScreen() {
                   variant="outline"
                   size="small"
                   accessibilityLabel={`${mem.name}を外す`}
-                  onPress={() => setConfirming(mem.name)}
+                  onPress={() => setConfirming(memberKey(mem))}
                 />
               }
             />

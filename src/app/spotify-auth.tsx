@@ -29,11 +29,22 @@ export default function SpotifyAuthRedirect() {
         const saved = sessionStorage.getItem(PKCE_STORAGE_KEY);
         sessionStorage.removeItem(PKCE_STORAGE_KEY); // 合言葉は1回きり
         if (error) throw new Error(error === 'access_denied' ? 'ログインがキャンセルされました' : 'ログインできませんでした。もう一度お試しください');
-        if (code && saved) {
-          const pkce = JSON.parse(saved) as { verifier: string; state: string };
-          if (state !== pkce.state) throw new Error('ログインの確認に失敗しました。もう一度試してください'); // 別のページから来た戻りは受け付けない
-          await saveSpotifyLogin(db, code, pkce.verifier);
-          await syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date(), force: true });
+        if (!code) throw new Error('Spotify から結果が届きませんでした。もう一度ログインしてください');
+        // 合言葉がない：別のタブ・ホーム画面のアプリで戻ってきた、または戻り先を開き直した（sessionStorage はタブごと・1回きり）
+        if (!saved) throw new Error('ログインの途中の情報が見つかりませんでした。ログインを始めた画面（同じタブ）からもう一度試してください');
+        let pkce: { verifier: string; state: string };
+        try {
+          pkce = JSON.parse(saved) as { verifier: string; state: string };
+        } catch {
+          throw new Error('ログインの途中の情報が壊れていました。もう一度試してください');
+        }
+        if (state !== pkce.state) throw new Error('ログインの確認に失敗しました。もう一度試してください'); // 別のページから来た戻りは受け付けない
+        await saveSpotifyLogin(db, code, pkce.verifier);
+        const r = await syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date(), force: true });
+        // ログインはできたが取り込みに失敗した。履歴画面へ黙って進まず、何が起きたかを見せる
+        if (r.errors.length > 0) {
+          setMessage(`ログインしましたが、取り込みで問題がありました：\n${r.errors.join('\n')}`);
+          return;
         }
       }
       setDone(true);

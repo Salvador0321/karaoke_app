@@ -1,7 +1,7 @@
 import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
 import { recommend } from '@/recommend/recommend';
 import { cosineSimilarity, indexCatalog, scoreTrack } from '@/recommend/score';
-import { WEIGHTS } from '@/recommend/weights';
+import { FEEDBACK_NEUTRAL, RESULT_SCORE, WEIGHTS } from '@/recommend/weights';
 
 import { CATALOG, NOW, user } from './fixtures';
 
@@ -21,9 +21,9 @@ describe('cosineSimilarity', () => {
 describe('scoreTrack', () => {
   test('各要素に重みを掛けた合計になる', () => {
     const s = scoreTrack(index, track('k1'), user(), opts);
-    // k1：歌える(1)、好きなアーティスト(1)＋ロック一致(1)、認知度0.5
-    expect(s.breakdown).toMatchObject({ familiarity: 1, taste: 1, scene: 0, recognition: 0.5 });
-    expect(s.score).toBeCloseTo(WEIGHTS.familiarity + WEIGHTS.taste + WEIGHTS.recognition * 0.5);
+    // k1：歌える(1)、好きなアーティスト(1)＋ロック一致(1)、認知度0.5、まだ歌っていないので feedback は中立
+    expect(s.breakdown).toMatchObject({ familiarity: 1, taste: 1, scene: 0, recognition: 0.5, feedback: FEEDBACK_NEUTRAL });
+    expect(s.score).toBeCloseTo(WEIGHTS.familiarity + WEIGHTS.taste + WEIGHTS.recognition * 0.5 + WEIGHTS.feedback * FEEDBACK_NEUTRAL);
   });
 
   test('ユーザーが答えていない種類のタグ（scene）で好みの類似度が薄まらない', () => {
@@ -81,6 +81,20 @@ describe('scoreTrack', () => {
   test('知らない曲でアーティストが違えば、ジャンルを理由にする', () => {
     expect(scoreTrack(index, track('u1'), user(), opts).reasons).toContain('好きなロックの曲');
   });
+
+  test('feedback：難しかった曲 < まだ歌っていない曲（中立） < まあまあだった曲', () => {
+    const scoreWith = (feedback?: number) =>
+      scoreTrack(index, track('k2'), user({ feedback: new Map(feedback === undefined ? [] : [['k2', feedback]]) }), opts).score;
+    expect(scoreWith(RESULT_SCORE.hard)).toBeLessThan(scoreWith());
+    expect(scoreWith()).toBeLessThan(scoreWith(RESULT_SCORE.ok));
+  });
+
+  test('「前に歌って好評だった」は中立より高い評価の曲だけ（歌っていない曲・難しかった曲には付けない）', () => {
+    const u = (feedback: [string, number][] = []) => user({ artistWeights: new Map(), tagWeights: new Map(), familiarity: new Map(), feedback: new Map(feedback) });
+    expect(scoreTrack(index, track('u1'), u(), opts).reasons).toEqual(['みんな知ってる定番']);
+    expect(scoreTrack(index, track('u1'), u([['u1', RESULT_SCORE.hard]]), opts).reasons).toEqual(['みんな知ってる定番']);
+    expect(scoreTrack(index, track('u1'), u([['u1', RESULT_SCORE.great]]), opts).reasons).toContain('前に歌って好評だった');
+  });
 });
 
 describe('recommend', () => {
@@ -106,6 +120,17 @@ describe('recommend', () => {
     const yesterday = new Date(NOW.getTime() - 24 * 3600 * 1000);
     const recs = recommend(index, user({ lastSungAt: new Map([['k1', yesterday]]) }), opts);
     expect(recs[0].track.id).toBe('k2');
+  });
+
+  test('「難しかった」曲は、同じくらい知っている未歌唱の曲より下（本命にしない）', () => {
+    // k2・k3 はどちらも「知ってる」で好みの差もない。k2 だけ歌って「難しかった」
+    const u = user({
+      artistWeights: new Map(),
+      tagWeights: new Map(),
+      familiarity: new Map([['k2', 0.75], ['k3', 0.75]]),
+      feedback: new Map([['k2', RESULT_SCORE.hard]]),
+    });
+    expect(ids(recommend(index, u, opts)).slice(0, 2)).toEqual(['main:k3', 'safe:k2']);
   });
 
   test('知っている曲がなくても3曲出す', () => {
