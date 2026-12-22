@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
 import { EmptyState } from '@/components/EmptyState';
+import { currentGuidePlatform, type GuidePlatform, HomeScreenGuide } from '@/components/HomeScreenGuide';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationDeck } from '@/components/RecommendationDeck';
 import { recommendationTones } from '@/components/recommendationTone';
@@ -55,6 +56,7 @@ export default function Home() {
   const [canUndo, setCanUndo] = useState(false);
   const [sungByTrack, setSungByTrack] = useState<ReadonlyMap<string, RepertoireItem>>(new Map());
   const [showHint, setShowHint] = useState(false); // 初めて開いたときだけ操作の説明を出す
+  const [guide, setGuide] = useState<GuidePlatform | null>(null); // 「ホーム画面に追加」の案内（スマホのブラウザで、まだ閉じていないときだけ）
   const backFromSung = useRef(false); // 「歌った」で記録の画面を開いた。戻ってきたら続きから出す
   const resetPast = () => {
     past.current = [];
@@ -111,6 +113,12 @@ export default function Home() {
       listRepertoire(db)
         .then((items) => setSungByTrack(new Map(items.map((r) => [r.trackId, r]))))
         .catch((e) => console.warn('歌った記録を読めませんでした', e));
+      const platform = currentGuidePlatform();
+      if (platform) {
+        getSetting(db, 'home_screen_guide_closed')
+          .then((v) => setGuide(v === null ? platform : null))
+          .catch(() => {});
+      }
       getSetting(db, 'swipe_hint_seen')
         .then((v) => setShowHint(v === null))
         .catch(() => {});
@@ -176,6 +184,15 @@ export default function Home() {
   return (
     <ToneBackground color={tones.at(position)?.background ?? colors.background}>
       <Screen style={styles.screen}>
+        {guide && (
+          <HomeScreenGuide
+            platform={guide}
+            onClose={() => {
+              setGuide(null);
+              setSetting(db, 'home_screen_guide_closed', '1').catch((e) => console.warn('案内を閉じたことを保存できませんでした', e));
+            }}
+          />
+        )}
         {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
           <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
