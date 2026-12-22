@@ -4,7 +4,6 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 最終更新：2026-12-20
 
 ## 🚧 作業中
-- [ ] 公開後の確認：Spotify の Redirect URI に https://utanavi.expo.app/spotify-auth を足す（開発者）→ iPhone の Safari で DEPLOY.md の「5. iPhone で確かめる」
 
 ## 📋 これから（上から順に）
 - [ ] （保留）カタログの差分配信：App Store 版を作るときに
@@ -16,6 +15,9 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 - [ ] Apple Music / YouTube Music の本物の書き出しファイルの取り込み
 
 ## ✅ 済
+- [x] （確認済み）ホーム：めくっている途中に裏の自動追加が終わっても、カードを最初から出し直さない（次の5曲から反映）
+- [x] （iPhone で確認済み）公開後の確認：本番の Spotify ログイン・ListenBrainz・自動追加・ファイルの取り込み・データの保存
+- [x] docs/ARCHITECTURE.md：構成図と開発環境
 - [x] （確認済み）再生履歴の読み込みをすぐ終わらせ、アーティストの自動追加は裏で続ける。MusicBrainz の 503 は長めに待って3回やり直す
 - [x] （確認済み）ホームの「ほかの曲を出す」ボタンを外す（スワイプで次々出る）
 - [x] （iPhone のホーム画面版で確認済み）Web で下のタブを上げる（横棒のぶん最低 24px 空ける）
