@@ -111,6 +111,15 @@ test('lookupArtist：混雑（503）なら待ってやり直し、3回目も駄�
 
   const down = (async () => ({ ok: false, status: 503, json: async () => ({}) }) as Response) as unknown as typeof fetch;
   await expect(lookupArtist('だれか', { fetchFn: down, sleep: noWait })).rejects.toThrow('503');
+
+  // 画面の前で待たせるときは、やり直しを短くできる（1回だけやり直す＝2回送る）
+  let sent = 0;
+  const downCounted = (async () => {
+    sent++;
+    return { ok: false, status: 503, json: async () => ({}) } as Response;
+  }) as unknown as typeof fetch;
+  await expect(lookupArtist('だれか', { fetchFn: downCounted, sleep: noWait, retryWaitMs: [5000] })).rejects.toThrow('503');
+  expect(sent).toBe(2);
 });
 
 describe('buildLocalCatalog', () => {
