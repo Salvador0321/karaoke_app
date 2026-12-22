@@ -78,7 +78,7 @@ export interface LookupOptions {
   sleep?: (ms: number) => Promise<void>; // テストでは待たない関数を渡す
 }
 
-const RETRY_WAIT_MS = [5000, 10000]; // 混雑（503）のときに待つ時間。1秒に1回を守っていても数回に1回は返ってくる
+const RETRY_WAIT_MS = [5000, 15000, 30000]; // 混雑（503）のときに待つ時間。1秒に1回を守っていても返ってくることがある。取り込みの後ろで動くので長めでよい
 
 async function getJson<T>(url: string, { fetchFn = fetch, userAgent, sleep = defaultSleep }: LookupOptions): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -90,7 +90,8 @@ async function getJson<T>(url: string, { fetchFn = fetch, userAgent, sleep = def
     if (at > Date.now()) await sleep(at - Date.now());
     const res = await fetchFn(url, { headers });
     if (res.ok) return (await res.json()) as T;
-    if (res.status !== 503 || attempt >= RETRY_WAIT_MS.length) throw new Error(`MusicBrainz: ${res.status}`);
+    if (res.status === 503 && attempt >= RETRY_WAIT_MS.length) throw new Error('混み合っています（503）');
+    if (res.status !== 503) throw new Error(`通信に失敗しました（${res.status}）`);
     await sleep(RETRY_WAIT_MS[attempt]);
   }
 }

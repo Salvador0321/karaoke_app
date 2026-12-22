@@ -54,18 +54,25 @@ export default function HistoryScreen() {
     }, [refresh, setMessage]),
   );
 
+  // カタログにいないアーティストを調べて足す（1組3秒ほど、最大で1分近くかかる）。待たせないよう、結果を出したあと裏で続ける
+  const addInBackground = (lines: string[], kind: 'success' | 'warning') => {
+    setMessage([...lines, 'カタログにいないアーティストを調べています…（画面を離れても続きます）'].join('\n'), kind);
+    runAutoAdd(db)
+      .then(async (auto) => {
+        const extra = auto.added > 0 ? [`${auto.added} 組のアーティストをカタログに追加しました`] : [];
+        setMessage([...lines, ...extra, ...auto.errors].join('\n'), auto.errors.length > 0 ? 'warning' : kind);
+        await refresh();
+      })
+      .catch((e: Error) => setMessage([...lines, `アーティストの追加に失敗しました：${e.message}`].join('\n'), 'warning'));
+  };
+
   const sync = async () => {
     setBusy(true);
     try {
       const r = await syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date(), force: true });
-      // カタログにいないアーティストを調べて足す（1組2秒ほどかかる）
-      const auto = r.synced ? await runAutoAdd(db) : { added: 0, errors: [] };
-      const errors = [...r.errors, ...auto.errors];
-      const done = auto.added > 0 ? `取り込みました（${auto.added} 組のアーティストをカタログに追加）` : '取り込みました';
-      if (errors.length > 0) setMessage(errors.join('\n'), r.synced ? 'warning' : 'error'); // 一部でも取り込めたら注意
-      else if (r.synced) setMessage(done, 'success');
-      else setMessage('つないでいるサービスがありません');
       await refresh();
+      if (!r.synced) setMessage(r.errors.length > 0 ? r.errors.join('\n') : 'つないでいるサービスがありません', r.errors.length > 0 ? 'error' : 'info');
+      else addInBackground(['取り込みました', ...r.errors], r.errors.length > 0 ? 'warning' : 'success'); // 一部でも取り込めたら注意
     } catch (e) {
       setMessage(`読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {
@@ -125,12 +132,10 @@ export default function HistoryScreen() {
         setMessage('再生履歴が見つかりませんでした。下の「ファイルの取り出し方」にあるファイルを選んでください', 'warning');
         return;
       }
-      const auto = await runAutoAdd(db);
       const lines = r.imported.map((i) => `${i.service}：${i.plays} 回分の再生から ${i.songs} 曲を取り込みました`);
-      if (auto.added > 0) lines.push(`${auto.added} 組のアーティストをカタログに追加しました`);
       if (r.skippedFiles.length > 0) lines.push(`再生履歴ではないので飛ばしたファイル：${r.skippedFiles.join('、')}`);
-      setMessage([...lines, ...auto.errors].join('\n'), r.skippedFiles.length > 0 || auto.errors.length > 0 ? 'warning' : 'success');
       await refresh();
+      addInBackground(lines, r.skippedFiles.length > 0 ? 'warning' : 'success');
     } catch (e) {
       setMessage(`ファイルの読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {

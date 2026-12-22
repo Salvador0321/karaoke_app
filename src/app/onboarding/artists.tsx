@@ -62,7 +62,7 @@ export default function ArtistsStep() {
       setQuery('');
       setMessage(`${found.name} を追加して選びました`, 'success');
     } catch (e) {
-      setMessage(`通信に失敗しました（${(e as Error).message}）。少し待ってからもう一度押してください`, 'error');
+      setMessage(`検索できませんでした：${(e as Error).message}。少し待ってからもう一度押してください`, 'error');
     } finally {
       setLooking(false);
     }
