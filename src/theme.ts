@@ -3,10 +3,12 @@
 
 /** 色（見た目ではなく意味で名前を付ける） */
 export const colors = {
-  primary: '#3D3AD8',
+  primary: '#1D3F8F', // 藍
   onPrimary: '#FFFFFF', // primary や error で塗った上の文字
-  primarySoft: '#ECECFC', // 薄い塗り（理由のタグなど）
-  onPrimarySoft: '#2B2A99',
+  positive: '#E8A500', // 山吹。「歌った」など前向きな操作の塗り
+  onPositive: '#2A1F00', // positive で塗った上の文字（白は読めないので濃い色）
+  primarySoft: '#EEEFF2', // 薄い塗り（選択中の背景など）。ほぼ灰色
+  onPrimarySoft: '#1D3F8F',
   background: '#F6F6F9',
   surface: '#FFFFFF', // カード・メニュー
   surfaceMuted: '#F0F0F4', // カードの中の入力欄、押している間の行
@@ -23,14 +25,14 @@ export const colors = {
 
 /**
  * おすすめの色。役割（本命・安全枠・発見枠）ごとに色の系統を分け、その中の1色を理由で選ぶ（recommendationTone.ts）。
- * accent は白いカードの枠と文字（白地で 5:1 以上読める濃さ）。
+ * accent はカードの色帯・理由タグの塗り・曲名の下半分（白地で 5:1 以上読める濃さなので、accent の上の白い文字も読める）。
  * background は画面の背景で、accent を薄い灰色に 14% だけ混ぜたもの（primary や textMuted の文字も 5:1 以上で読める）
  */
 export const cardTones = {
   main: [
-    { background: '#E1DDF5', accent: '#5B3FD9' }, // すみれ
-    { background: '#DCDEF2', accent: '#3846C4' }, // 藍
-    { background: '#E6DBED', accent: '#7A2E9E' }, // 梅紫
+    { background: '#DADEF0', accent: '#2C4DB8' }, // 群青
+    { background: '#D8DCEA', accent: '#1D3F8F' }, // 藍
+    { background: '#EAD9DE', accent: '#A3263A' }, // 臙脂
   ],
   safe: [
     { background: '#D6E6E7', accent: '#0E7C74' }, // 青緑
@@ -52,6 +54,7 @@ export const fontSize = {
   lg: 18, // カードの見出し
   xl: 22, // 画面の見出し・曲名
   xxl: 28, // いちばん目立たせる曲名
+  display: 34, // おすすめカードのテロップ風の曲名
 } as const;
 
 /** 行の高さ（2行以上になる文に使う） */

@@ -1,7 +1,11 @@
-import { cardTones } from '@/theme';
+import { cardTones, colors } from '@/theme';
 import type { Recommendation } from '@/types/recommend';
 
+/** background：画面の背景。accent：カード左端の色帯・理由タグの塗り・テロップ風の曲名の下半分 */
 export type Tone = { background: string; accent: string };
+
+/** accent で塗った上の文字（色帯の枠名・理由タグ）。accent はどれも白地で 5:1 以上の濃さなので、白で読める */
+export const ON_ACCENT = colors.onPrimary;
 
 /** 文字列 → 0以上の整数。同じ文字列なら必ず同じ値になる */
 function hash(text: string): number {

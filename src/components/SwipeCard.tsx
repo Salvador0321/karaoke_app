@@ -35,7 +35,7 @@ type Props = {
   enterFrom?: SwipeDirection; // 取り消しで戻ってきたカードは、出ていった側から入ってくる
   wiggle?: boolean; // 初めて開いたとき、左右に少し揺れて「動かせる」ことを見せる
   children: ReactNode;
-  ref?: Ref<SwipeCardHandle>; // ヒントやキーボードから同じ動きでめくるため
+  ref?: Ref<SwipeCardHandle>; // ボタンやキーボードから同じ動きでめくるため
 };
 
 const NATIVE = Platform.OS !== 'web'; // 振動は iPhone などだけ（Web では何もしない）
@@ -146,7 +146,7 @@ export function SwipeCard({ x, onSwiped, leftLabel, rightLabel, enterFrom, wiggl
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={[styles.card, cardStyle]}>
           {children}
-          {/* はんこ風の飾り。同じ意味のヒントがあるので読み上げない。動かす向きと反対側の角に出す（先に画面の外へ隠れないように） */}
+          {/* はんこ風の飾り。同じ意味のボタンがあるので読み上げない。動かす向きと反対側の角に出す（先に画面の外へ隠れないように） */}
           <Animated.View style={[styles.stamp, styles.atRight, leftStyle]} aria-hidden>
             <Text style={[styles.stampText, styles.leftText]}>{leftLabel}</Text>
           </Animated.View>
@@ -182,5 +182,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, // 下の曲名と重なっても読めるように
   },
   leftText: { color: colors.textMuted, borderColor: colors.textMuted }, // 次へ
-  rightText: { color: colors.primary, borderColor: colors.primary }, // 歌った！
+  // 歌った！は山吹のはんこ。山吹の上は濃い文字で読めるようにする
+  rightText: { color: colors.onPositive, borderColor: colors.onPositive, backgroundColor: colors.positive },
 });

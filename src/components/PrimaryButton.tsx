@@ -7,7 +7,8 @@ import { Icon, type IconName } from './Icon';
 
 export type ButtonRef = ComponentRef<typeof View>; // ボタンの実体の型（ComponentRef は「その部品の ref に入るものの型」）
 
-type Variant = 'filled' | 'outline' | 'text' | 'destructive'; // 塗り・枠線・文字のみ・破壊的（元に戻せない操作）
+// 塗り・山吹の塗り（「歌った」など前向きな操作）・枠線・文字のみ・破壊的（元に戻せない操作）
+type Variant = 'filled' | 'positive' | 'outline' | 'text' | 'destructive';
 
 type Props = {
   label: string;
@@ -23,6 +24,7 @@ type Props = {
 // 文字とアイコンの色
 const CONTENT_COLOR: Record<Variant, string> = {
   filled: colors.onPrimary,
+  positive: colors.onPositive,
   outline: colors.primary,
   text: colors.primary,
   destructive: colors.onPrimary,
@@ -68,6 +70,7 @@ const styles = StyleSheet.create({
   },
   small: { minHeight: touchTarget, paddingHorizontal: spacing.md },
   filled: { backgroundColor: colors.primary },
+  positive: { backgroundColor: colors.positive },
   outline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
   text: { backgroundColor: 'transparent' },
   destructive: { backgroundColor: colors.error },

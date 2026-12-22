@@ -60,7 +60,7 @@ export default function RecommendationsScreen() {
                     trailing={
                       <PrimaryButton
                         label="歌った！"
-                        variant="outline"
+                        variant="positive"
                         size="small"
                         onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
                       />
