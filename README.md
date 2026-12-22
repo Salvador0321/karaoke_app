@@ -70,7 +70,7 @@ assets/catalog/   catalog.json・genre-map.json（tools/ で作る）
 public/           Web 版の manifest・アイコン
 tools/            Python のカタログ整備スクリプト
 tests/            Jest のテスト（src/ と同じ名前で置く）
-docs/             CODEMAP.md・DEPLOY.md・TODO.md
+docs/             ARCHITECTURE.md（構成図と開発環境）・CODEMAP.md・DEPLOY.md・TODO.md
 ```
 
 ## 動かし方
@@ -86,3 +86,12 @@ python -m unittest discover -s tools   # カタログ整備スクリプトのテ
 
 - `assets/catalog/catalog.json` がないと動かない（テスト・型チェックも）。`python tools/fetch_musicbrainz.py` → `python tools/build_catalog.py` で作る（手順は `tools/fetch_musicbrainz.py` の先頭）
 - Spotify につなぐときは、プロジェクト直下の `.env` に `EXPO_PUBLIC_SPOTIFY_CLIENT_ID=…` を書く
+
+## データの出どころとライセンス
+
+- **コード**：[MIT License](LICENSE)
+- **曲カタログ**（`assets/catalog/catalog.json`、`tools/artists.csv`、`tools/catalog.csv`）は次のデータから作っています。コードの MIT License とは別に、それぞれのライセンスに従います。
+  - [MusicBrainz](https://musicbrainz.org/)：アーティスト・曲・発売年（基本のデータは CC0）、ジャンル（タグなどの補足データは [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)）
+  - [ListenBrainz](https://listenbrainz.org/)：曲の再生数（人気度・認知度の元。CC0）と、似たアーティスト
+- アプリの中でも MusicBrainz / ListenBrainz に問い合わせます（カタログにいないアーティストの追加、似たアーティストの取得）。
+- 歌詞はアプリに含めず、検索結果へのリンクだけを出します。
