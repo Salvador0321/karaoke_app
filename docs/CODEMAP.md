@@ -112,4 +112,5 @@ catalog.ts（カタログの形）、recommend.ts（UserSignals・スコアの�
 - Web の COOP/COEP・CSP ヘッダー：metro.config.js, app.json（開発中だけの CSP の変更は app.config.js）
 - ホーム画面用の manifest・アイコン：public/
 - Web 版の公開手順：docs/DEPLOY.md
+- システム構成図と開発環境：docs/ARCHITECTURE.md
 - テスト用の DB / 固定カタログ：tests/helpers/testDb.ts, tests/fixtures/, tests/recommend/fixtures.ts

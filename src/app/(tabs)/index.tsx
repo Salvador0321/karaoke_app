@@ -121,7 +121,9 @@ export default function Home() {
           const base = r.synced ? undefined : (await userData.current)?.base;
           if (!r.synced && (await staleSimilarReferences(db, new Date(), base)).length === 0) return;
           await runAutoAdd(db, base); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
-          await load(new Set(), true);
+          // もうめくり始めていたら出し直さない（見ている途中のカードが最初に戻るため）。次の5曲から新しいデータで選ぶ
+          if (past.current.length > 0) userData.current = null;
+          else await load(new Set(), true);
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
     }, [db, load]),
