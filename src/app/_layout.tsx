@@ -26,13 +26,21 @@ enableLegacyHeaderAppearance();
 const RETRY_MS = 250;
 const MAX_RETRIES = 12; // 開く時間も入れて約7秒（PC の Chrome）。本当に別のタブで開いているなら、ここであきらめて説明を出す
 
-/** Web で DB のファイルをほかのページがつかんでいるか（別のタブか、同じタブの片付け中の前のページ） */
-const isLocked = (e: Error) => Platform.OS === 'web' && /Access Handle|createSyncAccessHandle/i.test(e.message);
+/**
+ * Web で DB のファイルをほかのページがつかんでいるか（別のタブか、同じタブの片付け中の前のページ）。
+ * 文面はブラウザで違う：Chrome は「Access Handle」、Safari は NoModificationAllowedError / InvalidStateError などの名前で来る
+ */
+const isLocked = (e: Error) =>
+  Platform.OS === 'web' && /Access ?Handle|createSyncAccessHandle|NoModificationAllowed|InvalidState|locked/i.test(`${e.name} ${e.message}`);
 
 /** DB を開けなかったときの説明。Web では同じアプリを2つのタブで開くと、2つ目は DB のファイルをつかめずに失敗する */
 function dbErrorText(e: Error): string {
   if (isLocked(e)) {
     return 'うたなびが別のタブ（またはウィンドウ）で開いています。ほかのタブを閉じてから、このページを再読み込みしてください。';
+  }
+  // Web で当てはまらない文面でも、いちばん多い原因は別のタブなので、まずそれを案内する
+  if (Platform.OS === 'web') {
+    return `データを開けませんでした。うたなびをほかのタブで開いていたら閉じて、このページを再読み込みしてください。\n（${e.message}）`;
   }
   return `データを開けませんでした。アプリを開き直してください。\n（${e.message}）`;
 }
