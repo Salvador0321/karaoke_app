@@ -86,38 +86,44 @@ Web 版はブラウザの中に保存するので、設定の「データの保�
 
 ## 5. 開発環境
 
-| 項目 | 内容 |
-|---|---|
-| OS・シェル | Windows 11 Pro、PowerShell（Git Bash も使う） |
-| エディタ | Visual Studio Code |
-| 実機確認 | iPhone の Expo Go、iPhone の Safari（ホーム画面に追加）、PC のブラウザ。iOS シミュレーターは使わない |
-| Node.js | 26.13.1 |
-| Python | 3.11.9（標準ライブラリだけ。追加のパッケージなし） |
-| ソース管理 | Git ＋ GitHub（https://github.com/Salvador0321/karaoke_app） |
-| 公開 | EAS Hosting（Expo、無料枠）。eas-cli は npx で都度実行 |
+| 項目 | 内容 | 選んだ理由 |
+|---|---|---|
+| OS・シェル | Windows 11 Pro、PowerShell（Git Bash も使う） | 開発者がふだん使っている PC。Mac がなくても作れる構成にした |
+| エディタ | Visual Studio Code | 無料で TypeScript の補完・エラー表示が強い。Claude Code もここで動かしている |
+| 実機確認 | iPhone の Expo Go、iPhone の Safari（ホーム画面に追加）、PC のブラウザ | Windows では iOS シミュレーターが使えない。Expo Go なら Mac・Xcode なしで iPhone で動かせる |
+| Node.js | 26.13.1 | Expo の開発サーバー・テスト・ビルドを動かすため |
+| Python | 3.11.9（標準ライブラリだけ。追加のパッケージなし） | 開発者が書き慣れている。カタログ作りはたまにしか動かさないので、pip で何も入れずに動く形にした |
+| ソース管理 | Git ＋ GitHub（https://github.com/Salvador0321/karaoke_app） | 無料。ブランチで作業を分け、壊しても戻せる。PC が壊れてもコードが残る |
+| 公開 | EAS Hosting（Expo、無料枠）。eas-cli は npx で都度実行 | Expo 製なので Expo の Web 版をそのまま出せる。SQLite を Web で動かすのに必要なヘッダー（COOP / COEP）を付けられる。無料枠で運用費0円にできる |
+
+### 全体の方針（なぜこの形か）
+
+- **サーバーを持たない**：運用費0円が前提。再生履歴やマイクの音声を端末の外に出さないので、プライバシーの心配も減る。代わりに計算・データはすべて端末の中に置いた。
+- **Web と iPhone の両方に出す**：友達に URL を送るだけで使ってもらえる Web 版を先に公開し、同じコードで iPhone アプリ（App Store）にも出せるようにしておく。
+- **App Store より先に Web**：App Store に出すには年99ドルの開発者登録が要る。Web なら無料で今すぐ配れる。
 
 ### アプリの主なライブラリ
 
-| ライブラリ | バージョン | 使いみち |
-|---|---|---|
-| Expo SDK | 58（expo 58.1） | アプリの土台。Web と iPhone に同じコードで出す |
-| React / React Native | 19.3.0 / 0.88.2 | 画面。Web は react-native-web 0.21 |
-| TypeScript | 6.0（strict） | 型のある JavaScript |
-| expo-router | 58.1 | 画面の切り替え（`src/app` のファイル＝画面） |
-| expo-sqlite | 58.0 | 端末内のデータベース |
-| expo-auth-session | 58.0 | Spotify のログイン（PKCE） |
-| react-native-reanimated / gesture-handler | 4.7 / 3.3 | カードのスワイプとアニメーション |
-| expo-haptics・expo-linear-gradient | 58.0 | スワイプの振動（iPhone）・背景のグラデーション |
-| expo-document-picker・expo-file-system | 58.0 | 再生履歴ファイルを選んで読む |
+| ライブラリ | バージョン | 使いみち | 選んだ理由 |
+|---|---|---|---|
+| Expo SDK | 58（expo 58.1） | アプリの土台 | 1つのコードで Web と iPhone に出せる。Expo Go で Mac なしに実機確認できる |
+| React / React Native | 19.3.0 / 0.88.2 | 画面。Web は react-native-web 0.21 | 開発者が JavaScript を書けるので、Swift を覚えずにスマホアプリを作れる |
+| TypeScript | 6.0（strict） | 型のある JavaScript | 打ち間違いや null の扱い漏れを動かす前に見つけられる。Expo の標準でもある |
+| expo-router | 58.1 | 画面の切り替え | `src/app` にファイルを置くだけで画面になり、URL もそのまま付く（Web 版で便利） |
+| expo-sqlite | 58.0 | 端末内のデータベース | サーバーなしでデータを端末に置ける。開発者が SQL を書ける。Web でも WASM 版で同じコードが動く |
+| expo-auth-session | 58.0 | Spotify のログイン | PKCE で、秘密の鍵（client secret）を持たずにログインできる＝サーバーが要らない |
+| react-native-reanimated / gesture-handler | 4.7 / 3.3 | カードのスワイプとアニメーション | 指の動きにカードが遅れずについてくる（画面とは別の流れで動く）。Expo の標準の組み合わせ |
+| expo-haptics・expo-linear-gradient | 58.0 | スワイプの振動（iPhone）・背景のグラデーション | Expo 公式で小さく、Expo Go でそのまま動く |
+| expo-document-picker・expo-file-system | 58.0 | 再生履歴ファイルを選んで読む | ファイルをどこにも送らず、端末の中で読める |
 
 ### テストとチェック
 
-| コマンド | 内容 |
-|---|---|
-| `npx jest` | アプリのテスト（jest 30 ＋ jest-expo）。DB は Node 標準の node:sqlite で試す |
-| `npx tsc --noEmit` | 型チェック |
-| `npx expo lint` | ESLint 9（eslint-config-expo） |
-| `python -m unittest` | カタログ整備スクリプトのテスト（`tools/test_*.py`） |
+| コマンド | 内容 | 選んだ理由 |
+|---|---|---|
+| `npx jest` | アプリのテスト（jest 30 ＋ jest-expo）。DB は Node 標準の node:sqlite で試す | jest-expo は Expo 公式のテスト設定。node:sqlite なら実機なしで SQL まで試せる |
+| `npx tsc --noEmit` | 型チェック | 画面を開かなくても、型の間違いを全ファイル分まとめて見つけられる |
+| `npx expo lint` | ESLint 9（eslint-config-expo） | Expo の標準設定。React の書き方の間違い（フックの使い方など）を見つける |
+| `python -m unittest` | カタログ整備スクリプトのテスト（`tools/test_*.py`） | Python 標準のテスト。追加で何も入れずに動く |
 
 ### 環境変数（`.env`。値はリポジトリに入れない）
 
