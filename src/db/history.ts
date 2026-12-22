@@ -5,7 +5,7 @@ import { inTransaction, insertRows } from './tx';
 import type { Db } from './types';
 
 export type EvidenceSource = 'spotify_top' | 'spotify_recent' | 'listenbrainz' | 'spotify_file' | 'apple_file' | 'youtube_file';
-export type SettingKey = 'spotify_refresh_token' | 'listenbrainz_user' | 'history_synced_at' | 'nickname' | 'group_members' | 'local_track_ids_v2' | 'swipe_hint_seen';
+export type SettingKey = 'spotify_refresh_token' | 'listenbrainz_user' | 'history_synced_at' | 'nickname' | 'group_members' | 'group_member_id' | 'local_track_ids_v2' | 'swipe_hint_seen';
 
 /** そのサービスの証拠を丸ごと入れ替える（同じ曲が複数の期間に出たら大きいほうの点） */
 export async function replaceEvidence(db: Db, source: EvidenceSource, evidence: readonly Evidence[]): Promise<void> {
@@ -47,11 +47,26 @@ export async function loadEvidence(db: Db): Promise<Evidence[]> {
   }));
 }
 
-/** Spotify の最近の再生を貯める。同じ再生（同じ時刻）は二重に数えない */
-export async function addSpotifyPlays(db: Db, plays: readonly SpotifyPlay[]): Promise<void> {
-  await inTransaction(db, () =>
-    insertRows(db, 'INSERT OR IGNORE INTO spotify_plays (played_at, artist_name, title)', plays.map((p) => [p.playedAt, p.artistName, p.title])),
-  );
+/**
+ * 貯めた Spotify の再生を残す日数。これより古い再生は貯めるときに消す（消さないと取り込むたびに増え続ける）。
+ * 集計への影響：古い再生は回数に入らなくなり、この期間に1回も聴いていない曲は spotify_recent の証拠から消える。
+ * ただし再生の点は最後に聴いてから HISTORY.halfLifeDays（180日）で半分になるので、1年前の曲はもともと 1/4 以下しか効いていない。
+ * 昔よく聴いた曲は、トップ曲（spotify_top）やファイルの取り込みのほうで拾う
+ */
+export const SPOTIFY_PLAYS_KEEP_DAYS = 365;
+
+/** Spotify の最近の再生を貯める。同じ再生（同じ時刻）は二重に数えない。残す期間より古い再生は消す */
+export async function addSpotifyPlays(db: Db, plays: readonly SpotifyPlay[], now: Date): Promise<void> {
+  // played_at は ISO 8601（UTC）なので、文字列のまま比べられる
+  const cutoff = new Date(now.getTime() - SPOTIFY_PLAYS_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await inTransaction(db, async () => {
+    await db.runAsync('DELETE FROM spotify_plays WHERE played_at < ?', cutoff);
+    await insertRows(
+      db,
+      'INSERT OR IGNORE INTO spotify_plays (played_at, artist_name, title)',
+      plays.filter((p) => p.playedAt >= cutoff).map((p) => [p.playedAt, p.artistName, p.title]),
+    );
+  });
 }
 
 /** 貯めた再生を曲ごとにまとめる（回数と最後に聴いた日時） */

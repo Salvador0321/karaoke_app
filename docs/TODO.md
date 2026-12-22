@@ -16,6 +16,7 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 - [ ] Apple Music / YouTube Music の本物の書き出しファイルの取り込み
 
 ## ✅ 済
+- [x] （iPhone のホーム画面版で確認済み）Web で下のタブを上げる（横棒のぶん最低 24px 空ける）
 - [x] Web 版を公開（2026-12-21、EAS Hosting、https://utanavi.expo.app）
 - [x] （本番用ビルドで確認済み）Expo の推奨バージョンに更新（expo-router 58.1・react-native 0.88.2 など。CSP の sha256 は変わらず）。
 - [x] 発売年を曲ごとに覚える（曲が増えると全曲を取り直していた）
