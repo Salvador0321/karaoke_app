@@ -53,7 +53,7 @@ export default function ArtistsStep() {
     setLooking(true);
     setMessage(null);
     try {
-      const found = await addArtistByName(db, name, opts);
+      const found = await addArtistByName(db, name, { ...opts, retryWaitMs: [5000] }); // 画面の前で待っているので、混雑時のやり直しは1回だけ
       if (!found.mbid) return setMessage(`「${name}」は MusicBrainz でも見つかりませんでした。綴りやカタカナ・英語の表記を変えて試してください`, 'warning');
       const id = found.mbid;
       await refreshLocalCatalog(db);
