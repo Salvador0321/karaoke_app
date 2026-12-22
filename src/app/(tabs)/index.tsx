@@ -41,13 +41,13 @@ export default function Home() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  // これまでに出した曲（「ほかの曲を出す」で同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
+  // これまでに出した曲（5曲を見終えて次を出すとき、同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
   const seen = useRef(new Set<string>());
   // 選んでいる場面。画面の表示用の state と、load の中から読む用の ref を両方持つ（load を作り直さずに済む）
   const [scene, setScene] = useState<SceneId | null>(null);
   const sceneRef = useRef<SceneId | null>(null);
 
-  // DB から読んだ自分のデータ。場面を変えたり「ほかの曲を出す」を押したりするたびには読み直さない
+  // DB から読んだ自分のデータ。場面を変えたり次の5曲を出したりするたびには読み直さない
   const userData = useRef<Promise<UserData> | null>(null);
   const generation = useRef(0); // 何回目の load か。古い load の結果で新しい結果を上書きしないため
   // めくる前の状態（「1枚戻す」で戻る先）。束をまたいでも戻れるよう、束ごと覚えておく
@@ -194,7 +194,6 @@ export default function Home() {
             ))}
           </View>
         </ScrollView>
-        <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={showMore} />
         {recs.length === 0 ? (
           <EmptyState text="おすすめできる曲が見つかりませんでした。" />
         ) : (

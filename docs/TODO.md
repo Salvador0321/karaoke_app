@@ -16,6 +16,8 @@ VS Code で開いて Ctrl+Shift+V でプレビューすると見やすい。作�
 - [ ] Apple Music / YouTube Music の本物の書き出しファイルの取り込み
 
 ## ✅ 済
+- [x] （確認済み）再生履歴の読み込みをすぐ終わらせ、アーティストの自動追加は裏で続ける。MusicBrainz の 503 は長めに待って3回やり直す
+- [x] （確認済み）ホームの「ほかの曲を出す」ボタンを外す（スワイプで次々出る）
 - [x] （iPhone のホーム画面版で確認済み）Web で下のタブを上げる（横棒のぶん最低 24px 空ける）
 - [x] Web 版を公開（2026-12-21、EAS Hosting、https://utanavi.expo.app）
 - [x] （本番用ビルドで確認済み）Expo の推奨バージョンに更新（expo-router 58.1・react-native 0.88.2 など。CSP の sha256 は変わらず）。

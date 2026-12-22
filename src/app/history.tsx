@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile } from 'expo-file-system'; // ブラウザの File と名前がぶつかるので別名にする
 import { Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text } from 'react-native';
 
 import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES } from '@/adapters/spotify';
@@ -54,18 +54,29 @@ export default function HistoryScreen() {
     }, [refresh, setMessage]),
   );
 
+  // カタログにいないアーティストを調べて足す（1組3秒ほど、最大で1分近くかかる）。待たせないよう、結果を出したあと裏で続ける
+  const background = useRef(0); // 何回目の裏の追加か。前の回の結果で新しいメッセージを上書きしないため
+  const addInBackground = (lines: string[], kind: 'success' | 'warning') => {
+    const id = ++background.current;
+    const show = (text: string[], k: 'success' | 'warning') => id === background.current && setMessage(text.join('\n'), k);
+    setMessage([...lines, 'カタログにいないアーティストを調べています…（画面を離れても続きます）'].join('\n'), kind);
+    runAutoAdd(db)
+      .then(async (auto) => {
+        const extra = auto.added > 0 ? [`${auto.added} 組のアーティストをカタログに追加しました`] : [];
+        show([...lines, ...extra, ...auto.errors], auto.errors.length > 0 ? 'warning' : kind);
+        await refresh();
+      })
+      .catch((e: Error) => show([...lines, `アーティストの追加に失敗しました：${e.message}`], 'warning'));
+  };
+
   const sync = async () => {
+    background.current++; // 前の回の裏の追加が終わっても、これから出すメッセージを消さない
     setBusy(true);
     try {
       const r = await syncHistory(db, { spotifyClientId: SPOTIFY_CLIENT_ID, now: new Date(), force: true });
-      // カタログにいないアーティストを調べて足す（1組2秒ほどかかる）
-      const auto = r.synced ? await runAutoAdd(db) : { added: 0, errors: [] };
-      const errors = [...r.errors, ...auto.errors];
-      const done = auto.added > 0 ? `取り込みました（${auto.added} 組のアーティストをカタログに追加）` : '取り込みました';
-      if (errors.length > 0) setMessage(errors.join('\n'), r.synced ? 'warning' : 'error'); // 一部でも取り込めたら注意
-      else if (r.synced) setMessage(done, 'success');
-      else setMessage('つないでいるサービスがありません');
       await refresh();
+      if (!r.synced) setMessage(r.errors.length > 0 ? r.errors.join('\n') : 'つないでいるサービスがありません', r.errors.length > 0 ? 'error' : 'info');
+      else addInBackground(['取り込みました', ...r.errors], r.errors.length > 0 ? 'warning' : 'success'); // 一部でも取り込めたら注意
     } catch (e) {
       setMessage(`読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {
@@ -114,6 +125,7 @@ export default function HistoryScreen() {
     // 大きすぎるファイルは読むと画面が固まる・落ちるので断る（ふつうの再生履歴は数十 MB まで）
     const tooBig = picked.assets.filter((a) => (a.size ?? 0) > MAX_FILE_BYTES).map((a) => a.name);
     if (tooBig.length > 0) return setMessage(`大きすぎるので読めません（${MAX_FILE_BYTES / 1024 / 1024}MB まで）：${tooBig.join('、')}`, 'warning');
+    background.current++;
     setBusy(true);
     try {
       // Web はブラウザの File、iPhone はキャッシュにコピーされたファイルから読む
@@ -125,12 +137,10 @@ export default function HistoryScreen() {
         setMessage('再生履歴が見つかりませんでした。下の「ファイルの取り出し方」にあるファイルを選んでください', 'warning');
         return;
       }
-      const auto = await runAutoAdd(db);
       const lines = r.imported.map((i) => `${i.service}：${i.plays} 回分の再生から ${i.songs} 曲を取り込みました`);
-      if (auto.added > 0) lines.push(`${auto.added} 組のアーティストをカタログに追加しました`);
       if (r.skippedFiles.length > 0) lines.push(`再生履歴ではないので飛ばしたファイル：${r.skippedFiles.join('、')}`);
-      setMessage([...lines, ...auto.errors].join('\n'), r.skippedFiles.length > 0 || auto.errors.length > 0 ? 'warning' : 'success');
       await refresh();
+      addInBackground(lines, r.skippedFiles.length > 0 ? 'warning' : 'success');
     } catch (e) {
       setMessage(`ファイルの読み込みに失敗しました：${(e as Error).message}`, 'error');
     } finally {

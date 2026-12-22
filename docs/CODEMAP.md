@@ -6,7 +6,7 @@
 ## 画面（src/app/）
 | 機能 | ファイル |
 |---|---|
-| ホーム（場面の選択・おすすめ5曲・ほかの曲を出す・開いたときの履歴の取り込み） | app/(tabs)/index.tsx |
+| ホーム（場面の選択・おすすめのカード（スワイプで次々）・開いたときの履歴の取り込み） | app/(tabs)/index.tsx |
 | 最初の設定：ジャンル → アーティスト（検索・MusicBrainz で追加）→ 曲カード | app/onboarding/genres.tsx, artists.tsx, cards.tsx |
 | 歌った記録をつける（/sung?trackId=…） | app/sung.tsx |
 | 十八番リスト | app/(tabs)/repertoire.tsx |
