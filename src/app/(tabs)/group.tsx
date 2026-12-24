@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { artistNames } from '@/catalog';
+import { BookmarkButton } from '@/components/BookmarkButton';
 import { Card } from '@/components/Card';
 import { ConfirmRow } from '@/components/ConfirmRow';
 import { ListRow } from '@/components/ListRow';
@@ -13,6 +14,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { StatusText, useStatus } from '@/components/StatusText';
 import { TextField } from '@/components/TextField';
+import { useBookmarks } from '@/components/useBookmarks';
 import { addGroupMember, loadGroupMembers, loadOrCreateMyMemberId, ME, removeGroupMembers } from '@/db/group';
 import { getSetting, setSetting } from '@/db/history';
 import { codeFromText, decodeMember, encodeMember, type Member, memberFromUser, memberKey } from '@/group/member';
@@ -36,6 +38,7 @@ export default function GroupScreen() {
   const [members, setMembers] = useState<Member[]>([]);
   const [picks, setPicks] = useState<GroupPick[]>([]);
   const [status, setMessage] = useStatus();
+  const bookmarks = useBookmarks(); // みんなのおすすめからも歌いたい曲に保存できる
   const [pasted, setPasted] = useState('');
   const [myLink, setMyLink] = useState(''); // 作ったリンク（Web では画面にも出して、手でコピーできるようにする）
   const [confirming, setConfirming] = useState<string | null>(null); // 「外す」を確かめている人の memberKey。全員なら ALL
@@ -191,7 +194,15 @@ export default function GroupScreen() {
         ) : (
           <>
             {picks.map((p) => (
-              <ListRow key={p.track.id} title={p.track.title} subtitle={artistNames(p.track.artist_ids)} divider>
+              <ListRow
+                key={p.track.id}
+                title={p.track.title}
+                subtitle={artistNames(p.track.artist_ids)}
+                divider
+                trailing={
+                  <BookmarkButton title={p.track.title} bookmarked={bookmarks.bookmarked.has(p.track.id)} onToggle={() => bookmarks.toggle(p.track.id)} />
+                }
+              >
                 <View style={styles.tags}>
                   {p.reasons.map((r) => (
                     <Text key={r} style={styles.reason}>

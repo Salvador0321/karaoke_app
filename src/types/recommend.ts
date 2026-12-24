@@ -19,6 +19,7 @@ export interface ScoreBreakdown {
   familiarity: number;
   taste: number;
   scene: number;
+  theme: number; // テーマを選んでいなければ 0
   recognition: number;
   feedback: number;
   repeatPenalty: number;

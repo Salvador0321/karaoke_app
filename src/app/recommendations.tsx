@@ -1,18 +1,20 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { artistNames, catalog } from '@/catalog';
+import { BookmarkButton } from '@/components/BookmarkButton';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ROLE_LABEL } from '@/components/RecommendationCard';
 import { screenStyles } from '@/components/Screen';
+import { useBookmarks } from '@/components/useBookmarks';
 import { type HistoryBatch, listRecommendationHistory } from '@/db/recommendationHistory';
 import { SCENES } from '@/recommend/scenes';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, spacing } from '@/theme';
 
 const formatDateTime = (iso: string) => {
   const d = new Date(iso);
@@ -25,6 +27,7 @@ export default function RecommendationsScreen() {
   const router = useRouter();
   const [batches, setBatches] = useState<HistoryBatch[] | null>(null);
   const trackById = new Map(catalog.tracks.map((t) => [t.id, t])); // 自動追加で曲が増えるので画面を開くたびに作る
+  const bookmarks = useBookmarks(); // 歌いたい曲。ここからも付け外しできる
 
   useFocusEffect(
     useCallback(() => {
@@ -58,12 +61,19 @@ export default function RecommendationsScreen() {
                     title={track.title}
                     subtitle={`${artistNames(track.artist_ids)} ・ ${ROLE_LABEL[item.role]}`}
                     trailing={
-                      <PrimaryButton
-                        label="歌った！"
-                        variant="outline"
-                        size="small"
-                        onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
-                      />
+                      <View style={styles.actions}>
+                        <BookmarkButton
+                          title={track.title}
+                          bookmarked={bookmarks.bookmarked.has(track.id)}
+                          onToggle={() => bookmarks.toggle(track.id)}
+                        />
+                        <PrimaryButton
+                          label="歌った！"
+                          variant="positive"
+                          size="small"
+                          onPress={() => router.push({ pathname: '/sung', params: { trackId: track.id } })}
+                        />
+                      </View>
                     }
                   />
                 );
@@ -79,4 +89,5 @@ export default function RecommendationsScreen() {
 const styles = StyleSheet.create({
   loading: { flex: 1 },
   when: { fontSize: fontSize.sm, fontWeight: 'bold', color: colors.primary },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

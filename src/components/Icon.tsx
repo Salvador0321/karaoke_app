@@ -12,6 +12,9 @@ const ICONS = {
   next: { symbol: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }, text: '›' },
   expand: { symbol: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }, text: '▾' },
   collapse: { symbol: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }, text: '▴' },
+  // 歌いたい曲のブックマーク（していない / している）。Material は塗りの有無が字体で変わるので、形の違うものを使う
+  bookmark: { symbol: { ios: 'bookmark', android: 'bookmark_add', web: 'bookmark_add' }, text: '☐' },
+  bookmarked: { symbol: { ios: 'bookmark.fill', android: 'bookmark_added', web: 'bookmark_added' }, text: '☑' },
   // 下部タブ
   recommend: { symbol: { ios: 'music.note', android: 'music_note', web: 'music_note' }, text: '♪' },
   group: { symbol: { ios: 'person.2', android: 'group', web: 'group' }, text: '人' },

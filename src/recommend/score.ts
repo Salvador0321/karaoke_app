@@ -3,6 +3,7 @@ import type { ScoreBreakdown, ScoredTrack, UserSignals } from '@/types/recommend
 
 import { buildReasons } from './reasons';
 import { type SceneId, sceneFit } from './scenes';
+import { type ThemeId, themeFit } from './themes';
 import { FEEDBACK_NEUTRAL, REPEAT_PENALTY, TASTE_MIX, WEIGHTS } from './weights';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -66,6 +67,7 @@ function tagSimilarity(index: CatalogIndex, track: Track, userTags: ReadonlyMap<
 
 export interface ScoreOptions {
   scene: SceneId | null; // 場面を選んでいなければ null
+  theme?: ThemeId | null; // テーマ（クリスマスなど）。省略か null ならテーマなし
   now: Date;
 }
 
@@ -84,6 +86,7 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
     familiarity,
     taste,
     scene: opts.scene ? sceneFit(opts.scene, index, track, { recognition, taste, familiarity, feedback }, opts.now) : 0,
+    theme: opts.theme ? themeFit(opts.theme, index, track) : 0,
     recognition,
     feedback,
     repeatPenalty: REPEAT_PENALTY.max * Math.max(0, 1 - daysSinceSung / REPEAT_PENALTY.windowDays),
@@ -93,6 +96,7 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
     WEIGHTS.familiarity * breakdown.familiarity +
     WEIGHTS.taste * breakdown.taste +
     WEIGHTS.scene * breakdown.scene +
+    WEIGHTS.theme * breakdown.theme +
     WEIGHTS.recognition * breakdown.recognition +
     WEIGHTS.feedback * breakdown.feedback -
     breakdown.repeatPenalty;
@@ -101,6 +105,6 @@ export function scoreTrack(index: CatalogIndex, track: Track, user: UserSignals,
     track,
     score,
     breakdown,
-    reasons: buildReasons(index, track, breakdown, user, opts.scene),
+    reasons: buildReasons(index, track, breakdown, user, opts.scene, opts.theme ?? null),
   };
 }

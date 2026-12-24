@@ -6,7 +6,6 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SPOTIFY_CLIENT_ID } from '@/adapters/spotify';
 import { ChoiceChip } from '@/components/ChoiceChip';
 import { EmptyState } from '@/components/EmptyState';
-import { currentGuidePlatform, type GuidePlatform, HomeScreenGuide } from '@/components/HomeScreenGuide';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecommendationDeck } from '@/components/RecommendationDeck';
 import { recommendationTones } from '@/components/recommendationTone';
@@ -14,6 +13,7 @@ import { CenteredScreen, Screen } from '@/components/Screen';
 import { StatusText } from '@/components/StatusText';
 import type { SwipeDirection } from '@/components/SwipeCard';
 import { ToneBackground } from '@/components/ToneBackground';
+import { useBookmarks } from '@/components/useBookmarks';
 import { getSetting, setSetting } from '@/db/history';
 import { isOnboarded } from '@/db/preferences';
 import { saveRecommendations } from '@/db/recommendationHistory';
@@ -23,6 +23,7 @@ import { loadRecommendUser } from '@/import/userSignals';
 import { syncHistory } from '@/import/sync';
 import { recommend } from '@/recommend/recommend';
 import { type SceneId, SCENES } from '@/recommend/scenes';
+import { type ThemeId, THEMES } from '@/recommend/themes';
 import { colors, fontSize, lineHeight, spacing } from '@/theme';
 import type { Recommendation } from '@/types/recommend';
 
@@ -42,13 +43,16 @@ export default function Home() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  // これまでに出した曲（5曲を見終えて次を出すとき、同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
+  // これまでに出した曲（「ほかの曲を出す」で同じ曲を出さないため）。useRef は再描画しても中身が消えない入れ物
   const seen = useRef(new Set<string>());
   // 選んでいる場面。画面の表示用の state と、load の中から読む用の ref を両方持つ（load を作り直さずに済む）
   const [scene, setScene] = useState<SceneId | null>(null);
   const sceneRef = useRef<SceneId | null>(null);
+  // 選んでいるテーマ（クリスマスなど）。場面と同じく state と ref を両方持つ。アプリを開き直したら「テーマなし」に戻る（保存しない）
+  const [theme, setTheme] = useState<ThemeId | null>(null);
+  const themeRef = useRef<ThemeId | null>(null);
 
-  // DB から読んだ自分のデータ。場面を変えたり次の5曲を出したりするたびには読み直さない
+  // DB から読んだ自分のデータ。場面を変えたり「ほかの曲を出す」を押したりするたびには読み直さない
   const userData = useRef<Promise<UserData> | null>(null);
   const generation = useRef(0); // 何回目の load か。古い load の結果で新しい結果を上書きしないため
   // めくる前の状態（「1枚戻す」で戻る先）。束をまたいでも戻れるよう、束ごと覚えておく
@@ -56,7 +60,7 @@ export default function Home() {
   const [canUndo, setCanUndo] = useState(false);
   const [sungByTrack, setSungByTrack] = useState<ReadonlyMap<string, RepertoireItem>>(new Map());
   const [showHint, setShowHint] = useState(false); // 初めて開いたときだけ操作の説明を出す
-  const [guide, setGuide] = useState<GuidePlatform | null>(null); // 「ホーム画面に追加」の案内（スマホのブラウザで、まだ閉じていないときだけ）
+  const bookmarks = useBookmarks(); // 歌いたい曲（カードの右上のアイコン）。歌った記録から戻ると消えた分を読み直す
   const backFromSung = useRef(false); // 「歌った」で記録の画面を開いた。戻ってきたら続きから出す
   const resetPast = () => {
     past.current = [];
@@ -76,7 +80,7 @@ export default function Home() {
         const data = await pending;
         if (gen !== generation.current) return; // あとから始まった load がある
         if (!data) return setState({ kind: 'notOnboarded' });
-        recs = recommend(data.index, data.user, { scene: sceneRef.current, now: new Date(), exclude });
+        recs = recommend(data.index, data.user, { scene: sceneRef.current, theme: themeRef.current, now: new Date(), exclude });
       } catch (e) {
         if (userData.current === pending) userData.current = null; // 次は読み直す（あとから読み始めたものは捨てない）
         console.warn('おすすめを作れませんでした', e);
@@ -113,12 +117,6 @@ export default function Home() {
       listRepertoire(db)
         .then((items) => setSungByTrack(new Map(items.map((r) => [r.trackId, r]))))
         .catch((e) => console.warn('歌った記録を読めませんでした', e));
-      const platform = currentGuidePlatform();
-      if (platform) {
-        getSetting(db, 'home_screen_guide_closed')
-          .then((v) => setGuide(v === null ? platform : null))
-          .catch(() => {});
-      }
       getSetting(db, 'swipe_hint_seen')
         .then((v) => setShowHint(v === null))
         .catch(() => {});
@@ -129,16 +127,15 @@ export default function Home() {
           const base = r.synced ? undefined : (await userData.current)?.base;
           if (!r.synced && (await staleSimilarReferences(db, new Date(), base)).length === 0) return;
           await runAutoAdd(db, base); // 似たアーティスト・カタログにいないアーティスト・聴いた曲を足す
-          // もうめくり始めていたら出し直さない（見ている途中のカードが最初に戻るため）。次の5曲から新しいデータで選ぶ
-          if (past.current.length > 0) userData.current = null;
-          else await load(new Set(), true);
+          await load(new Set(), true);
         })
         .catch((e) => console.warn('再生履歴の取り込みに失敗', e)); // 失敗しても今ある履歴で推薦は出す
     }, [db, load]),
   );
 
   if (state.kind === 'loading') return <ActivityIndicator style={styles.loading} size="large" accessibilityLabel="読み込み中" />;
-  if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/genres" />;
+  // 初回は、まず Spotify とつなぐかを聞く（つながないときは、そこから従来の最初の設定へ進む）
+  if (state.kind === 'notOnboarded') return <Redirect href="/onboarding/spotify" />;
   if (state.kind === 'error') {
     return (
       <CenteredScreen>
@@ -184,15 +181,6 @@ export default function Home() {
   return (
     <ToneBackground color={tones.at(position)?.background ?? colors.background}>
       <Screen style={styles.screen}>
-        {guide && (
-          <HomeScreenGuide
-            platform={guide}
-            onClose={() => {
-              setGuide(null);
-              setSetting(db, 'home_screen_guide_closed', '1').catch((e) => console.warn('案内を閉じたことを保存できませんでした', e));
-            }}
-          />
-        )}
         {/* 1行で横に流す。左右は Screen の余白を打ち消して、画面の端まで流れるようにする */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
           <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="場面">
@@ -213,6 +201,27 @@ export default function Home() {
             ))}
           </View>
         </ScrollView>
+        {/* テーマ（クリスマスなど）。場面とは別に選べる。選び方は場面のチップと同じ */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sceneScroll}>
+          <View style={styles.scenes} accessibilityRole="radiogroup" accessibilityLabel="テーマ">
+            {[{ id: null, label: 'テーマなし' }, ...THEMES].map((t) => (
+              <ChoiceChip
+                key={t.label}
+                label={t.label}
+                single
+                selected={theme === t.id}
+                onPress={() => {
+                  themeRef.current = t.id;
+                  setTheme(t.id);
+                  seen.current = new Set();
+                  resetPast();
+                  load();
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+        <PrimaryButton label="ほかの曲を出す" icon="refresh" variant="text" onPress={showMore} />
         {recs.length === 0 ? (
           <EmptyState text="おすすめできる曲が見つかりませんでした。" />
         ) : (
@@ -225,6 +234,8 @@ export default function Home() {
             canUndo={canUndo}
             sungByTrack={sungByTrack}
             showHint={showHint}
+            bookmarked={bookmarks.bookmarked}
+            onToggleBookmark={(rec) => bookmarks.toggle(rec.track.id)}
             onSwiped={handleSwiped}
             onUndo={undo}
           />

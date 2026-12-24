@@ -1,18 +1,21 @@
 import type { Recommendation, Role, ScoredTrack, UserSignals } from '@/types/recommend';
 
 import { type CatalogIndex, type ScoreOptions, scoreTrack } from './score';
+import { type ThemeId, themeFit } from './themes';
 import { KNOWN_THRESHOLD, SAME_ARTIST_PENALTY, SLOTS } from './weights';
 
 /**
  * 候補を集める：好きなアーティストの曲 / 歌える・知ってる曲 / 好きなタグの曲。
+ * テーマを選んでいれば、テーマに合う曲も入れる（好みの外のクリスマスの曲も出せるように）。
  * 3曲に満たなければカタログ全体を候補にする。
  */
-export function collectCandidates(index: CatalogIndex, user: UserSignals) {
+export function collectCandidates(index: CatalogIndex, user: UserSignals, theme: ThemeId | null = null) {
   const candidates = index.catalog.tracks.filter(
     (t) =>
       t.artist_ids.some((id) => (user.artistWeights.get(id) ?? 0) > 0) ||
       (user.familiarity.get(t.id) ?? 0) > 0 ||
-      [...(index.tagsByTrack.get(t.id)?.keys() ?? [])].some((id) => (user.tagWeights.get(id) ?? 0) > 0),
+      [...(index.tagsByTrack.get(t.id)?.keys() ?? [])].some((id) => (user.tagWeights.get(id) ?? 0) > 0) ||
+      (theme !== null && themeFit(theme, index, t) > 0),
   );
   return candidates.length >= 3 ? candidates : index.catalog.tracks;
 }
@@ -32,7 +35,7 @@ export function recommend(
   user: UserSignals,
   opts: ScoreOptions & { exclude?: ReadonlySet<string> }, // & は2つの型のキーを合わせた型
 ): Recommendation[] {
-  const all = collectCandidates(index, user).map((t) => scoreTrack(index, t, user, opts));
+  const all = collectCandidates(index, user, opts.theme ?? null).map((t) => scoreTrack(index, t, user, opts));
   const fresh = all.filter((s) => !opts.exclude?.has(s.track.id));
   const scored = fresh.length >= SLOTS.length ? fresh : all;
   const picked: Recommendation[] = [];

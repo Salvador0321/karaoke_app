@@ -20,6 +20,8 @@ type Props = {
   canUndo: boolean;
   sungByTrack: ReadonlyMap<string, { timesSung: number; usualKey: number }>; // 歌ったことのある曲の記録のまとめ
   showHint: boolean; // 初めて開いたときだけ、操作の説明を出す
+  bookmarked: ReadonlySet<string>; // 歌いたい曲にブックマークしてある曲
+  onToggleBookmark: (rec: Recommendation) => void;
   onSwiped: (rec: Recommendation, direction: SwipeDirection) => void;
   onUndo: () => void;
 };
@@ -36,7 +38,7 @@ const OWN_KEYS =
   'input, textarea, select, [contenteditable="true"], [role="radiogroup"], [role="radio"], [role="tablist"], [role="tab"], [role="slider"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"]';
 
 /** おすすめを1枚ずつ出す。左へスワイプで次の曲、右へで「歌った」。見終わったら次の束は呼ぶ側が続けて出す */
-export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, sungByTrack, showHint, onSwiped, onUndo }: Props) {
+export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, canUndo, sungByTrack, showHint, bookmarked, onToggleBookmark, onSwiped, onUndo }: Props) {
   const card = useRef<SwipeCardHandle>(null);
   const x = useSharedValue(0); // 手前のカードの横の位置（SwipeCard が動かす）
 
@@ -69,7 +71,7 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
   const nextAccent = (tones[position + 1] ?? tones[position]).accent;
   return (
     <View style={styles.deck}>
-      {/* ヒントを押してめくるとフォーカスはヒントに残るので、カードが変わったことを読み上げだけで知らせる（画面には出さない） */}
+      {/* ボタンを押してめくるとフォーカスはボタンに残るので、カードが変わったことを読み上げだけで知らせる（画面には出さない） */}
       <StatusText text={`次の曲：${rec.track.title}`} style={styles.srOnly} />
       <View>
         {/* 奥のカードから描く（あとに描いたものが手前に来る） */}
@@ -88,34 +90,45 @@ export function RecommendationDeck({ recs, tones, deckId, position, enterFrom, c
           rightLabel="歌った！"
           onSwiped={(direction) => onSwiped(rec, direction)}
         >
-          <RecommendationCard rec={rec} accent={tones[position].accent} sung={sungByTrack.get(rec.track.id)} />
+          <RecommendationCard
+            rec={rec}
+            tone={tones[position]}
+            sung={sungByTrack.get(rec.track.id)}
+            bookmark={{ bookmarked: bookmarked.has(rec.track.id), onToggle: () => onToggleBookmark(rec) }}
+          />
         </SwipeCard>
-        {showHint && (
-          <View style={styles.coach}>
-            <Text style={styles.coachSide}>← 次へ</Text>
-            <Text style={styles.coachText}>カードを左右に{'\n'}動かして選べます</Text>
-            <Text style={styles.coachSide}>歌った →</Text>
-          </View>
-        )}
       </View>
-      {/* スワイプの向きのヒント。見た目は文字だけだが、押しても同じ動きになる（画面読み上げ・キーボード用） */}
-      <View style={styles.hints}>
-        <Pressable accessibilityRole="button" style={styles.hint} onPress={() => card.current?.swipe('left')}>
-          <Text style={styles.hintText}>← 次へ</Text>
+      {/* スワイプと同じ動きのボタン。矢印はスワイプする向き。前向きな「歌った」だけ山吹で塗り、ほかは文字だけ */}
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="次へ"
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          onPress={() => card.current?.swipe('left')}
+        >
+          <Text style={styles.actionText}>← 次へ</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="1枚戻す"
+          accessibilityState={{ disabled: !canUndo }}
           disabled={!canUndo}
-          style={[styles.hint, !canUndo && styles.disabled]}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed, !canUndo && styles.disabled]}
           onPress={onUndo}
         >
-          <Text style={styles.hintText}>↶ 戻す</Text>
+          <Text style={styles.actionText}>↶ 戻す</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={styles.hint} onPress={() => card.current?.swipe('right')}>
-          <Text style={[styles.hintText, styles.sung]}>歌った →</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="歌った"
+          style={({ pressed }) => [styles.action, styles.sung, pressed && styles.pressed]}
+          onPress={() => card.current?.swipe('right')}
+        >
+          <Text style={[styles.actionText, styles.sungText]}>歌った →</Text>
         </Pressable>
       </View>
+      {/* 初めてのときだけ、ボタンのほかにスワイプでも選べることを1行で伝える（ボタンと同じ言葉は繰り返さない） */}
+      {showHint && <Text style={styles.coach}>カードを左右にスワイプしても選べます</Text>}
     </View>
   );
 }
@@ -136,7 +149,7 @@ function BehindCard({ x, layer, front, accent }: { x: SharedValue<number>; layer
 }
 
 const styles = StyleSheet.create({
-  deck: { gap: spacing.xl }, // 後ろのカードが下にはみ出すぶん、ヒントとの間を広めに
+  deck: { gap: spacing.xl }, // 後ろのカードが下にはみ出すぶん、ボタンとの間を広めに
   loading: { minHeight: 200 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   behind: {
@@ -146,26 +159,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     opacity: 0.7,
   },
-  // 初めてのときの説明。カードの下の端に重ねる
-  coach: {
-    position: 'absolute',
-    pointerEvents: 'none', // 下のカードの操作を邪魔しない
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: -spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.text,
-  },
-  coachSide: { fontSize: fontSize.md, fontWeight: 'bold', color: colors.onPrimary },
-  coachText: { fontSize: fontSize.xs, lineHeight: 18, textAlign: 'center', color: colors.onPrimary },
-  hints: { flexDirection: 'row', justifyContent: 'space-between' },
-  hint: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  hintText: { fontSize: fontSize.md, color: colors.textMuted },
-  sung: { color: colors.primary, fontWeight: 'bold' },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  action: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md },
+  actionText: { fontSize: fontSize.md, fontWeight: 'bold', color: colors.text },
+  sung: { backgroundColor: colors.positive, paddingHorizontal: spacing.xl },
+  sungText: { color: colors.onPositive },
+  pressed: { opacity: 0.6 },
   disabled: { opacity: 0.35 },
+  // 初めてのときの説明（ボタンの下に1行）
+  coach: { marginTop: -spacing.md, fontSize: fontSize.sm, textAlign: 'center', color: colors.textMuted },
 });

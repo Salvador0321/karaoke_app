@@ -29,15 +29,19 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<void> {
       'SELECT familiarity, last_sung_at, feedback_score FROM user_track_states WHERE track_id = ?',
       entry.trackId,
     );
+    // 歌いたい曲のブックマークは、歌ったら役目を終えるので消す。取り消しで戻せるよう、登録日時を記録に残す
+    const bookmark = await db.getFirstAsync<{ created_at: string }>('SELECT created_at FROM bookmarks WHERE track_id = ?', entry.trackId);
     await db.runAsync(
-      'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at, prev_familiarity) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO sung_log (track_id, key_shift, result, scene, created_at, prev_familiarity, prev_bookmarked_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       entry.trackId,
       entry.keyShift,
       entry.result,
       entry.scene ?? null,
       at,
       prev?.familiarity ?? 0,
+      bookmark?.created_at ?? null,
     );
+    if (bookmark) await db.runAsync('DELETE FROM bookmarks WHERE track_id = ?', entry.trackId);
     await db.runAsync(
       `INSERT INTO user_track_states (track_id, familiarity, last_sung_at, feedback_score) VALUES (?, ?, ?, ?)
        ON CONFLICT (track_id) DO UPDATE SET
@@ -53,8 +57,14 @@ export async function recordSung(db: Db, entry: SungEntry): Promise<void> {
 /** 十八番からの取り消し：その曲の最後の記録を1件消し、曲の状態を残りの記録から計算し直す */
 export async function undoLastSung(db: Db, trackId: string): Promise<void> {
   await inTransaction(db, async () => {
-    const logs = await db.getAllAsync<{ id: number; result: string | null; created_at: string; prev_familiarity: number | null }>(
-      'SELECT id, result, created_at, prev_familiarity FROM sung_log WHERE track_id = ? ORDER BY created_at, id',
+    const logs = await db.getAllAsync<{
+      id: number;
+      result: string | null;
+      created_at: string;
+      prev_familiarity: number | null;
+      prev_bookmarked_at: string | null;
+    }>(
+      'SELECT id, result, created_at, prev_familiarity, prev_bookmarked_at FROM sung_log WHERE track_id = ? ORDER BY created_at, id',
       trackId,
     );
     const last = logs.pop(); // pop は最後の1件を配列から取り出す
@@ -75,6 +85,15 @@ export async function undoLastSung(db: Db, trackId: string): Promise<void> {
         last.prev_familiarity,
         trackId,
         nextFamiliarity(last.prev_familiarity, last.result),
+      );
+    }
+    // 取り消しは「記録を付ける前に戻す」ものなので、この記録で消したブックマークも元の登録日時で戻す
+    // （知っている度と同じ考え方。そのあと自分でブックマークし直していたら、そちらを残す）
+    if (last.prev_bookmarked_at !== null) {
+      await db.runAsync(
+        'INSERT INTO bookmarks (track_id, created_at) VALUES (?, ?) ON CONFLICT (track_id) DO NOTHING',
+        trackId,
+        last.prev_bookmarked_at,
       );
     }
   });

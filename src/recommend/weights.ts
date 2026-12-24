@@ -5,9 +5,14 @@ export const WEIGHTS = {
   familiarity: 28,
   taste: 24,
   scene: 20, // 場面を選んだときだけ効く
+  // テーマを選んだときだけ効く。好みや「知っている」より強くして、テーマに合う曲が上に来るようにする
+  theme: 30,
   recognition: 7,
   feedback: 5,
 } as const;
+
+/** テーマの判定：曲名やタグ名に強いキーワードがあれば strong、弱いキーワードだけなら weak（weak でも理由文の最低寄与は超える） */
+export const THEME_KEYWORD = { strong: 1, weak: 0.6 } as const;
 
 /** 場面モード：古さは発売から oldFrom 年で 0、oldFull 年で 1。一人で（練習）の境目。盛り上げたいときのジャンル */
 export const SCENE = {

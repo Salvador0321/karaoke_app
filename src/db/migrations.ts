@@ -139,6 +139,17 @@ export const MIGRATIONS: readonly string[] = [
 
   // v8: 歌った記録を取り消すとき、「知っている度」を記録前に戻すための値。NULL は v7 までの記録（元の値が分からない）
   `ALTER TABLE sung_log ADD COLUMN prev_familiarity REAL;`,
+
+  // v9: 歌いたい曲のブックマーク（十八番より軽い保存）。歌った記録を付けると消える。
+  // sung_log.prev_bookmarked_at は、その記録で消したブックマークの登録日時（取り消しで戻すため）。NULL はブックマークしていなかった
+  `
+  CREATE TABLE bookmarks (
+    track_id   TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL DEFAULT ${NOW}
+  );
+  CREATE INDEX idx_bookmarks_created_at ON bookmarks (created_at);
+  ALTER TABLE sung_log ADD COLUMN prev_bookmarked_at TEXT;
+  `,
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;

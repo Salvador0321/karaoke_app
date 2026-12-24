@@ -9,6 +9,7 @@ const version = (raw: DatabaseSync) => (raw.prepare('PRAGMA user_version').get()
 const EXPECTED_TABLES = [
   'app_settings',
   'artist_preferences',
+  'bookmarks',
   'imported_track_stats',
   'listening_evidence',
   'local_artists',

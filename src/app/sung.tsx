@@ -42,7 +42,7 @@ export default function SungScreen() {
     setMessage(null);
     try {
       await recordSung(db, { trackId: track!.id, keyShift, result, scene: SCENES.some((s) => s.id === scene) ? scene : null, now: new Date() });
-      // 記録できたらそのまま戻る。間違えたときは十八番リストから取り消せる
+      // 記録できたらそのまま戻る（歌いたい曲のブックマークは recordSung が消す）。間違えたときは十八番リストから取り消せる（ブックマークも戻る）
       router.back();
     } catch (e) {
       setMessage(`保存できませんでした：${(e as Error).message}`, 'error');

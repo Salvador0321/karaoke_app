@@ -3,6 +3,7 @@ import type { ScoreBreakdown, UserSignals } from '@/types/recommend';
 
 import { type SceneId, SCENES } from './scenes';
 import type { CatalogIndex } from './score';
+import { type ThemeId, THEMES } from './themes';
 import { FEEDBACK_NEUTRAL, REASON_MIN_CONTRIBUTION, WEIGHTS } from './weights';
 
 type Factor = keyof typeof WEIGHTS; // 'familiarity' | 'taste' | ...
@@ -15,6 +16,7 @@ function reasonText(
   b: ScoreBreakdown,
   user: UserSignals,
   scene: SceneId | null,
+  theme: ThemeId | null,
 ): string {
   switch (factor) {
     case 'familiarity':
@@ -31,6 +33,8 @@ function reasonText(
     }
     case 'scene':
       return SCENES.find((s) => s.id === scene)?.reason ?? '場面に合う';
+    case 'theme':
+      return THEMES.find((t) => t.id === theme)?.reason ?? 'テーマに合う';
     case 'recognition':
       return 'みんな知ってる定番';
     case 'feedback':
@@ -38,13 +42,17 @@ function reasonText(
   }
 }
 
-/** スコアの内訳から、寄与が大きい順に最大2つの理由文を作る。どれも小さければ一番大きいものを1つだけ */
+/**
+ * スコアの内訳から、寄与が大きい順に最大2つの理由文を作る。どれも小さければ一番大きいものを1つだけ。
+ * テーマに合う曲は、選んだテーマに合うことがいちばん伝えたいことなので、上位2つに入らなくても2つ目に入れる
+ */
 export function buildReasons(
   index: CatalogIndex,
   track: Track,
   b: ScoreBreakdown,
   user: UserSignals,
   scene: SceneId | null,
+  theme: ThemeId | null, // テーマを選んでいなければ null（breakdown.theme も 0 なので理由に出ない）
 ): string[] {
   const ranked = (Object.keys(WEIGHTS) as Factor[])
     .map((factor) => ({ factor, contribution: WEIGHTS[factor] * b[factor] }))
@@ -52,7 +60,9 @@ export function buildReasons(
     .filter((x) => x.contribution > 0 && (x.factor !== 'feedback' || b.feedback > FEEDBACK_NEUTRAL))
     .sort((x, y) => y.contribution - x.contribution);
 
-  const strong = ranked.filter((x) => x.contribution >= REASON_MIN_CONTRIBUTION).slice(0, 2);
+  let strong = ranked.filter((x) => x.contribution >= REASON_MIN_CONTRIBUTION).slice(0, 2);
+  const themed = ranked.find((x) => x.factor === 'theme');
+  if (themed && !strong.includes(themed)) strong = [...strong.slice(0, 1), themed];
   const chosen = strong.length > 0 ? strong : ranked.slice(0, 1);
-  return chosen.map((x) => reasonText(x.factor, index, track, b, user, scene));
+  return chosen.map((x) => reasonText(x.factor, index, track, b, user, scene, theme));
 }

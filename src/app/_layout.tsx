@@ -1,14 +1,16 @@
 import { enableLegacyHeaderAppearance, Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { CenteredScreen } from '@/components/Screen';
 import { migrate } from '@/db/migrations';
+import { isDbLocked, MAX_DB_RETRIES, retryDelayMs } from '@/db/openRetry';
 import type { Db } from '@/db/types';
 import { refreshLocalCatalog } from '@/import/autoAdd';
-import { colors, fontSize, lineHeight } from '@/theme';
+import { colors, fontSize, lineHeight, spacing } from '@/theme';
 
 // /history などを URL から直接開いたとき（Spotify のログイン後も）に、下にタブの画面を敷いて「戻る」で行けるようにする
 export const unstable_settings = { anchor: '(tabs)' };
@@ -23,51 +25,60 @@ async function init(db: Db) {
 // 不透明なヘッダーの下に中身を置く従来の見た目に戻す（他の iOS / Android は元からこの見た目）
 enableLegacyHeaderAppearance();
 
-const RETRY_MS = 250;
-const MAX_RETRIES = 12; // 開く時間も入れて約7秒（PC の Chrome）。本当に別のタブで開いているなら、ここであきらめて説明を出す
+const isWeb = Platform.OS === 'web';
 
-/**
- * Web で DB のファイルをほかのページがつかんでいるか（別のタブか、同じタブの片付け中の前のページ）。
- * 文面はブラウザで違う：Chrome は「Access Handle」、Safari は NoModificationAllowedError / InvalidStateError などの名前で来る
- */
-const isLocked = (e: Error) =>
-  Platform.OS === 'web' && /Access ?Handle|createSyncAccessHandle|NoModificationAllowed|InvalidState|locked/i.test(`${e.name} ${e.message}`);
+/** Web で DB のファイルをほかのページがつかんでいるか（別のタブ・ウィンドウ・ホーム画面のアプリか、片付け中の前のページ） */
+const isLocked = (e: Error) => isDbLocked(e, isWeb);
 
-/** DB を開けなかったときの説明。Web では同じアプリを2つのタブで開くと、2つ目は DB のファイルをつかめずに失敗する */
+/** DB を開けなかったときの説明。Web では同じアプリをほかのページで開いていると、DB のファイルをつかめずに失敗する */
 function dbErrorText(e: Error): string {
   if (isLocked(e)) {
-    return 'うたなびが別のタブ（またはウィンドウ）で開いています。ほかのタブを閉じてから、このページを再読み込みしてください。';
+    return [
+      'うたなびがほかの場所で開いているため、データを開けませんでした。',
+      '・ほかのタブやウィンドウ、ホーム画面に追加したうたなびを閉じてください。',
+      '・LINE などのアプリの中で開いているときは、Safari や Chrome で開き直してください。',
+      '・閉じたあとも少しのあいだ開けないことがあります。少し待ってから「もう一度試す」を押してください。',
+    ].join('\n');
   }
-  // Web で当てはまらない文面でも、いちばん多い原因は別のタブなので、まずそれを案内する
-  if (Platform.OS === 'web') {
-    return `データを開けませんでした。うたなびをほかのタブで開いていたら閉じて、このページを再読み込みしてください。\n（${e.message}）`;
-  }
-  return `データを開けませんでした。アプリを開き直してください。\n（${e.message}）`;
+  return `データを開けませんでした。もう一度試すか、アプリを開き直してください。\n（${e.message}）`;
 }
 
 export default function RootLayout() {
   const [dbError, setDbError] = useState<Error | null>(null);
   const [retries, setRetries] = useState(0);
-  const retrying = dbError !== null && isLocked(dbError) && retries < MAX_RETRIES;
+  const retrying = dbError !== null && isLocked(dbError) && retries < MAX_DB_RETRIES;
 
-  // ページを開き直した直後は、前のページがまだファイルを放していないことがあるので、少し待って開き直す。
+  // ページを開き直した直後は、前のページがまだファイルを放していないことがあるので、間を伸ばしながら待って開き直す。
   // dbError を null に戻すと SQLiteProvider が作り直され、もう一度 DB を開く
   useEffect(() => {
     if (!retrying) return;
     const timer = setTimeout(() => {
       setRetries((n) => n + 1);
       setDbError(null);
-    }, RETRY_MS);
+    }, retryDelayMs(retries));
     return () => clearTimeout(timer);
-  }, [retrying, dbError]);
+  }, [retrying, dbError, retries]);
+
+  // 「もう一度試す」：数え直して、また待ちながら開き直す（データは消さない）
+  const retry = () => {
+    setRetries(0);
+    setDbError(null);
+  };
 
   if (dbError) {
     return (
       <CenteredScreen>
         {retrying ? (
-          <ActivityIndicator size="large" accessibilityLabel="読み込み中" />
+          <View style={styles.loading}>
+            <ActivityIndicator size="large" accessibilityLabel="読み込み中" />
+            <Text style={styles.loadingText}>データを読み込んでいます…</Text>
+          </View>
         ) : (
-          <Text style={styles.errorText}>{dbErrorText(dbError)}</Text>
+          <>
+            <Text style={styles.errorText}>{dbErrorText(dbError)}</Text>
+            <PrimaryButton label="もう一度試す" onPress={retry} />
+            {isWeb && <PrimaryButton label="ページを再読み込み" variant="outline" onPress={() => window.location.reload()} />}
+          </>
         )}
       </CenteredScreen>
     );
@@ -89,5 +100,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  loading: { alignItems: 'center', gap: spacing.md },
+  loadingText: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.textMuted },
   errorText: { fontSize: fontSize.md, lineHeight: lineHeight.md, color: colors.text },
 });

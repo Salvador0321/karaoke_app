@@ -1,7 +1,7 @@
 import { DUMMY_CATALOG as catalog } from '../fixtures/dummyCatalog';
-import { recommend } from '@/recommend/recommend';
+import { collectCandidates, recommend } from '@/recommend/recommend';
 import { cosineSimilarity, indexCatalog, scoreTrack } from '@/recommend/score';
-import { FEEDBACK_NEUTRAL, RESULT_SCORE, WEIGHTS } from '@/recommend/weights';
+import { FEEDBACK_NEUTRAL, RESULT_SCORE, THEME_KEYWORD, WEIGHTS } from '@/recommend/weights';
 
 import { CATALOG, NOW, user } from './fixtures';
 
@@ -154,5 +154,70 @@ describe('recommend', () => {
     expect(new Set(recs.map((r) => r.track.id)).size).toBe(5);
     expect(recs[1].track.artist_ids).not.toContain(recs[0].track.artist_ids[0]);
     expect(recs[3].breakdown.familiarity).toBe(0);
+  });
+});
+
+describe('テーマ', () => {
+  // 小さなカタログに、好みの外（a3）のクリスマスの曲 w1 を足したもの
+  const XMAS = {
+    ...CATALOG,
+    tracks: [
+      ...CATALOG.tracks,
+      { id: 'w1', title: 'ホワイトクリスマス', normalized_title: 'ホワイトクリスマス', release_year: 2020, artist_ids: ['a3'], popularity: 0.5 },
+    ],
+  };
+  const xmasIndex = indexCatalog(XMAS);
+  const xmas = { ...opts, theme: 'christmas' as const };
+
+  test('テーマに合う曲は breakdown.theme が入り、その分だけ点が上がる。理由の1つ目はテーマ', () => {
+    const w1 = XMAS.tracks.find((t) => t.id === 'w1')!;
+    const withTheme = scoreTrack(xmasIndex, w1, user(), xmas);
+    const without = scoreTrack(xmasIndex, w1, user(), opts);
+    expect(withTheme.breakdown.theme).toBe(1);
+    expect(without.breakdown.theme).toBe(0);
+    expect(withTheme.score - without.score).toBeCloseTo(WEIGHTS.theme);
+    expect(withTheme.reasons[0]).toBe('クリスマスの曲');
+  });
+
+  test('弱いキーワードでも、ほかの理由が強くてもテーマの理由を出す', () => {
+    const k1 = { ...track('k1'), title: 'さよならの日' }; // 「さよなら」は失恋の弱いキーワード
+    const s = scoreTrack(index, k1, user(), { ...opts, theme: 'heartbreak' });
+    expect(s.breakdown.theme).toBe(THEME_KEYWORD.weak);
+    expect(s.reasons).toEqual(['よく知っている曲', '失恋・別れの曲']);
+  });
+
+  test('テーマを選ぶと、好みの外のテーマの曲も候補に入り、発見枠に出る', () => {
+    expect(collectCandidates(xmasIndex, user()).map((t) => t.id)).not.toContain('w1');
+    expect(collectCandidates(xmasIndex, user(), 'christmas').map((t) => t.id)).toContain('w1');
+    expect(ids(recommend(xmasIndex, user(), xmas))).toEqual(['main:k1', 'safe:k3', 'safe:k2', 'discovery:w1', 'discovery:u1']);
+  });
+
+  test('同じくらい知っている曲なら、テーマに合う曲が本命になる（枠の選び方は変わらない）', () => {
+    const u = user({ familiarity: new Map([['k1', 0.75], ['w1', 0.75]]) });
+    expect(recommend(xmasIndex, u, opts)[0].track.id).toBe('k1');
+    expect(recommend(xmasIndex, u, xmas)[0].track.id).toBe('w1');
+  });
+
+  test('固定カタログ：冬を選ぶと、好みの外の「冬のプラネタリウム」が発見枠に出る', () => {
+    const real = indexCatalog(catalog);
+    const u = user({
+      artistWeights: new Map([['a02', 1]]),
+      tagWeights: new Map([['genre:ロック', 1]]),
+      familiarity: new Map([['t002', 1], ['t010', 0.75], ['t007', 0.75]]),
+    });
+    expect(recommend(real, u, opts).map((r) => r.track.id)).not.toContain('t011');
+    const recs = recommend(real, u, { ...opts, theme: 'winter' });
+    const t011 = recs.find((r) => r.track.id === 't011');
+    expect(t011?.role).toBe('discovery');
+    expect(t011?.reasons).toContain('冬の曲');
+    expect(recs.map((r) => r.role)).toEqual(['main', 'safe', 'safe', 'discovery', 'discovery']);
+  });
+
+  test('テーマを省略・null にしたときは、これまでと同じ結果（テーマの曲がないカタログでは選んでも同じ）', () => {
+    const base = recommend(xmasIndex, user(), opts);
+    expect(ids(base)).toEqual(['main:k1', 'safe:k3', 'safe:k2', 'discovery:u1']);
+    expect(recommend(xmasIndex, user(), { ...opts, theme: null })).toEqual(base);
+    expect(base.every((r) => r.breakdown.theme === 0)).toBe(true);
+    expect(recommend(index, user(), xmas)).toEqual(recommend(index, user(), opts));
   });
 });
